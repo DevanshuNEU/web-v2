@@ -122,10 +122,11 @@ describe('score caps sit near what a perfect run can reach', () => {
   it('snake: a 20x20 board holds at most 399 snacks', () => {
     expect(RULES.snake.cap).toBe(399);
   });
-  it('platformer: covers a perfect Story run (137,370 for chapters 1 to 4 with the gorilla) and sits within 15 percent above it', () => {
+  it('platformer: exactly a perfect Story run (137,370 for chapters 1 to 4 with the gorilla)', () => {
     // Derived from the level data in src/__tests__/apps/platformerScore.test.ts.
-    expect(RULES.platformer.cap).toBeGreaterThanOrEqual(137_370);
-    expect(RULES.platformer.cap).toBeLessThanOrEqual(137_370 * 1.15);
+    expect(RULES.platformer.cap).toBe(137_370);
+    expect(checkPlausible('platformer', 137_370, 3_600_000)).toEqual({ ok: true });
+    expect(checkPlausible('platformer', 137_371, 3_600_000)).toEqual({ ok: false, reason: 'over_cap' });
   });
 });
 
