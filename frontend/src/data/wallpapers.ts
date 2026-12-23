@@ -1,6 +1,10 @@
-import type { Wallpaper } from '@/store/themeStore';
+import { ZAKIM_WALLPAPERS, type Wallpaper } from '@/store/themeStore';
 
 export const wallpapers: Wallpaper[] = [
+  // The default, in both themes.
+  ZAKIM_WALLPAPERS.dark,
+  ZAKIM_WALLPAPERS.light,
+
   // -------------------------------------------------------------------------
   // DARK, static
   // -------------------------------------------------------------------------
@@ -126,7 +130,7 @@ export function getWallpapersForTheme(theme: 'light' | 'dark'): Wallpaper[] {
 }
 
 /** The wallpaper a theme shows until the visitor picks one (matches themeStore). */
-const DEFAULT_ID = { dark: 'dark-signal-grid', light: 'light-mountains' } as const;
+const DEFAULT_ID = { dark: ZAKIM_WALLPAPERS.dark.id, light: ZAKIM_WALLPAPERS.light.id } as const;
 
 export function getDefaultWallpaper(theme: 'light' | 'dark'): Wallpaper {
   return wallpapers.find(w => w.id === DEFAULT_ID[theme]) ?? getWallpapersForTheme(theme)[0];

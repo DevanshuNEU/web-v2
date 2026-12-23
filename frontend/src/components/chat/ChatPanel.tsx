@@ -157,13 +157,13 @@ export default function ChatPanel({
     [addUser, runCompletion],
   );
 
-  // Consume a question handed off from Spotlight / Terminal on mount. The panel
-  // mounts fresh each time the assistant opens, so this stays a mount effect.
+  // Consume a question handed off from Spotlight or Terminal, on mount and
+  // whenever a new one arrives while the DevAI window is already open.
+  const pendingSeed = useChatStore((s) => s.seed);
   useEffect(() => {
-    const { seed } = useChatStore.getState();
-    if (seed) { setSeed(null); send(seed); }
+    if (pendingSeed) { setSeed(null); send(pendingSeed); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pendingSeed]);
 
   // Focus the composer on mount when requested.
   useEffect(() => {

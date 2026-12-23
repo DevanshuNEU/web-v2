@@ -78,11 +78,6 @@ export const appLabels: Record<string, { title: string; windowTitle: string; des
     windowTitle: 'Preferences.app',
     description: 'Make it yours',
   },
-  'file-explorer': {
-    title: 'Finder',
-    windowTitle: 'Finder.app',
-    description: 'Browse my repos',
-  },
   'resume': {
     title: 'Resume',
     windowTitle: 'Resume.pdf - Preview',

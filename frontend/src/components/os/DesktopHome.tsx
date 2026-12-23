@@ -11,7 +11,6 @@ import { DesktopWidgets } from '@/components/widgets/DesktopWidgets';
 import PhoneShell from '@/components/mobile/PhoneShell';
 import Spotlight from '@/components/os/Spotlight';
 import AppSwitcher from '@/components/os/AppSwitcher';
-import AssistantBubble from '@/components/assistant/AssistantBubble';
 import { hasBootedThisSession, markBootedThisSession } from '@/lib/bootSession';
 import { currentPrefersPhoneShell } from '@/lib/shellChoice';
 import { whenAppReady } from '@/lib/appRegistry';
@@ -115,8 +114,6 @@ export default function DesktopHome() {
               <Spotlight />
               {/* App switcher: Option+Tab / Option+Shift+Tab cycles open windows */}
               <AppSwitcher />
-              {/* Floating assistant: orb that expands into a chat panel */}
-              <AssistantBubble />
             </>
           }
         >

@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import { useChatStore } from '@/store/chatStore';
 import { useMobileStore } from '@/store/mobileStore';
+import { useOSStore } from '@/store/osStore';
 
 /**
- * UI state for the floating assistant (desktop orb + mobile sheet).
+ * UI state for the assistant surface (the DevAI window on desktop, the DevAI
+ * app on phones).
  *
  * This is deliberately separate from chatStore: chatStore owns the
  * conversation (messages / status / seed) and survives open/close, while this
@@ -13,8 +15,8 @@ import { useMobileStore } from '@/store/mobileStore';
 interface AssistantUiStore {
   open: boolean;
   /** Open the assistant. If a seed question is given, hand it to chatStore so
-   *  the panel sends it on mount. Platform-aware: on mobile this routes to the
-   *  dedicated full-screen DevAI app; on desktop it shows the floating orb. */
+   *  the panel sends it. Platform-aware: on mobile this routes to the
+   *  dedicated full-screen DevAI app; on desktop it opens the DevAI window. */
   openAssistant: (seed?: string) => void;
   /** Hide the assistant surface. Does NOT clear the conversation. */
   closeAssistant: () => void;
@@ -29,12 +31,12 @@ export const useAssistantUiStore = create<AssistantUiStore>((set, get) => ({
     if (q) useChatStore.getState().setSeed(q);
 
     // Mobile routes to the dedicated full-screen DevAI app (opened through the
-    // mobile AppView). Desktop keeps the floating orb path untouched.
+    // mobile AppView). Desktop opens, or focuses, the DevAI window.
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     if (isMobile) {
       useMobileStore.getState().openApp('dev-ai');
     } else {
-      set({ open: true });
+      useOSStore.getState().openWindow('dev-ai');
     }
   },
 

@@ -18,7 +18,6 @@ import {
   Terminal,
   Gamepad2,
   Settings,
-  HardDrive,
   ScrollText,
   Github,
   Compass,
@@ -34,7 +33,6 @@ import {
   GameController as PhGameController,
   GearSix as PhGearSix,
   GithubLogo as PhGithubLogo,
-  HardDrives as PhHardDrives,
   Lifebuoy as PhLifebuoy,
   PaperPlaneTilt as PhPaperPlaneTilt,
   Pulse as PhPulse,
@@ -89,7 +87,6 @@ const loaders = {
   'terminal': () => import('@/components/apps/TerminalApp'),
   'games': () => import('@/components/apps/GamesApp'),
   'display-options': () => import('@/components/apps/SettingsApp'),
-  'file-explorer': () => import('@/components/apps/FileExplorerApp'),
   'resume': () => import('@/components/apps/ResumeApp'),
   'changelog': () => import('@/components/apps/ChangelogApp'),
   'github-activity': () => import('@/components/apps/GitHubActivityApp'),
@@ -202,16 +199,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     pinnedToDock: false,
     launchpad: true,
   },
-  'file-explorer': {
-    component: components['file-explorer'],
-    icon: HardDrive,
-    glyph: PhHardDrives,
-    flavor: 'slate',
-    defaultSize: { width: 900, height: 620 },
-    defaultPosition: { x: 180, y: 90 },
-    pinnedToDock: false,
-    launchpad: true,
-  },
   'resume': {
     component: components['resume'],
     icon: ResumeIcon,
@@ -270,9 +257,9 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     flavor: 'cottonCandy',
     defaultSize: { width: 560, height: 640 },
     defaultPosition: { x: 320, y: 100 },
-    // A phone app and a desktop window. On desktop the assistant orb is the
-    // quick path; the Launchpad tile opens the same chat as a full window.
-    pinnedToDock: false,
+    // A phone app and a desktop window, reached from the dock, Command-K and
+    // the Launchpad.
+    pinnedToDock: true,
     launchpad: true,
   },
 };
