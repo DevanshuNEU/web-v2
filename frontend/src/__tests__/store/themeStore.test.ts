@@ -22,7 +22,7 @@ describe('themeStore wallpaper memory', () => {
     const { setWallpaper, setMode } = useThemeStore.getState();
     setWallpaper(byId('dark-mountain'));
     setMode('light');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('light-mountains');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('zakim-light');
     setMode('dark');
     expect(useThemeStore.getState().wallpaper?.id).toBe('dark-mountain');
   });
@@ -59,5 +59,30 @@ describe('themeStore wallpaper memory', () => {
   it('defaults agree between the store and data/wallpapers', () => {
     expect(getDefaultWallpaper('dark').id).toBe(defaultWallpaperFor('dark').id);
     expect(getDefaultWallpaper('light').id).toBe(defaultWallpaperFor('light').id);
+  });
+});
+
+describe('themeStore system theme', () => {
+  beforeEach(() => {
+    useThemeStore.setState({ mode: 'dark', followSystem: true, wallpaper: defaultWallpaperFor('dark'), wallpaperByMode: {} });
+  });
+
+  it('follows the system while the visitor has not picked a theme', () => {
+    useThemeStore.getState().applySystemMode('light');
+    expect(useThemeStore.getState().mode).toBe('light');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('zakim-light');
+  });
+
+  it('stops following once the visitor picks a theme by hand', () => {
+    const s = useThemeStore.getState();
+    s.setMode('dark');
+    expect(useThemeStore.getState().followSystem).toBe(false);
+    s.applySystemMode('light');
+    expect(useThemeStore.getState().mode).toBe('dark');
+  });
+
+  it('toggleMode is a manual pick too', () => {
+    useThemeStore.getState().toggleMode();
+    expect(useThemeStore.getState().followSystem).toBe(false);
   });
 });
