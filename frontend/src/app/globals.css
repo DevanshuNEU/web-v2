@@ -11,8 +11,8 @@
   --color-bg: 245 245 247;           /* #f5f5f7 - Light gray background */
   --color-surface: 255 255 255;      /* #ffffff - White surfaces */
   --color-text: 29 29 31;            /* #1d1d1f - Dark text */
-  --color-text-secondary: 110 110 115; /* #6e6e73 - Secondary text */
-  --color-text-tertiary: 110 110 115;  /* #6e6e73 - Tertiary: already at the AA floor on light surfaces */
+  --color-text-secondary: 95 95 100;   /* #5f5f64 - Secondary: 4.9:1 on the darkest light row (#e3e3e5) */
+  --color-text-tertiary: 95 95 100;    /* #5f5f64 - Tertiary: same, there is no AA room below it */
   --color-border: 210 210 215;       /* #d2d2d7 - Borders */
   
   /* Accent color - User controlled (default: Stripe blurple) */
@@ -49,7 +49,7 @@
   --secondary: 245 245 247;
   --secondary-foreground: 29 29 31;
   --muted: 245 245 247;
-  --muted-foreground: 110 110 115;
+  --muted-foreground: 95 95 100;
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
   --border: 210 210 215;
@@ -449,6 +449,14 @@ body:has([data-os-root]) {
 :focus-visible {
   outline: 3px solid rgb(var(--color-accent));
   outline-offset: 2px;
+}
+
+/* A window or phone app that just opened holds focus itself. Draw its ring
+   inside the edge, so a maximized window or a full-screen app still shows it. */
+[data-window]:focus-visible,
+[data-app-view]:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
 }
 
 /* Remove focus outline on elements that handle their own focus styles */

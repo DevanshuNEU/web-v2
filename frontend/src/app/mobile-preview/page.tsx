@@ -8,6 +8,7 @@
  * Open at http://localhost:3000/mobile-preview
  */
 
+import { CURRENT_VERSION } from '@/data/changelog';
 import { useState } from 'react';
 import {
   Plus,
@@ -266,7 +267,7 @@ export default function MobilePreviewPage() {
               <MobileListRow
                 icon={<IconTile color="#8e8e93" icon={<Info size={16} strokeWidth={2.4} />} />}
                 title="Version"
-                value="2.0"
+                value={CURRENT_VERSION}
               />
               <MobileListRow
                 icon={<IconTile color="#34C759" icon={<HardDrive size={16} strokeWidth={2.4} />} />}

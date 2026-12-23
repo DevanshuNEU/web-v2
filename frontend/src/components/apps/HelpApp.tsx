@@ -83,7 +83,7 @@ export const TOUR_STEPS_DESKTOP: TourStep[] = [
   },
   {
     title: "You're set",
-    body: `Help stays on the desktop (the life-ring icon, top left) and in the launchpad. Start with ${label('about-me')}.`,
+    body: `Help stays in the launchpad: click the grid icon in the dock. Start with ${label('about-me')}.`,
   },
 ];
 
@@ -158,7 +158,7 @@ export const SHORTCUTS_DESKTOP: Shortcut[] = [
   { keys: ['drag title bar'], description: 'Move a window', gesture: true },
   { keys: ['drag an edge'], description: 'Resize a window', gesture: true },
   { keys: ['window buttons'], description: 'Close, minimize or maximize (the dots at top left)', gesture: true },
-  { keys: ['Esc'], description: 'Close the launchpad, the palette or the focused window' },
+  { keys: ['Esc'], description: 'Close the launchpad, the palette or an open menu' },
   { keys: ['⌥ T'], description: `Quick tour of ${label('about-me')}, ${label('projects')} and ${label('resume')}. Esc stops it` },
   { keys: ['⌥ 1-4'], description: `Open ${OPTION_DIGIT_APPS.map(label).join(', ')}` },
   { keys: ['⌥ W'], description: 'Close the focused window' },
@@ -477,8 +477,8 @@ function MobileBody() {
   return (
     <div className="flex max-w-[68ch] flex-col gap-4">
       <p className="leading-relaxed text-text-secondary">
-        On a phone the desktop becomes a home screen of app tiles, with a status bar
-        at the top and a dock at the bottom. Tap an app to open it full screen; pull
+        On a phone the desktop becomes a home screen of app tiles with a dock at the
+        bottom. Tap an app to open it full screen; pull
         down or tap Done to close it.
       </p>
       <p className="leading-relaxed text-text-secondary">

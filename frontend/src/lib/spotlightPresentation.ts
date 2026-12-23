@@ -11,19 +11,16 @@
 import type { SpotlightCategory } from './spotlightIndex';
 
 export const CATEGORY_LABEL: Record<SpotlightCategory, string> = {
-  app: 'Apps', project: 'Projects', skill: 'Skills', command: 'Commands',
+  app: 'Apps', project: 'Projects', skill: 'Skills', writing: 'Writing', command: 'Commands',
 };
 
 export const CATEGORY_TAG: Record<SpotlightCategory, string> = {
-  app: 'OPEN', project: 'OPEN', skill: 'VIEW', command: 'RUN',
+  app: 'OPEN', project: 'OPEN', skill: 'VIEW', writing: 'READ', command: 'RUN',
 };
 
 export const GLYPH: Record<SpotlightCategory, string> = {
-  app: '▸', project: '▸', skill: '▸', command: '›',
+  app: '▸', project: '▸', skill: '▸', writing: '▸', command: '›',
 };
-
-/** Category render order — search results group under headers in this order. */
-export const CATEGORY_ORDER: SpotlightCategory[] = ['app', 'project', 'skill', 'command'];
 
 /**
  * Curated idle suggestions, looked up from the live index by id. Recruiter

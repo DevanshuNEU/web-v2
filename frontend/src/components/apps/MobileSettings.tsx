@@ -41,6 +41,7 @@ import { useIsMono } from '@/hooks/usePalette';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import type { Wallpaper } from '@/store/themeStore';
 import { getWallpapersForTheme } from '@/data/wallpapers';
+import { CURRENT_VERSION } from '@/data/changelog';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -481,7 +482,7 @@ function AboutView() {
   return (
     <div className="py-4 flex flex-col gap-6 pb-12">
       <div className="px-5 pt-2">
-        <h2 className="font-display text-[28px] text-text">devOS 2.2</h2>
+        <h2 className="font-display text-[28px] text-text">devOS {CURRENT_VERSION}</h2>
         <p className="mt-1 text-[15px] leading-snug text-text-secondary">
           Built by Devanshu Chicholikar.
         </p>

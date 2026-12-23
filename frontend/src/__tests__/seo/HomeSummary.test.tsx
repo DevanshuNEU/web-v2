@@ -27,4 +27,11 @@ describe('HomeSummary (what a no-JS fetch of / reads)', () => {
     const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
     for (const post of posts) expect(hrefs).toContain(`/writing/${post.slug}`);
   });
+
+  it('keeps its invisible links out of the Tab order', () => {
+    const { container } = render(<HomeSummary />);
+    const links = [...container.querySelectorAll('a')];
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) expect(a).toHaveAttribute('tabindex', '-1');
+  });
 });

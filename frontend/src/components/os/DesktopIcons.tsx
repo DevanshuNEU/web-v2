@@ -15,11 +15,11 @@
 
 import React, { useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
-import { useOSStore } from '@/store/osStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
 import { spring, reveal, PARALLAX_DEPTH } from '@/lib/motion';
 import { useParallaxDepth } from '@/hooks/useParallaxDepth';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
+import { openAppWindow } from '@/lib/windowFocus';
 import AppIcon from './AppIcon';
 import type { AppType } from '../../../../shared/types';
 
@@ -39,7 +39,6 @@ interface DesktopIconProps {
 }
 
 function DesktopIcon({ appType, label }: DesktopIconProps) {
-  const openWindow = useOSStore(state => state.openWindow);
   const ref = useRef<HTMLButtonElement>(null);
   const reduced = useReducedMotion();
 
@@ -89,11 +88,16 @@ function DesktopIcon({ appType, label }: DesktopIconProps) {
         type="button"
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        onClick={() => openWindow(appType)}
+        onClick={() => openAppWindow(appType)}
         className="group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-lg"
       >
-        {/* perspective container: must be separate from the tilting element */}
-        <span style={{ perspective: 600 }} className="block">
+        {/* perspective container: must be separate from the tilting element.
+            The press scale is CSS: framer's whileTap makes its element a Tab
+            stop, which gave every icon two. */}
+        <span
+          style={{ perspective: 600 }}
+          className="block transition-transform duration-150 ease-out group-active:scale-[0.92] motion-reduce:transform-none"
+        >
           <motion.span
             style={{
               rotateX: springRotateX,
@@ -101,7 +105,6 @@ function DesktopIcon({ appType, label }: DesktopIconProps) {
               filter: brightnessStr,
               transformStyle: 'preserve-3d',
             }}
-            whileTap={{ scale: 0.92 }}
             className="block"
           >
             <AppIcon appType={appType} size={56} />

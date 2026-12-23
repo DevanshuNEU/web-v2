@@ -50,10 +50,11 @@ export default function LockScreen() {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      // Opaque from its first frame: fading in showed the home screen through
+      // it, for most of a second on a slow phone. Only leaving fades.
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.03, transition: { duration: 0.25, ease: 'easeOut' } }}
-      transition={{ duration: 0.2 }}
       {...handlers}
       // A tap anywhere unlocks too: desktop-trained visitors and switch users
       // tap rather than swipe. The status-bar easter eggs stop propagation.

@@ -14,6 +14,7 @@ import AppSwitcher from '@/components/os/AppSwitcher';
 import AssistantBubble from '@/components/assistant/AssistantBubble';
 import { hasBootedThisSession, markBootedThisSession } from '@/lib/bootSession';
 import { currentPrefersPhoneShell } from '@/lib/shellChoice';
+import { whenAppReady } from '@/lib/appRegistry';
 
 /**
  * localStorage key that marks whether the user has ever visited devOS.
@@ -46,6 +47,10 @@ export default function DesktopHome() {
     // The boot plays once per browser (lib/bootSession.ts), not once per tab.
     if (hasBootedThisSession()) setBooted();
 
+    // About Me opens by itself on a first visit, on both shells. Start its
+    // download now, behind the boot intro or the lock screen.
+    if (!localStorage.getItem(FIRST_VISIT_KEY)) void whenAppReady('about-me', 0, 0);
+
     setMounted(true);
 
     return () => {
@@ -66,13 +71,18 @@ export default function DesktopHome() {
     markBootedThisSession();
 
     // Auto-open About Me on the very first visit ever.
-    // A short delay lets the desktop finish mounting so the window entrance
-    // feels smooth rather than appearing mid-animation.
-    if (!localStorage.getItem(FIRST_VISIT_KEY)) {
+    // The short delay lets the desktop finish mounting so the window entrance
+    // feels smooth rather than appearing mid-animation, and waiting for the
+    // app's code means the window opens filled in.
+    if (localStorage.getItem(FIRST_VISIT_KEY)) return;
+    let cancelled = false;
+    void whenAppReady('about-me', 700, 5000).then(() => {
+      if (cancelled) return;
       localStorage.setItem(FIRST_VISIT_KEY, '1');
-      const timer = setTimeout(() => openWindow('about-me'), 700);
-      return () => clearTimeout(timer);
-    }
+      // On a slow connection the visitor may have opened something already.
+      if (useOSStore.getState().windows.length === 0) openWindow('about-me');
+    });
+    return () => { cancelled = true; };
   }, [isBooted, openWindow]);
 
   // Avoid hydration mismatch — render nothing until client mounts

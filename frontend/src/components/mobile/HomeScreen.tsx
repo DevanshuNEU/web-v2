@@ -24,9 +24,11 @@ import type { AppType } from '../../../../shared/types';
 
 interface HomeScreenProps {
   onOpenApp: (appType: AppType) => void;
+  /** True while something covers the home screen. */
+  inert?: boolean;
 }
 
-export default function HomeScreen({ onOpenApp }: HomeScreenProps) {
+export default function HomeScreen({ onOpenApp, inert = false }: HomeScreenProps) {
   // Stable across renders, so a page change mid-swipe re-renders the dots and
   // label without handing every HomePage new props.
   const pages = useMemo(() => getHomePages(), []);
@@ -50,7 +52,7 @@ export default function HomeScreen({ onOpenApp }: HomeScreenProps) {
   }, []);
 
   return (
-    <div className="absolute inset-0 flex flex-col text-white touch-pan-x">
+    <div inert={inert} className="absolute inset-0 flex flex-col text-white touch-pan-x">
       <div className="pt-safe flex-shrink-0" />
 
       {/* Pages */}

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import '../../setup/dom';
+import { CURRENT_VERSION } from '@/data/changelog';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -99,7 +100,7 @@ describe('MobileSettings — drill-downs', () => {
     await userEvent.click(
       screen.getByRole('button', { name: /devanshu chicholikar/i })
     );
-    expect(screen.getByText('devOS 2.2')).toBeInTheDocument();
+    expect(screen.getByText(`devOS ${CURRENT_VERSION}`)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /back to settings/i })
     ).toBeInTheDocument();

@@ -5,7 +5,7 @@
  * exercise pure data shaping — fetch is mocked. No network.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -283,3 +283,27 @@ function arr<T>(n: number, fn: (i: number) => T): T[] {
 function pad(n: number): string {
   return n.toString().padStart(2, '0');
 }
+
+describe('a rejected GITHUB_TOKEN', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('retries without the token, so an expired one does not take the app down', async () => {
+    vi.stubEnv('GITHUB_TOKEN', 'expired');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 401 })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => [] });
+    await expect(getUserEvents('u')).resolves.toEqual([]);
+    const auth = fetchMock.mock.calls.map(([, init]) => init.headers.Authorization);
+    expect(auth).toEqual(['Bearer expired', undefined]);
+    expect(log.mock.calls[0][0]).toContain('GITHUB_TOKEN');
+    log.mockRestore();
+  });
+
+  it('does not retry a 401 that had no token to drop', async () => {
+    vi.stubEnv('GITHUB_TOKEN', '');
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 401 });
+    await expect(getUserEvents('u')).rejects.toThrow('401');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

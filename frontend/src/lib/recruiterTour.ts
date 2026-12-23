@@ -27,6 +27,7 @@ import { useOSStore } from '@/store/osStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { getAppLabel } from '@/lib/appRegistry';
 import { contactLinks } from '@/data/aboutMe';
+import { KEEP_FOCUS_ATTR } from '@/lib/windowFocus';
 import type { AppType } from '../../../shared/types';
 
 export const TOUR_STOPS: AppType[] = ['about-me', 'projects', 'resume'];
@@ -70,6 +71,8 @@ function buildBar(onNext: () => void, onStop: () => void) {
   bar.id = TOUR_BAR_ID;
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Quick tour');
+  // Next opens a window: keep focus on Next instead of following the window.
+  bar.setAttribute(KEEP_FOCUS_ATTR, '');
   bar.className =
     'fixed left-1/2 top-9 z-[2147483000] flex -translate-x-1/2 items-center gap-2 ' +
     'border border-border bg-surface/95 py-1.5 pl-4 pr-1.5 text-text shadow-lg backdrop-blur-xl';

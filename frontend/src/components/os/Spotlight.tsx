@@ -10,12 +10,13 @@
  * active option of the listbox via aria-activedescendant, Enter runs it.
  *
  * A monochrome, editorial-mono command surface. Searches apps / projects /
- * skills / commands; the "Ask Devanshu" row hands the query to the floating
- * assistant. Three signature moves:
+ * skills / writing / commands. Matches come first, so Enter opens the thing you
+ * typed; the "Ask Devanshu" row, which hands the query to the floating
+ * assistant, sits last and leads only when nothing matches (Cmd/Ctrl+Enter asks
+ * from anywhere). Three signature moves:
  *   1. A single sliding "lozenge" (shared `layoutId` element) glides between
  *      rows as the selection moves — the one motion moment.
- *   2. Results group under mono section headers (the index already groups +
- *      caps per category; we render that structure instead of a flat list).
+ *   2. Results group under section headers, the group with the best match first.
  *   3. The idle state offers a curated "Jump to" set so the panel is never an
  *      empty void.
  *
@@ -27,23 +28,23 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Search } from 'lucide-react';
-import { useOSStore } from '@/store/osStore';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useTerminalStore } from '@/store/terminalStore';
+import { useHandoffStore } from '@/store/handoffStore';
 import { useSpotlightStore } from '@/store/spotlightStore';
+import { openAppWindow } from '@/lib/windowFocus';
 import { useEscapeLayer } from '@/lib/escapeStack';
 import { Z } from '@/lib/zLayers';
 import { useIsMono } from '@/hooks/usePalette';
 import {
   searchSpotlight,
   getSpotlightIndex,
+  groupResults,
   type SpotlightItem,
-  type SpotlightCategory,
 } from '@/lib/spotlightIndex';
 import {
   CATEGORY_LABEL,
   GLYPH,
-  CATEGORY_ORDER,
   SUGGESTED_IDS,
 } from '@/lib/spotlightPresentation';
 import { isPaletteShortcut, isSlashShortcut, isTypingTarget } from '@/lib/shortcuts';
@@ -67,7 +68,6 @@ export default function Spotlight() {
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const listboxId = useId();
   const rowId = (index: number) => `${listboxId}-row-${index}`;
-  const openWindow = useOSStore(state => state.openWindow);
   const openAssistant = useAssistantUiStore(state => state.openAssistant);
   const reduced = useReducedMotion();
   // Fully monochrome by default; "fun" (colour) mode lets a single accent through
@@ -86,16 +86,10 @@ export default function Spotlight() {
 
     const q = query.trim();
     if (q) {
-      push('Ask', [{ key: 'ask', index: 0, kind: 'ask', query: q }]);
-      const byCat = new Map<SpotlightCategory, Row[]>();
-      for (const item of results) {
-        const arr = byCat.get(item.category) ?? [];
-        arr.push({ key: item.id, index: 0, kind: 'item', item });
-        byCat.set(item.category, arr);
-      }
-      CATEGORY_ORDER.forEach(cat => {
-        push(CATEGORY_LABEL[cat], byCat.get(cat) ?? []);
+      groupResults(results).forEach(({ category, items }) => {
+        push(CATEGORY_LABEL[category], items.map(item => ({ key: item.id, index: 0, kind: 'item' as const, item })));
       });
+      push('Ask', [{ key: 'ask', index: 0, kind: 'ask', query: q }]);
     } else {
       const idx = new Map(getSpotlightIndex().map(i => [i.id, i]));
       const rows: Row[] = SUGGESTED_IDS
@@ -134,16 +128,26 @@ export default function Spotlight() {
 
   // -- Action dispatch --
   const handleSelect = useCallback((item: SpotlightItem) => {
+    // Give focus back to where it was first, so that element counts as the new
+    // window's launcher and closing the window returns there.
+    if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus({ preventScroll: true });
     close();
     switch (item.action.type) {
-      case 'openApp':      openWindow(item.action.appType); break;
-      case 'openProjects': openWindow('projects'); break;
+      case 'openApp': openAppWindow(item.action.appType); break;
+      case 'openProject':
+        useHandoffStore.getState().setPendingProject(item.action.projectKey);
+        openAppWindow('projects');
+        break;
+      case 'openPage':
+        useHandoffStore.getState().setPendingPath(item.action.path);
+        openAppWindow('browser');
+        break;
       case 'openTerminal':
         useTerminalStore.getState().setPendingCommand(item.action.command);
-        openWindow('terminal');
+        openAppWindow('terminal');
         break;
     }
-  }, [close, openWindow]);
+  }, [close]);
 
   const launchChat = useCallback((q: string) => {
     const question = q.trim();
@@ -175,13 +179,17 @@ export default function Spotlight() {
       if (e.key === 'Tab')       { e.preventDefault(); inputRef.current?.focus(); return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); setSelIdx(i => Math.min(i + 1, maxIdx)); return; }
       if (e.key === 'ArrowUp')   { e.preventDefault(); setSelIdx(i => Math.max(i - 1, 0)); return; }
-      if (e.key === 'Enter')     { e.preventDefault(); const row = flatRows[selIdx]; if (row) runRow(row); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if ((e.metaKey || e.ctrlKey) && query.trim()) { launchChat(query); return; }
+        const row = flatRows[selIdx]; if (row) runRow(row);
+      }
     };
     // Window + capture phase: runs before any app's own key handling, so an
     // app that stops propagation can never swallow the palette shortcut.
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, dismiss, open, flatRows, selIdx, maxIdx, runRow]);
+  }, [isOpen, dismiss, open, flatRows, selIdx, maxIdx, runRow, launchChat, query]);
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
@@ -190,6 +198,12 @@ export default function Spotlight() {
   };
 
   const activeRow = flatRows[selIdx];
+
+  // The list scrolls, so arrowing past its edge has to bring the row along.
+  const activeRowId = isOpen && activeRow ? `${listboxId}-row-${activeRow.index}` : null;
+  useEffect(() => {
+    if (activeRowId) document.getElementById(activeRowId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeRowId]);
 
   return (
     <AnimatePresence>
@@ -224,14 +238,14 @@ export default function Spotlight() {
                 ref={inputRef}
                 type="text"
                 role="combobox"
-                aria-label="Search apps and projects, or ask Devanshu"
+                aria-label="Search apps, projects and writing, or ask"
                 aria-expanded="true"
                 aria-controls={listboxId}
                 aria-autocomplete="list"
                 aria-activedescendant={activeRow ? rowId(activeRow.index) : undefined}
                 value={query}
                 onChange={e => handleQueryChange(e.target.value)}
-                placeholder="Search apps and projects, or ask Devanshu"
+                placeholder="Search apps, projects and writing, or ask"
                 className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-secondary"
                 data-no-focus-ring
                 autoComplete="off"
@@ -279,6 +293,9 @@ export default function Spotlight() {
             <div className="flex items-center gap-4 px-4 py-2.5 text-[12px] text-text-secondary">
               <span className="flex items-center gap-1.5"><Hint>↑↓</Hint> navigate</span>
               <span className="flex items-center gap-1.5"><Hint>↵</Hint> open</span>
+              {query.trim() && (
+                <span className="flex items-center gap-1.5"><Hint>⌘↵</Hint> ask</span>
+              )}
               <span className="ml-auto flex items-center gap-1.5"><Hint>esc</Hint> close</span>
             </div>
           </motion.div>

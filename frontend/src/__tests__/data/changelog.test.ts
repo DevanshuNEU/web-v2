@@ -104,3 +104,20 @@ describe('CHANGE_TYPE_LABEL', () => {
     expect(Object.keys(CHANGE_TYPE_LABEL).sort()).toEqual([...VALID_TYPES].sort());
   });
 });
+
+describe('CURRENT_VERSION', () => {
+  it('is the newest release, and every surface reads it instead of a literal', async () => {
+    const { CURRENT_VERSION } = await import('@/data/changelog');
+    expect(CURRENT_VERSION).toBe(RELEASES[0].version);
+    const { readFileSync } = await import('node:fs');
+    for (const file of [
+      'src/lib/terminalCommands.ts',
+      'src/components/apps/SettingsApp.tsx',
+      'src/components/apps/MobileSettings.tsx',
+    ]) {
+      const source = readFileSync(file, 'utf8');
+      expect(source, file).toContain('CURRENT_VERSION');
+      expect(source, file).not.toMatch(/devOS v?\d/);
+    }
+  });
+});

@@ -1,29 +1,29 @@
 /**
  * Spotlight Search Index
  *
- * Builds a flat, searchable list of items from all portfolio data sources.
- * Consumed by the Spotlight component for fuzzy search.
+ * Builds a flat, searchable list of items from the site's current data:
+ * the app registry, data/projectMeta, data/skills and data/posts. Desktop
+ * Spotlight and the phone's App Library both read it.
  *
  * Categories:
- *   app      — devOS apps (open a window)
- *   project  — portfolio projects (open Projects app and select)
- *   skill    — technical skills (open Skills Dashboard)
- *   command  — terminal commands (open Terminal)
- *
- * To add new searchable content, add entries to the appropriate section below
- * or add a new category. The Spotlight component renders whatever's here.
+ *   app      devOS apps (open a window)
+ *   project  portfolio projects (open that project in the Projects app)
+ *   skill    skills (open the Skills app)
+ *   writing  the /writing page and each post (open in the Browser app)
+ *   command  terminal commands (open Terminal and run it)
  */
 
 import type { AppType } from '../../../shared/types';
 import { appRegistry, getAppLabel } from './appRegistry';
 import { projectMeta } from '@/data/projectMeta';
-import portfolioData from '@/data/portfolio.json';
+import { SKILLS, CAT_LABEL } from '@/data/skills';
+import { getAllPosts } from '@/data/posts';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type SpotlightCategory = 'app' | 'project' | 'skill' | 'command';
+export type SpotlightCategory = 'app' | 'project' | 'skill' | 'writing' | 'command';
 
 export interface SpotlightItem {
   id: string;
@@ -32,18 +32,30 @@ export interface SpotlightItem {
   subtitle: string;
   /** What to do when the user selects this item */
   action: SpotlightAction;
-  /** Keywords that boost match score (not shown in UI) */
+  /** Extra words this item is found by (not shown in the UI) */
   keywords?: string[];
 }
 
 export type SpotlightAction =
-  | { type: 'openApp';     appType: AppType }
+  | { type: 'openApp';      appType: AppType }
   | { type: 'openTerminal'; command: string }
-  | { type: 'openProjects' };   // opens Projects app (project detail handled by app)
+  | { type: 'openProject';  projectKey: string }
+  | { type: 'openPage';     path: string };
 
 // ---------------------------------------------------------------------------
 // Index builders
 // ---------------------------------------------------------------------------
+
+/** Words visitors type for an app that its name and description do not contain. */
+const APP_KEYWORDS: Partial<Record<AppType, string[]>> = {
+  'resume': ['cv', 'pdf', 'experience', 'education'],
+  'contact': ['email', 'hire', 'message'],
+  'github-activity': ['github', 'commits'],
+  'games': ['games', 'play'],
+  'display-options': ['settings', 'theme', 'wallpaper', 'dark mode', 'light mode'],
+  'help': ['shortcuts', 'keyboard'],
+  'changelog': ['version', 'releases'],
+};
 
 function buildAppItems(): SpotlightItem[] {
   return (Object.keys(appRegistry) as AppType[]).map(appType => {
@@ -54,7 +66,7 @@ function buildAppItems(): SpotlightItem[] {
       title:    label.title,
       subtitle: label.description,
       action:   { type: 'openApp', appType },
-      keywords: [appType, label.windowTitle],
+      keywords: [appType, label.windowTitle, ...(APP_KEYWORDS[appType] ?? [])],
     };
   });
 }
@@ -65,28 +77,47 @@ function buildProjectItems(): SpotlightItem[] {
     category: 'project',
     title:    meta.displayName,
     subtitle: meta.tagline,
-    action:   { type: 'openProjects' },
-    keywords: [...(meta.extraTech ?? []), meta.status, meta.category, name],
+    action:   { type: 'openProject', projectKey: name },
+    keywords: [
+      name,
+      meta.slug,
+      meta.category,
+      ...(meta.extraTech ?? []),
+      ...meta.achievements.flatMap(a => [a.metric, a.label]),
+    ],
   }));
 }
 
 function buildSkillItems(): SpotlightItem[] {
-  const items: SpotlightItem[] = [];
-  const categories = portfolioData.skills?.categories ?? [];
+  return SKILLS.map(skill => ({
+    id:       `skill:${skill.id}`,
+    category: 'skill',
+    title:    skill.name,
+    subtitle: skill.description,
+    action:   { type: 'openApp', appType: 'skills-dashboard' },
+    keywords: [skill.id, CAT_LABEL[skill.category]],
+  }));
+}
 
-  for (const cat of categories) {
-    for (const skill of cat.skills ?? []) {
-      items.push({
-        id:       `skill:${skill.name}`,
-        category: 'skill',
-        title:    skill.name,
-        subtitle: cat.name,
-        action:   { type: 'openApp', appType: 'skills-dashboard' },
-        keywords: [cat.name],
-      });
-    }
-  }
-  return items;
+function buildWritingItems(): SpotlightItem[] {
+  return [
+    {
+      id:       'writing:index',
+      category: 'writing',
+      title:    'Writing',
+      subtitle: 'Notes on retrieval, evals and building OpenCodeIntel',
+      action:   { type: 'openPage', path: '/writing' },
+      keywords: ['blog', 'posts', 'articles', 'essays'],
+    },
+    ...getAllPosts().map((post): SpotlightItem => ({
+      id:       `writing:${post.slug}`,
+      category: 'writing',
+      title:    post.title,
+      subtitle: post.description,
+      action:   { type: 'openPage', path: `/writing/${post.slug}` },
+      keywords: ['writing', 'blog', 'post', ...post.keywords],
+    })),
+  ];
 }
 
 function buildCommandItems(): SpotlightItem[] {
@@ -126,6 +157,7 @@ export function getSpotlightIndex(): SpotlightItem[] {
       ...buildAppItems(),
       ...buildProjectItems(),
       ...buildSkillItems(),
+      ...buildWritingItems(),
       ...buildCommandItems(),
     ];
   }
@@ -136,58 +168,80 @@ export function getSpotlightIndex(): SpotlightItem[] {
 // Search
 // ---------------------------------------------------------------------------
 
-/**
- * Fuzzy-ish search: scores each item against the query using substring match
- * on title, subtitle, and keywords. Returns top results grouped by category,
- * capped at maxPerCategory per group.
- */
-export function searchSpotlight(
-  query: string,
-  maxPerCategory = 3
-): SpotlightItem[] {
-  const q = query.toLowerCase().trim();
-  if (!q) return [];
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[a-z0-9+#.%]+/g) ?? [];
 
-  const index = getSpotlightIndex();
+/** "evals" also looks for "eval", so it finds "LLM Evaluation". */
+const singular = (term: string) => (term.length > 3 && term.endsWith('s') ? term.slice(0, -1) : term);
 
-  // Score each item
-  const scored = index.map(item => {
-    const title    = item.title.toLowerCase();
-    const subtitle = item.subtitle.toLowerCase();
-    const keywords = (item.keywords ?? []).join(' ').toLowerCase();
+/** How well one typed word matches a list of words: exact, prefix, or not at all. */
+function wordScore(term: string, words: string[], exact: number, prefix: number): number {
+  if (words.includes(term)) return exact;
+  const stem = singular(term);
+  // Match from the start of a word, so "rag" does not find "storage".
+  return words.some(w => w.startsWith(stem)) ? prefix : 0;
+}
 
-    let score = 0;
+function scoreItem(item: SpotlightItem, q: string, terms: string[]): number {
+  const title = item.title.toLowerCase();
+  const titleWords = wordsOf(title);
+  const subtitleWords = wordsOf(item.subtitle);
+  const keywordWords = (item.keywords ?? []).flatMap(wordsOf);
 
-    // Exact title match = highest score
-    if (title === q)                score += 100;
-    // Title starts with query
-    else if (title.startsWith(q))   score += 60;
-    // Title contains query
-    else if (title.includes(q))     score += 40;
-    // Subtitle contains query
-    if (subtitle.includes(q))       score += 20;
-    // Keywords contain query
-    if (keywords.includes(q))       score += 10;
-
-    return { item, score };
-  });
-
-  // Filter out zero-score items, sort descending
-  const matches = scored
-    .filter(s => s.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  // Group by category, cap each group
-  const counts: Partial<Record<SpotlightCategory, number>> = {};
-  const results: SpotlightItem[] = [];
-
-  for (const { item } of matches) {
-    const count = counts[item.category] ?? 0;
-    if (count < maxPerCategory) {
-      results.push(item);
-      counts[item.category] = count + 1;
-    }
+  let total = 0;
+  for (const term of terms) {
+    const score = Math.max(
+      wordScore(term, titleWords, 45, 35),
+      wordScore(term, keywordWords, 20, 12),
+      wordScore(term, subtitleWords, 15, 10),
+      // Inside a name: "code" finds OpenCodeIntel.
+      term.length >= 3 && title.includes(term) ? 25 : 0,
+    );
+    // Every typed word has to match, so a question falls through to Ask.
+    if (score === 0) return 0;
+    total += score;
   }
 
+  const average = total / terms.length;
+  if (title === q) return average + 100;
+  if (title.startsWith(q)) return average + 30;
+  return average;
+}
+
+/**
+ * Search the index. Results come back best first, capped at maxPerCategory per
+ * category, so the first result is the one Enter should open.
+ */
+export function searchSpotlight(query: string, maxPerCategory = 3): SpotlightItem[] {
+  const q = query.toLowerCase().trim();
+  const terms = wordsOf(q);
+  if (!terms.length) return [];
+
+  const matches = getSpotlightIndex()
+    .map(item => ({ item, score: scoreItem(item, q, terms) }))
+    .filter(s => s.score > 0)
+    // A stable sort: ties keep index order (apps, projects, skills, writing, commands).
+    .sort((a, b) => b.score - a.score);
+
+  const counts = new Map<SpotlightCategory, number>();
+  const results: SpotlightItem[] = [];
+  for (const { item } of matches) {
+    const count = counts.get(item.category) ?? 0;
+    if (count >= maxPerCategory) continue;
+    results.push(item);
+    counts.set(item.category, count + 1);
+  }
   return results;
+}
+
+/** Results by category, the category holding the best match first. */
+export function groupResults(
+  results: SpotlightItem[]
+): Array<{ category: SpotlightCategory; items: SpotlightItem[] }> {
+  const groups = new Map<SpotlightCategory, SpotlightItem[]>();
+  for (const item of results) {
+    const group = groups.get(item.category);
+    if (group) group.push(item);
+    else groups.set(item.category, [item]);
+  }
+  return [...groups].map(([category, items]) => ({ category, items }));
 }

@@ -5,6 +5,7 @@
  *   - ChangelogApp.tsx (desktop + mobile editorial release index)
  *
  * Releases are ordered newest-first; the first entry is the latest release.
+ * CURRENT_VERSION below is the version every other surface shows.
  * Each release carries a semantic version, a human date, a serif codename,
  * a one-line summary, and a list of typed changes.
  *
@@ -186,3 +187,9 @@ export const RELEASES: Release[] = [
     ],
   },
 ];
+
+/**
+ * The version devOS shows everywhere: neofetch, Preferences, the phone's
+ * Settings. Derived from the newest release, so adding one updates them all.
+ */
+export const CURRENT_VERSION = RELEASES[0].version;

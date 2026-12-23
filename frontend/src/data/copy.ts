@@ -7,48 +7,6 @@
  */
 
 // ---------------------------------------------------------------------------
-// Loading Messages
-// ---------------------------------------------------------------------------
-
-export const loadingMessages = [
-  'Compiling personality...',
-  'Fetching opinions...',
-  'Reticulating splines...',
-  'npm install confidence',
-  'Warming up the servers...',
-  'Parsing semicolons...',
-  'Resolving merge conflicts with reality...',
-  'Loading pixels with intent...',
-  'Optimizing for vibes...',
-  'Hydrating components...',
-  'Deploying charm...',
-  'Initializing caffeine dependency...',
-  'git push --force-with-lease feelings...',
-  'Checking types. Finding feelings...',
-  'Making it scale...',
-];
-
-export function getRandomLoadingMessage(): string {
-  return loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
-}
-
-// ---------------------------------------------------------------------------
-// Boot Sequence Messages
-// ---------------------------------------------------------------------------
-
-export const bootMessages = [
-  { text: 'devOS v2.0 starting up...', delay: 0 },
-  { text: 'Loading kernel modules... done', delay: 400 },
-  { text: 'Initializing display server... done', delay: 800 },
-  { text: 'Checking for bugs... found 3, keeping them as features', delay: 1200 },
-  { text: 'Mounting file system... done', delay: 1600 },
-  { text: 'Initializing opinions... strongly held', delay: 2000 },
-  { text: 'npm install confidence... success', delay: 2400 },
-  { text: 'Starting window manager... done', delay: 2800 },
-  { text: 'Welcome to devOS.', delay: 3200 },
-];
-
-// ---------------------------------------------------------------------------
 // Toast Messages
 // ---------------------------------------------------------------------------
 
@@ -73,29 +31,6 @@ export const emptyStates = {
   noSearchResults: 'Nothing found. Try a different search, or blame the algorithm.',
   noNotifications: 'All clear. Suspiciously quiet.',
   terminalWelcome: "devOS terminal. Type 'help' if lost. No judgment.",
-};
-
-// ---------------------------------------------------------------------------
-// Notification Messages
-// ---------------------------------------------------------------------------
-
-export const notifications = {
-  welcome: {
-    title: "Welcome to Devanshu's desktop",
-    body: 'Click an icon on the left to start, or press ⌘K to search.',
-  },
-  idleNudge: {
-    title: 'Short on time?',
-    body: 'Open Resume for the one-page version, or type hire devanshu in Terminal.',
-  },
-  terminalTip: {
-    title: 'Psst.',
-    body: 'The terminal has hidden commands. `secret` is just the start.',
-  },
-  projectsHint: {
-    title: 'Fun fact',
-    body: "Every project here is open source. Star them. Fork them. I'm not picky.",
-  },
 };
 
 // ---------------------------------------------------------------------------

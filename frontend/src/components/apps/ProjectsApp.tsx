@@ -35,6 +35,7 @@ import MobileSection from '@/components/mobile/ui/MobileSection';
 import { useIsMono } from '@/hooks/usePalette';
 import { Hairline, MetaLabel } from '@/components/editorial';
 import { reveal, withReduced, INSTANT } from '@/lib/motion';
+import { useHandoffStore } from '@/store/handoffStore';
 
 // Neutral graphite used for language dots in mono. The language NAME carries
 // the meaning, so hue is decorative here.
@@ -694,6 +695,15 @@ function ProjectListMobile({ projects }: { projects: Project[] }) {
     nav.push({ id: p.name, title: p.displayName, element: <ProjectDetailMobile project={p} /> });
   };
 
+  // Search opens one project: push its detail view, once.
+  const pendingProject = useHandoffStore(s => s.pendingProject);
+  useEffect(() => {
+    if (!pendingProject) return;
+    useHandoffStore.getState().setPendingProject(null);
+    const target = projects.find(p => p.name === pendingProject);
+    if (target) nav.push({ id: target.name, title: target.displayName, element: <ProjectDetailMobile project={target} /> });
+  }, [pendingProject, projects, nav]);
+
   return (
     <div className="h-full overflow-y-auto pb-4">
       <div className="px-4 pt-1 pb-1">
@@ -747,8 +757,15 @@ function ProjectListMobile({ projects }: { projects: Project[] }) {
 
 export default function ProjectsApp({ variant }: { variant?: 'desktop' | 'mobile' } = {}) {
   const [projects, setProjects] = useState<Project[]>(buildStaticProjects);
-  const [selected, setSelected] = useState<string | null>(() => projects.find(p => p.featured)?.name ?? null);
-  const [filter, setFilter] = useState<Filter>('featured');
+  // A window opened from search starts on that project, not on the default one.
+  const [searched] = useState(() => {
+    const key = useHandoffStore.getState().pendingProject;
+    return projects.find(p => p.name === key);
+  });
+  const [selected, setSelected] = useState<string | null>(
+    () => (searched ?? projects.find(p => p.featured))?.name ?? null
+  );
+  const [filter, setFilter] = useState<Filter>(searched && !searched.featured ? 'all' : 'featured');
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -767,6 +784,17 @@ export default function ProjectsApp({ variant }: { variant?: 'desktop' | 'mobile
       cancelled = true;
     };
   }, []);
+
+  // The same for a window that is already open, then clear the request. The phone list handles its own.
+  const pendingProject = useHandoffStore(s => s.pendingProject);
+  useEffect(() => {
+    if (!pendingProject || variant === 'mobile') return;
+    useHandoffStore.getState().setPendingProject(null);
+    const target = projects.find(p => p.name === pendingProject);
+    if (!target) return;
+    if (!target.featured) setFilter('all');
+    setSelected(target.name);
+  }, [pendingProject, projects, variant]);
 
   // Keep the stage in step with the list: a filter that hides the selected
   // project selects the first one it shows.

@@ -174,7 +174,9 @@ export default function Window({ window, children }: WindowProps) {
       )}
     <motion.div
       ref={elRef}
-      data-window
+      data-window={window.id}
+      // Takes focus when the window opens (lib/windowFocus.ts).
+      tabIndex={-1}
       role="region"
       aria-labelledby={titleId}
       layout

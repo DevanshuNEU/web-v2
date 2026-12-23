@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { useOSStore } from '@/store/osStore';
 import { reveal } from '@/lib/motion';
 import { getLaunchpadApps, getAppLabel } from '@/lib/appRegistry';
+import { openAppWindow } from '@/lib/windowFocus';
 import { useEscapeLayer } from '@/lib/escapeStack';
 import { Z } from '@/lib/zLayers';
 import AppIcon from './AppIcon';
@@ -20,7 +20,6 @@ interface LaunchpadProps {
 const START_HERE: AppType[] = ['about-me', 'projects', 'resume', 'contact'];
 
 export function Launchpad({ open, onClose }: LaunchpadProps) {
-  const openWindow = useOSStore(s => s.openWindow);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -39,7 +38,10 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
   const rest = q ? filtered : filtered.filter(a => !START_HERE.includes(a.appType));
 
   const handleSelect = (appType: AppType) => {
-    openWindow(appType);
+    // The tile is about to unmount. Focus the element that opened the
+    // Launchpad first, so closing the new window returns there.
+    returnFocusRef.current?.focus({ preventScroll: true });
+    openAppWindow(appType);
     onClose();
     setQuery('');
   };

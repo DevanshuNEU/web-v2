@@ -9,6 +9,7 @@
 
 import { runRecruiterTour, isRecruiterTourRunning } from './recruiterTour';
 import { opinions } from '@/data/aboutMe';
+import { CURRENT_VERSION } from '@/data/changelog';
 import type { AppType } from '../../../shared/types';
 
 export type CommandResult =
@@ -104,7 +105,7 @@ export const HELP_ROWS: [string, string][] = [
 
 /** Plain-text equivalent of the neofetch art, for screen readers. */
 const NEOFETCH_ALT = (palette: string) =>
-  `devOS v2.0 system info: host Next.js 15, kernel React 19, shell Terminal.app, theme ${palette}, icons Lucide and Phosphor.`;
+  `devOS v${CURRENT_VERSION} system info: host Next.js 15, kernel React 19, shell Terminal.app, theme ${palette}, icons Lucide and Phosphor.`;
 
 /** Levenshtein distance, capped early: only small distances matter here. */
 function editDistance(a: string, b: string): number {
@@ -300,12 +301,12 @@ export const commandRegistry: Record<string, CommandHandler> = {
       lines: [
         '         .---.          devanshu@devOS',
         '        /     \\         --------------',
-        '       | o   o |        OS:     devOS v2.0',
+        `       | o   o |        OS:     devOS v${CURRENT_VERSION}`,
         '       |   ^   |        Host:   Next.js 15',
         '        \\ ___ /         Kernel: React 19',
         '      ___/   \\___       Shell:  Terminal.app',
         `     /           \\      Theme:  ${palette}`,
-        '    |  devOS v2.0 |     Icons:  Lucide + Phosphor',
+        '    |    devOS    |     Icons:  Lucide + Phosphor',
         '     \\___________/      Memory: Too much Zustand',
         '',
         '  [TypeScript] [Python] [AWS] [Docker] [Terraform]',
@@ -357,8 +358,8 @@ export const commandRegistry: Record<string, CommandHandler> = {
     '  powered by chai and late-night coding sessions.',
     '',
     '  The dock magnification? Yes, I built that.',
-    '  The BSOD 404 page? Also me.',
-    '  The boot sequence with fake POST messages? Guilty.',
+    '  The windows that pour into the dock? Also me.',
+    '  A whole platformer in the Arcade? Guilty.',
     '',
     '  Reach out. Let\'s build something cool together.',
     `  ${CONTACT.email}`,

@@ -19,6 +19,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useMobileStore, isPhoneHistoryState, syncPhoneHistory } from '@/store/mobileStore';
 import { useTheme } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
+import { whenAppReady } from '@/lib/appRegistry';
 import LockScreen from './LockScreen';
 import HomeScreen from './HomeScreen';
 import AppView from './AppView';
@@ -31,6 +32,7 @@ const FIRST_VISIT_KEY = 'devos-first-visit';
 export default function PhoneShell() {
   const locked = useMobileStore((s) => s.locked);
   const openApp = useMobileStore((s) => s.openApp);
+  const appOpen = useMobileStore((s) => s.openAppType !== null);
   const syncLockWithSession = useMobileStore((s) => s.syncLockWithSession);
   const { wallpaper, mode } = useTheme();
   const mono = useIsMono();
@@ -47,11 +49,14 @@ export default function PhoneShell() {
   useEffect(() => {
     if (locked) return;
     if (typeof window === 'undefined') return;
-    if (!localStorage.getItem(FIRST_VISIT_KEY)) {
+    if (localStorage.getItem(FIRST_VISIT_KEY)) return;
+    let cancelled = false;
+    void whenAppReady('about-me', 150, 3000).then(() => {
+      if (cancelled) return;
       localStorage.setItem(FIRST_VISIT_KEY, '1');
-      const t = setTimeout(() => openApp('about-me'), 150);
-      return () => clearTimeout(t);
-    }
+      if (useMobileStore.getState().openAppType === null) openApp('about-me');
+    });
+    return () => { cancelled = true; };
   }, [locked, openApp]);
 
   // System back (Android gesture/button, browser back, Safari's edge swipe)
@@ -94,7 +99,9 @@ export default function PhoneShell() {
         className={`absolute inset-0 pointer-events-none ${tone === 'light' ? 'bg-white/20' : 'bg-black/15'}`}
       />
 
-      <HomeScreen onOpenApp={handleOpen} />
+      {/* Covered by the lock screen or an app, the home screen is out of reach
+          for Tab and screen readers too. */}
+      <HomeScreen onOpenApp={handleOpen} inert={locked || appOpen} />
 
       <AppView />
 
