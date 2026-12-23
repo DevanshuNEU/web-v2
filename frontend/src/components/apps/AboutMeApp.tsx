@@ -17,7 +17,7 @@
  * CallBudget), never from degrees, graduation, or visa framing.
  */
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { Fragment, useEffect, useRef, useState, useCallback } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAnalyticsStore } from "@/store/analyticsStore";
 import { useOSStore } from "@/store/osStore";
@@ -176,7 +176,16 @@ function Results() {
         <li key={project} className="flex flex-col">
           <span className="font-display text-head text-text tabular-nums">{figure}</span>
           <span className="mt-1 text-ui font-medium text-text">{project}</span>
-          <span className="text-ui text-text-secondary">{caption}</span>
+          <span className="text-ui text-text-secondary">
+            {/* Lines break between clauses, never inside one, so a test set
+                ("39 mostly synthetic calls") stays together. */}
+            {caption.split(', ').map((clause, i, all) => (
+              <Fragment key={clause}>
+                <span className="whitespace-nowrap">{clause}{i < all.length - 1 ? ',' : ''}</span>
+                {i < all.length - 1 ? ' ' : null}
+              </Fragment>
+            ))}
+          </span>
         </li>
       ))}
     </ul>
