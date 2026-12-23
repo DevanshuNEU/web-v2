@@ -6,7 +6,7 @@ import { getPostsForProject } from '@/data/writing';
 import { projectDescription, projectPath, writingPath, STATUS_LABEL } from '@/lib/seoContent';
 import Section from '@/components/site/Section';
 import MetaLabel from '@/components/editorial/MetaLabel';
-import { PERSON_NAME } from '@/lib/site';
+import { PERSON_NAME, ROLE_LINE } from '@/lib/site';
 import JsonLd from '@/components/seo/JsonLd';
 import { graph, projectNode, breadcrumbNode } from '@/lib/structuredData';
 
@@ -89,7 +89,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         Built by <Link href="/about" className="text-text underline underline-offset-4">{PERSON_NAME}</Link>
         {meta.role
           ? `, ${meta.role.toLowerCase()}.`
-          : ', software engineer, AI engineer and forward deployed engineer in Boston.'}
+          : `, ${ROLE_LINE} in Boston, MA.`}
       </p>
 
       <p className="mt-4 flex flex-wrap items-center gap-3 text-[15px]">

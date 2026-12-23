@@ -11,7 +11,7 @@ describe('HomeSummary (what a no-JS fetch of / reads)', () => {
   it('names all three roles in the heading', () => {
     render(<HomeSummary />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
-      'Software Engineer, AI Engineer and Forward Deployed Engineer',
+      'Software + AI Engineer',
     );
   });
 

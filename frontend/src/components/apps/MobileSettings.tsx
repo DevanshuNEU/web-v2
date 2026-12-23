@@ -42,6 +42,7 @@ import { useAnalyticsStore } from '@/store/analyticsStore';
 import type { Wallpaper } from '@/store/themeStore';
 import { getWallpapersForTheme } from '@/data/wallpapers';
 import { CURRENT_VERSION } from '@/data/changelog';
+import { ROLE_LINE } from '@/lib/site';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -203,7 +204,7 @@ function ProfileRow({ onOpen }: { onOpen: () => void }) {
           Devanshu Chicholikar
         </span>
         <span className="mt-0.5 block truncate font-mono-meta text-text-secondary">
-          Software Engineer · Portfolio Build
+          {ROLE_LINE} · Portfolio Build
         </span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-text-secondary" />

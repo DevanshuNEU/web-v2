@@ -7,12 +7,12 @@ import { RESUME } from '@/data/resume';
 import { projectMeta, getFeaturedProjects } from '@/data/projectMeta';
 import { getAllPosts } from '@/data/writing';
 import { projectPath, writingPath } from '@/lib/seoContent';
-import { PERSON_NAME } from '@/lib/site';
+import { PERSON_NAME, ROLE_LINE } from '@/lib/site';
 import JsonLd from '@/components/seo/JsonLd';
 import { graph, profilePageNode, breadcrumbNode } from '@/lib/structuredData';
 
 const DESCRIPTION =
-  'Devanshu Chicholikar is a software engineer, AI engineer and forward deployed engineer in Boston: MCP servers, RAG, LLM-as-a-judge evals and voice agents, plus the full-stack and infra work around them.';
+  `${PERSON_NAME}, ${ROLE_LINE} in Boston, MA: MCP servers, RAG, LLM-as-a-judge evals and voice agents, plus the full-stack and infra work around them.`;
 
 export const metadata: Metadata = {
   title: 'About',

@@ -57,7 +57,7 @@ describe('MobileSettings — structure', () => {
     render(<MobileSettings />);
     expect(screen.getByText('Devanshu Chicholikar')).toBeInTheDocument();
     expect(
-      screen.getByText('Software Engineer · Portfolio Build')
+      screen.getByText('Software + AI Engineer · Portfolio Build')
     ).toBeInTheDocument();
   });
 

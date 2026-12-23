@@ -15,7 +15,7 @@ describe('Person', () => {
     expect(p.name).toBe('Devanshu Chicholikar');
     expect(p.alternateName).toBe(LEGAL_NAME);
     expect(LEGAL_NAME).toBe('Devanshu Rajesh Chicholikar');
-    expect(p.jobTitle).toEqual(['Software Engineer', 'AI Engineer', 'Forward Deployed Engineer']);
+    expect(p.jobTitle).toBe('Software + AI Engineer');
   });
 
   it('lists only profiles that are him in sameAs, never product or org sites', () => {

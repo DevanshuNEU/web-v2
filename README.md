@@ -2,7 +2,7 @@
 
 > A portfolio that boots. Windows, a dock, a real terminal, an AI that answers as me, and a phone version that is a whole second OS.
 
-**[devanshuchicholikar.com](https://www.devanshuchicholikar.com)** · built by [Devanshu Chicholikar](https://github.com/DevanshuNEU), software engineer and AI engineer in Boston · devOS v2.2
+**[devanshuchicholikar.com](https://www.devanshuchicholikar.com)** · built by [Devanshu Chicholikar](https://github.com/DevanshuNEU), Software + AI Engineer in Boston, MA · devOS v2.4
 
 ![devOS desktop with the Projects app open over About Me](.github/readme/desktop.jpg)
 

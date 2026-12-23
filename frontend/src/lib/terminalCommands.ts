@@ -9,6 +9,7 @@
 
 import { runRecruiterTour, isRecruiterTourRunning } from './recruiterTour';
 import { opinions } from '@/data/aboutMe';
+import { ROLE_LINE } from '@/lib/site';
 import { CURRENT_VERSION } from '@/data/changelog';
 import type { AppType } from '../../../shared/types';
 
@@ -163,7 +164,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
 
   about: () => [
     'Devanshu Chicholikar',
-    'Software, AI, Forward Deployed Engineer',
+    ROLE_LINE,
     '',
     '  Education    MS Software Engineering Systems, Northeastern University',
     '  Graduated    May 2026',

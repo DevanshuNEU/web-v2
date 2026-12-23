@@ -66,6 +66,27 @@ export const CHANGE_TYPE_LABEL: Record<ChangeType, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.4.0',
+    date: 'Dec 2026',
+    codename: 'Clear Path',
+    summary:
+      'A calmer first visit, search that finds things, and a desktop you can use from the keyboard.',
+    highlight: true,
+    changes: [
+      { type: 'feature', text: 'Search puts matching apps, skills, projects and posts first, and opens the exact one you pick. Asking Devanshu is still there, below the matches' },
+      { type: 'feature', text: 'A first visit shows one short hint, once, instead of several at the same time' },
+      { type: 'feature', text: 'Opening a window or phone app moves keyboard focus into it, and closing it puts you back where you were' },
+      { type: 'fix', text: 'Links inside a window open in front of it, not behind it' },
+      { type: 'fix', text: 'The Contact window opens tall enough to show the Send button' },
+      { type: 'fix', text: 'Smaller text in light mode is darker and easier to read' },
+      { type: 'fix', text: 'The phone lock screen shows right away instead of fading in from black' },
+      { type: 'fix', text: 'The site loads in browsers that block site storage' },
+      { type: 'fix', text: 'Activity keeps loading when GitHub turns down its access token' },
+      { type: 'fix', text: 'The role reads the same everywhere, and Main Character is set in Austin on its Arcade card' },
+      { type: 'perf', text: 'All six wallpapers together dropped from 9.9 MB to under 0.6 MB' },
+    ],
+  },
+  {
     version: '2.3.0',
     date: 'Oct 2026',
     codename: 'Fact Check',

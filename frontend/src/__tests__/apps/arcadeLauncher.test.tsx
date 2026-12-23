@@ -176,7 +176,7 @@ describe('TouchButton when the browser refuses pointer capture', () => {
 describe('Arcade launcher: Main Character is the featured game', () => {
   it('tells the story and teaches the double jump in its copy', () => {
     render(<GamesApp variant="desktop" />);
-    expect(screen.getByText('A night run across Boston, before sunrise.')).toBeInTheDocument();
+    expect(screen.getByText('A night run across Austin, before sunrise.')).toBeInTheDocument();
     expect(screen.getByText('Arrows to run. Space to jump, again in the air to double jump.')).toBeInTheDocument();
   });
 

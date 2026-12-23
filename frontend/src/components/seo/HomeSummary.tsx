@@ -15,12 +15,12 @@ import { RESUME } from '@/data/resume';
 import { projectMeta, getAllProjectKeys } from '@/data/projectMeta';
 import { getAllPosts } from '@/data/writing';
 import { SITE_PAGES, projectDescription, projectPath, writingPath } from '@/lib/seoContent';
-import { PERSON_NAME } from '@/lib/site';
+import { PERSON_NAME, ROLE_LINE } from '@/lib/site';
 
 export default function HomeSummary() {
   return (
     <div className="sr-only">
-      <h1>{PERSON_NAME}, Software Engineer, AI Engineer and Forward Deployed Engineer (MCP servers, RAG, evals, voice agents)</h1>
+      <h1>{`${PERSON_NAME}, ${ROLE_LINE} (MCP servers, RAG, evals, voice agents)`}</h1>
       <p>{identity.availability}. Based in {identity.location}.</p>
       {quickIntro.map(p => <p key={p}>{p}</p>)}
       <nav aria-label="Pages">

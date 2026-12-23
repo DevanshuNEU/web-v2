@@ -15,7 +15,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { PostHogProvider } from "@/components/providers/PostHogProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/react";
-import { SITE_URL, SITE_DESCRIPTION, HOME_TITLE } from "@/lib/site";
+import { SITE_URL, SITE_DESCRIPTION, HOME_TITLE, ROLE_LINE } from "@/lib/site";
 import { THEME_BOOT_SCRIPT } from "@/lib/themeBoot";
 
 const geistSans = Geist({
@@ -95,7 +95,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: '/',
     title: HOME_TITLE,
-    description: 'Software, AI and forward deployed engineer who ships AI to production: MCP servers, RAG, evals and voice agents. Built OpenCodeIntel (code search for AI coding agents) and Overhear (QA for voice agents).',
+    description: `${ROLE_LINE} in Boston, MA. Ships AI to production: MCP servers, RAG, evals and voice agents. Built OpenCodeIntel (code search for AI coding agents) and Overhear (QA for voice agents).`,
     siteName: 'Devanshu Chicholikar',
     // Images come from the opengraph-image.tsx file next to each route.
   },

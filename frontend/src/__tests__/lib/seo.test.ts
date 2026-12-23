@@ -34,8 +34,8 @@ describe('project slugs', () => {
 });
 
 describe('role line', () => {
-  it('names all three roles on every link-preview card', () => {
-    expect(ROLE_LINE).toBe('Software Engineer, AI Engineer, Forward Deployed Engineer');
+  it('is the About wording on every link-preview card', () => {
+    expect(ROLE_LINE).toBe('Software + AI Engineer');
   });
 });
 
@@ -103,7 +103,7 @@ describe('llms.txt', () => {
 
   it('opens with the name and a summary line', () => {
     expect(txt.startsWith('# Devanshu Chicholikar\n\n> ')).toBe(true);
-    expect(txt).toContain('Software Engineer, AI Engineer and Forward Deployed Engineer');
+    expect(txt).toContain('Software + AI Engineer in Boston, MA');
   });
 
   it('links every project page on www', () => {

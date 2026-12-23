@@ -680,7 +680,7 @@ interface Wallpaper {
 {
   "personalInfo": {
     "name": "Devanshu Chicholikar",
-    "title": "Software Engineer",
+    "title": "Software + AI Engineer",
     "location": "Boston, MA",
     "email": "...",
     "linkedin": "...",
