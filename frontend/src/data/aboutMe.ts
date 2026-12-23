@@ -68,13 +68,15 @@ export interface ResultItem {
 }
 
 export const results: ResultItem[] = [
-  // projectMeta.ts opencodeintel achievements: '94%', 'Hit@1, research eval',
+  // Each caption names how honest the number is: an average, a planted set,
+  // a simulation. projectMeta, resume and skills use the same framing.
+  // projectMeta.ts opencodeintel achievements: '94%', 'Average Hit@1, research eval',
   // '14 open-source codebases, 665 queries'. resume.ts calls it the average
   // Hit@1 across the 14 codebases, so the caption says "average".
   { figure: '94%',      project: 'OpenCodeIntel', caption: 'Average Hit@1, 665 queries',      source: 'opencodeintel' },
-  // projectMeta.ts overhear story: "caught 23 of 23 planted failures"
-  // (achievements: '23/23', 'Planted failures caught').
-  { figure: '23 of 23', project: 'Overhear',      caption: 'Planted failures caught',         source: 'overhear' },
+  // projectMeta.ts overhear story: "On a 39-call golden dataset, mostly
+  // synthetic, ... caught 23 of 23 planted failures".
+  { figure: '23 of 23', project: 'Overhear',      caption: 'Planted failures caught, 39 mostly synthetic calls', source: 'overhear' },
   // projectMeta.ts callbudget achievements: '47%', 'Fewer calls to find,
   // simulated' (4.3 to 2.3 expected calls on a 19-pharmacy simulation).
   { figure: '47%',      project: 'CallBudget',    caption: 'Fewer calls to find, simulated',  source: 'callbudget' },
@@ -233,7 +235,7 @@ export const buildingIntro = [
 
 export const building: BuildingItem[] = [
   { name: 'OpenCodeIntel', text: 'Code search for AI coding agents: a web app, a REST API and a 12-tool MCP server. Tree-sitter chunks, vector search fused with BM25 keyword scoring, then reranking, so the agent stops guessing about your codebase.' },
-  { name: 'Overhear',      text: "A QA analyst for voice agents that grades every call. Code checks what the call log proves; an LLM judge checks what the agent said against the clinic's real open slots. Evaluated on a 39-call golden dataset." },
+  { name: 'Overhear',      text: "A QA analyst for voice agents that grades every call. Code checks what the call log proves; an LLM judge checks what the agent said against the clinic's real open slots. Evaluated on a 39-call golden dataset, mostly synthetic." },
   { name: 'CallBudget',    text: 'Teach a pharmacy-finder to call less and find more: predict which pharmacy most likely has a hard-to-find drug, call that one first, and learn from every answer.' },
   { name: 'Saar',          text: 'A Chrome extension on the Web Store that meters Claude.ai tokens and cost in real time, entirely in the browser.' },
   { name: 'Portfolio OS',  text: "The site you're inside. Started as a weekend project, turned into an ongoing experiment. The OS idea came from PostHog's website, which I found on Hacker News." },
