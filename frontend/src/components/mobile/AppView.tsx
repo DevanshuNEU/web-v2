@@ -67,7 +67,14 @@ function useAppFocus(openAppType: AppType | null) {
       if (view && !view.contains(document.activeElement)) focusContainer(view);
     } else if (wasOpen.current) {
       wasOpen.current = false;
-      if (launcher.current?.isConnected) launcher.current.focus({ preventScroll: true });
+      if (launcher.current?.isConnected) {
+        launcher.current.focus({ preventScroll: true });
+      } else if (launcher.current) {
+        // A search result is gone once it has opened its app. Go back to the
+        // page it was on, not the field: that would bring up the keyboard.
+        const library = document.querySelector<HTMLElement>('[data-app-library]');
+        if (library) focusContainer(library);
+      }
       launcher.current = null;
     }
   }, [openAppType]);

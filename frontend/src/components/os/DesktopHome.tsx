@@ -15,13 +15,16 @@ import AssistantBubble from '@/components/assistant/AssistantBubble';
 import { hasBootedThisSession, markBootedThisSession } from '@/lib/bootSession';
 import { currentPrefersPhoneShell } from '@/lib/shellChoice';
 import { whenAppReady } from '@/lib/appRegistry';
+import { isFirstVisit, markVisited } from '@/lib/firstVisit';
+import { useLaunchpadStore } from '@/store/launchpadStore';
+import { useSpotlightStore } from '@/store/spotlightStore';
+import { useAssistantUiStore } from '@/store/assistantUiStore';
 
 /**
  * localStorage key that marks whether the user has ever visited devOS.
  * Unlike sessionStorage (cleared on tab close), localStorage persists across
  * sessions so About Me only auto-opens on the absolute first visit.
  */
-const FIRST_VISIT_KEY = 'devos-first-visit';
 
 // Phone shell or desktop is decided by lib/shellChoice.ts: narrow windows,
 // and touch-first devices with a short side under 500px (a phone held
@@ -49,7 +52,7 @@ export default function DesktopHome() {
 
     // About Me opens by itself on a first visit, on both shells. Start its
     // download now, behind the boot intro or the lock screen.
-    if (!localStorage.getItem(FIRST_VISIT_KEY)) void whenAppReady('about-me', 0, 0);
+    if (isFirstVisit()) void whenAppReady('about-me', 0, 0);
 
     setMounted(true);
 
@@ -74,13 +77,18 @@ export default function DesktopHome() {
     // The short delay lets the desktop finish mounting so the window entrance
     // feels smooth rather than appearing mid-animation, and waiting for the
     // app's code means the window opens filled in.
-    if (localStorage.getItem(FIRST_VISIT_KEY)) return;
+    if (!isFirstVisit()) return;
     let cancelled = false;
     void whenAppReady('about-me', 700, 5000).then(() => {
       if (cancelled) return;
-      localStorage.setItem(FIRST_VISIT_KEY, '1');
-      // On a slow connection the visitor may have opened something already.
-      if (useOSStore.getState().windows.length === 0) openWindow('about-me');
+      markVisited();
+      // On a slow connection the visitor may have started something already.
+      const busy =
+        useOSStore.getState().windows.length > 0 ||
+        useLaunchpadStore.getState().isOpen ||
+        useSpotlightStore.getState().isOpen ||
+        useAssistantUiStore.getState().open;
+      if (!busy) openWindow('about-me');
     });
     return () => { cancelled = true; };
   }, [isBooted, openWindow]);

@@ -83,12 +83,13 @@ const STORAGE_KEY = 'devos-sound-enabled';
 export function isSoundEnabled(): boolean {
   if (typeof window === 'undefined') return false;
   // Default: OFF (subtle but user must opt in)
-  return localStorage.getItem(STORAGE_KEY) === 'true';
+  // Read while the menu bar renders: blocked storage must not take the desktop down.
+  try { return localStorage.getItem(STORAGE_KEY) === 'true'; } catch { return false; }
 }
 
 export function setSoundEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false');
+  try { localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false'); } catch { /* storage unavailable */ }
   // Warm up AudioContext on enable (browsers need user gesture)
   if (enabled) getCtx();
 }

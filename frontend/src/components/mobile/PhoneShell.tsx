@@ -10,7 +10,7 @@
  *   3. AppView    — animates over the home screen when an app is open
  *   4. LockScreen — overlays everything until unlocked
  *
- * On the very first visit (FIRST_VISIT_KEY parity with desktop), the lock
+ * On the very first visit (the same flag as the desktop, lib/firstVisit.ts), the lock
  * screen unlocks automatically into About Me after the dramatic moment.
  */
 
@@ -20,14 +20,14 @@ import { useMobileStore, isPhoneHistoryState, syncPhoneHistory } from '@/store/m
 import { useTheme } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { whenAppReady } from '@/lib/appRegistry';
+import { isFirstVisit, markVisited } from '@/lib/firstVisit';
+import { useAssistantUiStore } from '@/store/assistantUiStore';
 import LockScreen from './LockScreen';
 import HomeScreen from './HomeScreen';
 import AppView from './AppView';
 import AssistantSheet from './AssistantSheet';
 import { useWallpaperTone } from './useWallpaperTone';
 import type { AppType } from '../../../../shared/types';
-
-const FIRST_VISIT_KEY = 'devos-first-visit';
 
 export default function PhoneShell() {
   const locked = useMobileStore((s) => s.locked);
@@ -48,13 +48,17 @@ export default function PhoneShell() {
   // First-visit auto-open About Me, mirroring components/os/DesktopHome.tsx
   useEffect(() => {
     if (locked) return;
-    if (typeof window === 'undefined') return;
-    if (localStorage.getItem(FIRST_VISIT_KEY)) return;
+    if (!isFirstVisit()) return;
     let cancelled = false;
     void whenAppReady('about-me', 150, 3000).then(() => {
       if (cancelled) return;
-      localStorage.setItem(FIRST_VISIT_KEY, '1');
-      if (useMobileStore.getState().openAppType === null) openApp('about-me');
+      markVisited();
+      // Leave the visitor alone if they already started something.
+      const busy =
+        useMobileStore.getState().openAppType !== null ||
+        useAssistantUiStore.getState().open ||
+        document.activeElement instanceof HTMLInputElement;
+      if (!busy) openApp('about-me');
     });
     return () => { cancelled = true; };
   }, [locked, openApp]);

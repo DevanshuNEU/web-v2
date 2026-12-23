@@ -53,7 +53,12 @@ async function githubFetch(path: string, revalidate: number): Promise<Response> 
   console.error(
     'GitHub rejected GITHUB_TOKEN (401): it is expired or revoked. Replace it in the Vercel project settings. Using the public rate limit until then.'
   );
-  return fetch(url, { headers: headers(), next: { revalidate } });
+  try {
+    return await fetch(url, { headers: headers(), next: { revalidate } });
+  } catch {
+    // Report the 401, so a caller that already has earlier pages keeps them.
+    return res;
+  }
 }
 
 /** Fetch a user's public portfolio repos (no forks, archived or excluded repos) */

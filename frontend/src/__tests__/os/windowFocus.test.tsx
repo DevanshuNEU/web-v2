@@ -111,4 +111,31 @@ describe('window focus', () => {
     expect(inWindow('resume')).toBe(true);
     expect(quiet()).toBe(false);
   });
+
+  it('returns to the launcher even when the app focused its own input first', () => {
+    const plain = appRegistry.projects.component;
+    appRegistry.projects.component = (() => <input autoFocus aria-label="own input" />) as unknown as typeof plain;
+    desktop();
+    const launcher = launch('launch projects');
+    expect(document.activeElement).toBe(screen.getByLabelText('own input'));
+    act(() => os().closeWindow(idOf('projects')));
+    expect(document.activeElement).toBe(launcher);
+    appRegistry.projects.component = plain;
+  });
+
+  it('puts a window opened from inside another one in front, and hands back to it', () => {
+    const plain = appRegistry.projects.component;
+    appRegistry.projects.component = (() => (
+      <button onClick={() => os().openWindow('resume')}>link to resume</button>
+    )) as unknown as typeof plain;
+    desktop();
+    launch('launch projects');
+    const link = launch('link to resume');
+    expect(os().activeWindowId).toBe(idOf('resume'));
+    expect(inWindow('resume')).toBe(true);
+    act(() => os().minimizeWindow(idOf('resume')));
+    expect(document.activeElement).toBe(link);
+    expect(os().activeWindowId).toBe(idOf('projects'));
+    appRegistry.projects.component = plain;
+  });
 });

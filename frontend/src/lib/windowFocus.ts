@@ -82,6 +82,21 @@ export function useWindowFocus(visibleIds: string[], activeId: string | null): v
   const previous = useRef<{ ids: string[]; activeId: string | null } | null>(null);
   const key = visibleIds.join(',');
 
+  // Note the opener as the window is added to the store. By the time the effect
+  // below runs, an app that is already loaded may have focused its own input.
+  useEffect(
+    () =>
+      useOSStore.subscribe((state, before) => {
+        if (state.windows === before.windows) return;
+        const shown = (list: typeof state.windows) => list.filter((w) => w.isOpen && !w.isMinimized).map((w) => w.id);
+        const known = shown(before.windows);
+        const focused = focusedElement();
+        if (!focused) return;
+        shown(state.windows).filter((id) => !known.includes(id)).forEach((id) => launchers.current.set(id, focused));
+      }),
+    []
+  );
+
   useEffect(() => {
     const ids = key ? key.split(',') : [];
     const before = previous.current;
@@ -97,6 +112,9 @@ export function useWindowFocus(visibleIds: string[], activeId: string | null): v
     if (opened.length > 0) {
       const id = activeId && opened.includes(activeId) ? activeId : opened[opened.length - 1];
       if (focused && !windowElement(id)?.contains(focused)) launchers.current.set(id, focused);
+      // A click on a link inside a window also re-activates that window, which
+      // would leave the new one behind it.
+      if (id !== activeId) useOSStore.getState().focusWindow(id);
       focusWindowElement(id);
       return;
     }
@@ -110,6 +128,9 @@ export function useWindowFocus(visibleIds: string[], activeId: string | null): v
       const closing = gone.map(windowElement);
       if (focused && !closing.some((el) => el?.contains(focused))) return;
       if (canTakeFocus(launcher) && !closing.some((el) => el?.contains(launcher))) {
+        // Window commands should act on the window that has focus.
+        const owner = launcher.closest<HTMLElement>('[data-window]')?.dataset.window;
+        if (owner && owner !== activeId) useOSStore.getState().focusWindow(owner);
         launcher.focus({ preventScroll: true });
         return;
       }

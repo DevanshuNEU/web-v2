@@ -698,9 +698,12 @@ function ProjectListMobile({ projects }: { projects: Project[] }) {
   // Search opens one project: push its detail view, once.
   const pendingProject = useHandoffStore(s => s.pendingProject);
   useEffect(() => {
-    if (!pendingProject) return;
+    // Read the store, not the render: StrictMode runs this twice, and a second
+    // push would need a second Back.
+    const key = useHandoffStore.getState().pendingProject;
+    if (!key) return;
     useHandoffStore.getState().setPendingProject(null);
-    const target = projects.find(p => p.name === pendingProject);
+    const target = projects.find(p => p.name === key);
     if (target) nav.push({ id: target.name, title: target.displayName, element: <ProjectDetailMobile project={target} /> });
   }, [pendingProject, projects, nav]);
 

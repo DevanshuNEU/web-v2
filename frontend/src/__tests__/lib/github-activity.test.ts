@@ -306,4 +306,17 @@ describe('a rejected GITHUB_TOKEN', () => {
     await expect(getUserEvents('u')).rejects.toThrow('401');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the first page when the retry of a later page fails outright', async () => {
+    vi.stubEnv('GITHUB_TOKEN', 'expired');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const event = { id: '1', type: 'PushEvent', repo: { name: 'u/r' }, payload: { commits: [] }, created_at: '2026-12-01T00:00:00Z' };
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => [event] })
+      .mockResolvedValueOnce({ ok: false, status: 401 })
+      .mockRejectedValueOnce(new Error('network down'));
+    const events = await getUserEvents('u', { perPage: 1, maxPages: 2, minResults: 5 });
+    expect(events).toHaveLength(1);
+    log.mockRestore();
+  });
 });
