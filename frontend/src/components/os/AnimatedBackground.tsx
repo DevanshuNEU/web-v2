@@ -480,7 +480,9 @@ export function AnimatedBackground() {
           alt={wallpaper.name}
           fill
           priority
-          quality={100}
+          // Served as is: the WebP is already small, re-encoding it bands the
+          // gradients, and the phone and Preferences reuse the same file.
+          unoptimized
           className="object-cover"
           // Mono renders photographic wallpapers in grayscale so the desktop
           // stays premium black & white; the Fun path keeps full color.

@@ -10,7 +10,7 @@
  *   3. AppView    — animates over the home screen when an app is open
  *   4. LockScreen — overlays everything until unlocked
  *
- * On the very first visit (FIRST_VISIT_KEY parity with desktop), the lock
+ * On the very first visit (the same flag as the desktop, lib/firstVisit.ts), the lock
  * screen unlocks automatically into About Me after the dramatic moment.
  */
 
@@ -19,6 +19,9 @@ import { AnimatePresence } from 'framer-motion';
 import { useMobileStore, isPhoneHistoryState, syncPhoneHistory } from '@/store/mobileStore';
 import { useTheme } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
+import { whenAppReady } from '@/lib/appRegistry';
+import { isFirstVisit, markVisited } from '@/lib/firstVisit';
+import { useAssistantUiStore } from '@/store/assistantUiStore';
 import LockScreen from './LockScreen';
 import HomeScreen from './HomeScreen';
 import AppView from './AppView';
@@ -26,11 +29,10 @@ import AssistantSheet from './AssistantSheet';
 import { useWallpaperTone } from './useWallpaperTone';
 import type { AppType } from '../../../../shared/types';
 
-const FIRST_VISIT_KEY = 'devos-first-visit';
-
 export default function PhoneShell() {
   const locked = useMobileStore((s) => s.locked);
   const openApp = useMobileStore((s) => s.openApp);
+  const appOpen = useMobileStore((s) => s.openAppType !== null);
   const syncLockWithSession = useMobileStore((s) => s.syncLockWithSession);
   const { wallpaper, mode } = useTheme();
   const mono = useIsMono();
@@ -46,12 +48,21 @@ export default function PhoneShell() {
   // First-visit auto-open About Me, mirroring components/os/DesktopHome.tsx
   useEffect(() => {
     if (locked) return;
-    if (typeof window === 'undefined') return;
-    if (!localStorage.getItem(FIRST_VISIT_KEY)) {
-      localStorage.setItem(FIRST_VISIT_KEY, '1');
-      const t = setTimeout(() => openApp('about-me'), 150);
-      return () => clearTimeout(t);
-    }
+    if (!isFirstVisit()) return;
+    let cancelled = false;
+    void whenAppReady('about-me', 150, 3000).then(() => {
+      if (cancelled) return;
+      markVisited();
+      // Leave the visitor alone if they already started something.
+      const busy =
+        useMobileStore.getState().openAppType !== null ||
+        useAssistantUiStore.getState().open ||
+        // A typed search counts even after focus moves on to its results.
+        document.activeElement instanceof HTMLInputElement ||
+        !!document.querySelector<HTMLInputElement>('[data-app-library] input')?.value;
+      if (!busy) openApp('about-me');
+    });
+    return () => { cancelled = true; };
   }, [locked, openApp]);
 
   // System back (Android gesture/button, browser back, Safari's edge swipe)
@@ -94,7 +105,9 @@ export default function PhoneShell() {
         className={`absolute inset-0 pointer-events-none ${tone === 'light' ? 'bg-white/20' : 'bg-black/15'}`}
       />
 
-      <HomeScreen onOpenApp={handleOpen} />
+      {/* Covered by the lock screen or an app, the home screen is out of reach
+          for Tab and screen readers too. */}
+      <HomeScreen onOpenApp={handleOpen} inert={locked || appOpen} />
 
       <AppView />
 

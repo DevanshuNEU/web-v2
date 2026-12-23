@@ -7,6 +7,7 @@ import { render, screen, act } from '@testing-library/react';
 vi.mock('@/components/mobile/PhoneShell', () => ({ default: () => <div>phone shell</div> }));
 
 import DesktopHome from '@/components/os/DesktopHome';
+import { useOSStore } from '@/store/osStore';
 
 function viewport(width: number, height: number, coarse: boolean) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
@@ -34,5 +35,13 @@ describe('DesktopHome on a phone that rotates', () => {
     viewport(700, 900, false);
     render(<DesktopHome />);
     expect(screen.getByText('phone shell')).toBeInTheDocument();
+  });
+
+  it('leaves the first-visit window to the phone shell, so none waits hidden on the desktop', async () => {
+    viewport(700, 900, false);
+    useOSStore.setState({ windows: [], isBooted: true });
+    render(<DesktopHome />);
+    await act(() => new Promise((r) => setTimeout(r, 1200)));
+    expect(useOSStore.getState().windows).toHaveLength(0);
   });
 });

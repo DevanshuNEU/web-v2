@@ -11,7 +11,7 @@ describe('HomeSummary (what a no-JS fetch of / reads)', () => {
   it('names all three roles in the heading', () => {
     render(<HomeSummary />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
-      'Software Engineer, AI Engineer and Forward Deployed Engineer',
+      'Software + AI Engineer',
     );
   });
 
@@ -26,5 +26,12 @@ describe('HomeSummary (what a no-JS fetch of / reads)', () => {
     const { container } = render(<HomeSummary />);
     const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
     for (const post of posts) expect(hrefs).toContain(`/writing/${post.slug}`);
+  });
+
+  it('keeps its invisible links out of the Tab order', () => {
+    const { container } = render(<HomeSummary />);
+    const links = [...container.querySelectorAll('a')];
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) expect(a).toHaveAttribute('tabindex', '-1');
   });
 });

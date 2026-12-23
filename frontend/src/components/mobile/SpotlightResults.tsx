@@ -5,7 +5,7 @@
  *
  * Extracted verbatim from the old MobileSpotlight bottom sheet: the same shared
  * index (searchSpotlight / getSpotlightIndex), the same grouped section builder
- * (Ask hero + category groups when searching, curated "Jump to" when idle), the
+ * (matches first, Ask last; curated "Jump to" when idle), the
  * same editorial-mono row (glyph / title / subtitle / tag, 44px touch targets,
  * tap-driven active states), and the same action dispatch onto the phone store.
  *
@@ -20,18 +20,18 @@ import { useMemo } from 'react';
 import { useMobileStore } from '@/store/mobileStore';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useTerminalStore } from '@/store/terminalStore';
+import { useHandoffStore } from '@/store/handoffStore';
 import { useIsMono } from '@/hooks/usePalette';
 import {
   searchSpotlight,
   getSpotlightIndex,
+  groupResults,
   type SpotlightItem,
-  type SpotlightCategory,
 } from '@/lib/spotlightIndex';
 import {
   CATEGORY_LABEL,
   CATEGORY_TAG,
   GLYPH,
-  CATEGORY_ORDER,
   SUGGESTED_IDS,
 } from '@/lib/spotlightPresentation';
 
@@ -63,15 +63,9 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
 
     const q = query.trim();
     if (q) {
+      groupResults(searchSpotlight(q)).forEach(({ category, items }) =>
+        push(CATEGORY_LABEL[category], items.map((item) => ({ key: item.id, kind: 'item' as const, item }))));
       push('Ask', [{ key: 'ask', kind: 'ask', query: q }]);
-      const results = searchSpotlight(q);
-      const byCat = new Map<SpotlightCategory, Row[]>();
-      for (const item of results) {
-        const arr = byCat.get(item.category) ?? [];
-        arr.push({ key: item.id, kind: 'item', item });
-        byCat.set(item.category, arr);
-      }
-      CATEGORY_ORDER.forEach((cat) => push(CATEGORY_LABEL[cat], byCat.get(cat) ?? []));
     } else {
       const idx = new Map(getSpotlightIndex().map((i) => [i.id, i]));
       const rows: Row[] = SUGGESTED_IDS
@@ -92,8 +86,14 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
       case 'openApp':
         openApp(item.action.appType);
         break;
-      case 'openProjects':
+      case 'openProject':
+        useHandoffStore.getState().setPendingProject(item.action.projectKey);
         openApp('projects');
+        break;
+      case 'openPage':
+        // The phone already is a browser, so pages open in a real tab (as they
+        // do from the Browser app's phone view).
+        window.open(item.action.path, '_blank', 'noopener');
         break;
       case 'openTerminal':
         useTerminalStore.getState().setPendingCommand(item.action.command);

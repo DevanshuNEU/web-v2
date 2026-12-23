@@ -11,6 +11,7 @@
 
 import { FileText, Mail } from 'lucide-react';
 import { identity, contactLinks } from '@/data/aboutMe';
+import { ROLE_LINE } from '@/lib/site';
 import { useIsMono } from '@/hooks/usePalette';
 import { useHaptics } from '@/hooks/useHaptics';
 import type { AppType } from '../../../../shared/types';
@@ -30,7 +31,7 @@ export default function IdentityWidget({ onOpen }: { onOpen: (appType: AppType) 
     >
       <p className="font-display text-[24px] leading-tight">{identity.name}</p>
       <p className="mt-0.5 text-[14px] leading-snug text-text-secondary">
-        Software and AI engineer in {identity.location}
+        {ROLE_LINE} · {identity.location}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-text">
         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${mono ? 'bg-text' : 'bg-accent'}`} />

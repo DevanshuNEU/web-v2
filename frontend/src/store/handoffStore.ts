@@ -1,0 +1,23 @@
+import { create } from 'zustand';
+
+/**
+ * Where an app should land when another surface opens it. Same pattern as
+ * terminalStore's pendingCommand: Spotlight stashes the target, opens the app,
+ * and the app goes there once and clears it. It works for a new window, an open
+ * one and the phone's full-screen view alike.
+ */
+interface HandoffStore {
+  /** projectMeta key for the Projects app to show. */
+  pendingProject: string | null;
+  setPendingProject: (key: string | null) => void;
+  /** Path on this site ("/writing/...") for the Browser app to load. */
+  pendingPath: string | null;
+  setPendingPath: (path: string | null) => void;
+}
+
+export const useHandoffStore = create<HandoffStore>((set) => ({
+  pendingProject: null,
+  setPendingProject: (pendingProject) => set({ pendingProject }),
+  pendingPath: null,
+  setPendingPath: (pendingPath) => set({ pendingPath }),
+}));

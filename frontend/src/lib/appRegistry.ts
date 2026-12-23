@@ -80,23 +80,39 @@ export interface AppRegistration {
 // Lazy-loaded app components
 // ---------------------------------------------------------------------------
 
-const components = {
-  'about-me': lazy(() => import('@/components/apps/AboutMeApp')),
-  'projects': lazy(() => import('@/components/apps/ProjectsApp')),
-  'skills-dashboard': lazy(() => import('@/components/apps/SkillsDashboardApp')),
-  'analytics': lazy(() => import('@/components/apps/AnalyticsApp')),
-  'contact': lazy(() => import('@/components/apps/ContactApp')),
-  'terminal': lazy(() => import('@/components/apps/TerminalApp')),
-  'games': lazy(() => import('@/components/apps/GamesApp')),
-  'display-options': lazy(() => import('@/components/apps/SettingsApp')),
-  'file-explorer': lazy(() => import('@/components/apps/FileExplorerApp')),
-  'resume': lazy(() => import('@/components/apps/ResumeApp')),
-  'changelog': lazy(() => import('@/components/apps/ChangelogApp')),
-  'github-activity': lazy(() => import('@/components/apps/GitHubActivityApp')),
-  'browser': lazy(() => import('@/components/apps/BrowserApp')),
-  'help': lazy(() => import('@/components/apps/HelpApp')),
-  'dev-ai': lazy(() => import('@/components/apps/DevAiApp')),
-};
+const loaders = {
+  'about-me': () => import('@/components/apps/AboutMeApp'),
+  'projects': () => import('@/components/apps/ProjectsApp'),
+  'skills-dashboard': () => import('@/components/apps/SkillsDashboardApp'),
+  'analytics': () => import('@/components/apps/AnalyticsApp'),
+  'contact': () => import('@/components/apps/ContactApp'),
+  'terminal': () => import('@/components/apps/TerminalApp'),
+  'games': () => import('@/components/apps/GamesApp'),
+  'display-options': () => import('@/components/apps/SettingsApp'),
+  'file-explorer': () => import('@/components/apps/FileExplorerApp'),
+  'resume': () => import('@/components/apps/ResumeApp'),
+  'changelog': () => import('@/components/apps/ChangelogApp'),
+  'github-activity': () => import('@/components/apps/GitHubActivityApp'),
+  'browser': () => import('@/components/apps/BrowserApp'),
+  'help': () => import('@/components/apps/HelpApp'),
+  'dev-ai': () => import('@/components/apps/DevAiApp'),
+} satisfies Record<AppType, () => Promise<{ default: React.ComponentType }>>;
+
+const components = Object.fromEntries(
+  Object.entries(loaders).map(([appType, load]) => [appType, lazy(load)])
+) as Record<AppType, React.LazyExoticComponent<React.ComponentType>>;
+
+/**
+ * Resolve once an app's code is ready and at least `minMs` has passed, so a
+ * window that opens by itself opens filled in. Gives up waiting after `maxMs`
+ * (slow network, failed chunk): the window then opens with its own loading or
+ * error state. Call it early to start the download.
+ */
+export function whenAppReady(appType: AppType, minMs: number, maxMs: number): Promise<void> {
+  const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const loaded = loaders[appType]().then(() => {}, () => {});
+  return Promise.race([Promise.all([loaded, wait(minMs)]).then(() => {}), wait(maxMs)]);
+}
 
 // ---------------------------------------------------------------------------
 // Registry
@@ -148,8 +164,9 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     icon: Mail,
     glyph: PhPaperPlaneTilt,
     flavor: 'pomegranate',
-    defaultSize: { width: 600, height: 560 },
-    defaultPosition: { x: 300, y: 110 },
+    // Tall enough for the Send button with every field showing an error.
+    defaultSize: { width: 600, height: 700 },
+    defaultPosition: { x: 300, y: 70 },
     pinnedToDock: true,
     launchpad: true,
   },

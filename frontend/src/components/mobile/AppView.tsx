@@ -19,7 +19,7 @@
  * small way out. The store drops the flag when the app closes or changes.
  */
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, MessageSquare } from 'lucide-react';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
@@ -30,7 +30,9 @@ import { usePullToDismiss } from '@/hooks/usePullToDismiss';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useIsMono } from '@/hooks/usePalette';
 import { spring, withReduced } from '@/lib/motion';
+import { focusContainer } from '@/lib/windowFocus';
 import ErrorBoundary from '@/components/util/ErrorBoundary';
+import AppLoader from '@/components/os/AppLoader';
 import { AppChromeContext, type AppChrome, type AppNavState } from './ui/AppChromeContext';
 import type { AppType } from '../../../../shared/types';
 
@@ -38,8 +40,52 @@ interface AppComponentProps {
   variant?: 'desktop' | 'mobile';
 }
 
+/**
+ * Move focus into an app when it opens and back to the icon that opened it
+ * when it closes. The icon is read from a store subscription, which runs
+ * inside the tap: by the time an effect runs, the home screen is inert and has
+ * already lost focus.
+ */
+function useAppFocus(openAppType: AppType | null) {
+  const launcher = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+
+  useEffect(
+    () =>
+      useMobileStore.subscribe((state, previous) => {
+        if (!state.openAppType || previous.openAppType) return;
+        const el = document.activeElement;
+        launcher.current = el instanceof HTMLElement && el !== document.body ? el : null;
+      }),
+    []
+  );
+
+  useEffect(() => {
+    if (openAppType) {
+      wasOpen.current = true;
+      const view = document.querySelector<HTMLElement>(`[data-app-view="${openAppType}"]`);
+      if (view && !view.contains(document.activeElement)) focusContainer(view);
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      if (launcher.current?.isConnected) {
+        launcher.current.focus({ preventScroll: true });
+      } else if (launcher.current?.matches('[data-ask-pill]')) {
+        // The Ask AI pill unmounts while an app is open. This is its replacement.
+        document.querySelector<HTMLElement>('[data-ask-pill]')?.focus({ preventScroll: true });
+      } else if (launcher.current) {
+        // A search result is gone once it has opened its app. Go back to the
+        // page it was on, not the field: that would bring up the keyboard.
+        const library = document.querySelector<HTMLElement>('[data-app-library]');
+        if (library) focusContainer(library);
+      }
+      launcher.current = null;
+    }
+  }, [openAppType]);
+}
+
 export default function AppView() {
   const openAppType = useMobileStore((s) => s.openAppType);
+  useAppFocus(openAppType);
   const closeApp = useMobileStore((s) => s.closeApp);
   const immersive = useMobileStore((s) => s.immersive);
   const openAssistant = useAssistantUiStore((s) => s.openAssistant);
@@ -78,6 +124,10 @@ export default function AppView() {
       {openAppType && (
         <motion.div
           key={openAppType}
+          data-app-view={openAppType}
+          tabIndex={-1}
+          role="region"
+          aria-label={getMobileApp(openAppType).label}
           initial={{ y: '100%' }}
           animate={{ y: offsetY }}
           exit={{ y: '100%' }}
@@ -88,7 +138,8 @@ export default function AppView() {
             <div
               {...handlers}
               onPointerDown={onBarPointerDown}
-              className="relative flex-shrink-0 pt-safe border-b border-border/60 touch-none select-none cursor-grab active:cursor-grabbing"
+              // White in light mode: the accent on the grey page is 4.3:1, on white 4.7:1.
+              className="relative flex-shrink-0 bg-surface dark:bg-bg pt-safe border-b border-border/60 touch-none select-none cursor-grab active:cursor-grabbing"
             >
               {/* Grabber: says "pull me down" without taking a row of its own. */}
               <div
@@ -157,11 +208,7 @@ export default function AppView() {
           <div className="flex-1 min-h-0 overflow-hidden">
             <AppChromeContext.Provider value={chrome}>
               <Suspense
-                fallback={
-                  <div className="h-full flex items-center justify-center text-text-secondary text-sm">
-                    Loading…
-                  </div>
-                }
+                fallback={<AppLoader />}
               >
                 <ErrorBoundary key={openAppType} label={getAppLabel(openAppType).title}>
                   <MobileAppHost appType={openAppType} />

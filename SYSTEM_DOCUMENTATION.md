@@ -648,13 +648,13 @@ interface Wallpaper {
 - ID: `light-mountains`
 - Name: "Mountain Vista"
 - Type: Static
-- Path: `/wallpapers/light-mountainVista.png`
+- Path: `/wallpapers/light-mountainVista.webp`
 
 **Dark Mode:**
 - ID: `dark-mountain`
 - Name: "Mountain Night"
 - Type: Static
-- Path: `/wallpapers/dark-mountainNight.png`
+- Path: `/wallpapers/dark-mountainNight.webp`
 
 ### Implementation (`AnimatedBackground.tsx`)
 
@@ -680,7 +680,7 @@ interface Wallpaper {
 {
   "personalInfo": {
     "name": "Devanshu Chicholikar",
-    "title": "Software Engineer",
+    "title": "Software + AI Engineer",
     "location": "Boston, MA",
     "email": "...",
     "linkedin": "...",

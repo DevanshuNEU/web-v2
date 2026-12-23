@@ -8,7 +8,7 @@ export const contentType = OG_CONTENT_TYPE;
 export default function Image() {
   return renderOgCard({
     title: PERSON_NAME,
-    subtitle: 'Software, AI and forward deployed engineer in Boston. MCP servers, RAG, evals and voice agents, shipped end to end.',
+    subtitle: `${ROLE_LINE} in Boston, MA. MCP servers, RAG, evals and voice agents, shipped end to end.`,
     stats: [
       { metric: 'OpenCodeIntel', label: 'Code search for agents' },
       { metric: 'Overhear', label: 'QA for voice agents' },

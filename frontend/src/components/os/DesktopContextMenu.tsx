@@ -9,7 +9,7 @@
  * ease-out curve. Colours flip with the theme via semantic tokens.
  */
 
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -21,6 +21,7 @@ import { useOSStore } from '@/store/osStore';
 import { useSpotlightStore } from '@/store/spotlightStore';
 import type { AppType } from '../../../../shared/types';
 import { useIsMono } from '@/hooks/usePalette';
+import { focusActiveWindow } from '@/lib/windowFocus';
 
 /** Each line says what it does, in the shell voice. */
 const ITEMS: { app: AppType; label: string }[] = [
@@ -54,7 +55,11 @@ function Prompt({ mono }: { mono: boolean }) {
 }
 
 export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
-  const openWindow = useOSStore(state => state.openWindow);
+  const openedApp = useRef(false);
+  const openWindow = (app: AppType) => {
+    openedApp.current = true;
+    useOSStore.getState().openWindow(app);
+  };
   // Monochrome by default; "fun" (colour) mode lets the single accent tint the highlight.
   const mono = useIsMono();
   const ITEM_CLASS = `${ITEM_BASE} ${
@@ -68,6 +73,12 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
 
       <ContextMenuContent
+        // The menu traps focus until it closes, so it takes focus back from a
+        // window one of its items just opened. Hand it over once the menu is gone.
+        onCloseAutoFocus={(e) => {
+          if (openedApp.current && focusActiveWindow()) e.preventDefault();
+          openedApp.current = false;
+        }}
         className="w-64 rounded-xl border border-border/60 bg-surface/90 p-1.5 font-mono shadow-2xl
                    backdrop-blur-2xl duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
       >

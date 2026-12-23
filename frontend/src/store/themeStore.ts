@@ -101,13 +101,29 @@ const DEFAULT_WALLPAPER_BY_MODE: Record<"light" | "dark", Wallpaper> = {
     name: "Mountain Vista",
     type: "static",
     theme: "light",
-    imageUrl: "/wallpapers/light-mountainVista.png",
-    thumbnail: "/wallpapers/light-mountainVista.png",
+    imageUrl: "/wallpapers/light-mountainVista.webp",
+    thumbnail: "/wallpapers/light-mountainVista.webp",
   },
 };
 
 export function defaultWallpaperFor(mode: "light" | "dark"): Wallpaper {
   return DEFAULT_WALLPAPER_BY_MODE[mode];
+}
+
+/**
+ * Version 2 moved the photo wallpapers from PNG to WebP. The whole wallpaper
+ * object is saved, URL included, so a saved pick has to point at the new file.
+ */
+function withWebpFiles(wallpaper: unknown): unknown {
+  if (!wallpaper || typeof wallpaper !== "object") return wallpaper;
+  const next = { ...(wallpaper as Record<string, unknown>) };
+  for (const key of ["imageUrl", "thumbnail"]) {
+    const url = next[key];
+    if (typeof url === "string" && url.startsWith("/wallpapers/")) {
+      next[key] = url.replace(/\.png$/, ".webp");
+    }
+  }
+  return next;
 }
 
 /**
@@ -117,9 +133,19 @@ export function defaultWallpaperFor(mode: "light" | "dark"): Wallpaper {
  * other saved choice (mode, wallpaper, tint) is kept.
  */
 export function migrateTheme(persisted: unknown, version: number): unknown {
-  const state = (persisted ?? {}) as Record<string, unknown>;
+  let state = (persisted ?? {}) as Record<string, unknown>;
   if (version < 1) {
-    return { ...state, palette: "color", accentColor: BLURPLE };
+    state = { ...state, palette: "color", accentColor: BLURPLE };
+  }
+  if (version < 2) {
+    const byMode = (state.wallpaperByMode ?? {}) as Record<string, unknown>;
+    state = {
+      ...state,
+      wallpaper: withWebpFiles(state.wallpaper),
+      wallpaperByMode: Object.fromEntries(
+        Object.entries(byMode).map(([mode, wallpaper]) => [mode, withWebpFiles(wallpaper)])
+      ),
+    };
   }
   return state;
 }
@@ -173,8 +199,9 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: "portfolio-os-theme", // localStorage key
-      // Version 1 made color the default; see migrateTheme.
-      version: 1,
+      // Version 1 made color the default, version 2 moved wallpapers to WebP;
+      // see migrateTheme.
+      version: 2,
       migrate: migrateTheme,
     }
   )

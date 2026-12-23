@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Section from '@/components/site/Section';
 import { RESUME } from '@/data/resume';
-import { PERSON_NAME, absoluteUrl } from '@/lib/site';
+import { PERSON_NAME, ROLE_LINE, absoluteUrl } from '@/lib/site';
 import JsonLd from '@/components/seo/JsonLd';
 import { graph, breadcrumbNode, personRef } from '@/lib/structuredData';
 
 const DESCRIPTION =
-  'Resume of Devanshu Chicholikar, software engineer, AI engineer and forward deployed engineer in Boston: projects (OpenCodeIntel, Overhear, CallBudget, Saar), skills, experience and education.';
+  `Resume of ${PERSON_NAME}, ${ROLE_LINE} in Boston, MA: projects (OpenCodeIntel, Overhear, CallBudget, Saar), skills, experience and education.`;
 
 export const metadata: Metadata = {
   title: 'Resume',

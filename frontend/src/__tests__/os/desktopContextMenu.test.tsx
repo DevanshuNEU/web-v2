@@ -2,7 +2,7 @@
 
 import '../setup/dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 /**
  * Right-click (desktop context menu) regression test.
@@ -25,6 +25,8 @@ vi.mock('@/hooks/useKeyboardShortcuts', () => ({ useKeyboardShortcuts: () => {} 
 vi.mock('@/hooks/useMagnetic', () => ({ useMagneticField: () => {} }));
 
 import Desktop from '@/components/os/Desktop';
+import WindowManager from '@/components/os/WindowManager';
+import { appRegistry } from '@/lib/appRegistry';
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -78,5 +80,16 @@ describe('desktop right-click context menu', () => {
     expect(notPrevented).toBe(true);
     await new Promise(r => setTimeout(r, 20));
     expect(screen.queryByText('search devOS')).not.toBeInTheDocument();
+  });
+
+  it('leaves focus in the window an item opened', async () => {
+    appRegistry['about-me'].component = (() => <p>about</p>) as unknown as (typeof appRegistry)['about-me']['component'];
+    const { container } = render(<Desktop><WindowManager /></Desktop>);
+    fireEvent.contextMenu(container.querySelector('.min-h-screen')!);
+    const item = (await screen.findByText('open About Me')).closest<HTMLElement>('[role="menuitem"]')!;
+    item.focus();
+    fireEvent.keyDown(item, { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByText('open About Me')).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-window'));
   });
 });

@@ -53,12 +53,6 @@ describe('dock (color palette)', () => {
     expect(runningDot(/^About Me, open/)!.style.boxShadow).toBe('0 0 0 1px rgb(var(--color-text) / 0.45)');
   });
 
-  it('pulses the Launchpad button in the accent color for first-time visitors', () => {
-    render(<Taskbar />);
-    const ring = document.querySelector<HTMLElement>('.animate-ping')!;
-    expect(ring.style.background).toBe('rgb(var(--color-accent) / 0.35)');
-  });
-
   it('leaves the mono dock as it was', () => {
     useThemeStore.setState({ palette: 'mono' });
     useOSStore.getState().openWindow('about-me');

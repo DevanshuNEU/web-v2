@@ -65,6 +65,9 @@ export default function AppLibraryPage() {
     <section
       className="snap-start snap-always w-full flex-shrink-0 flex flex-col"
       aria-label="App Library"
+      // Takes focus back when an app opened from a search result closes.
+      data-app-library
+      tabIndex={-1}
     >
       {/* Pinned header: the search field. (The 10px "Library" label was
           dropped: the field and the page dot already say where you are.)

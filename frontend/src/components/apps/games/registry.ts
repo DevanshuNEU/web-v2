@@ -24,7 +24,7 @@ export const GAMES: readonly GameCard[] = [
   {
     id: 'platformer',
     title: 'Main Character',
-    subtitle: 'A night run across Boston, before sunrise.',
+    subtitle: 'A night run across Austin, before sunrise.',
     controls: 'Arrows to run. Space to jump, again in the air to double jump.',
     controlsMobile: 'Left thumb runs, right thumb jumps',
     hsKey: 'devos-platformer-hs',

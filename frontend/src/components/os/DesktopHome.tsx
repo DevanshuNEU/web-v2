@@ -14,13 +14,17 @@ import AppSwitcher from '@/components/os/AppSwitcher';
 import AssistantBubble from '@/components/assistant/AssistantBubble';
 import { hasBootedThisSession, markBootedThisSession } from '@/lib/bootSession';
 import { currentPrefersPhoneShell } from '@/lib/shellChoice';
+import { whenAppReady } from '@/lib/appRegistry';
+import { isFirstVisit, markVisited } from '@/lib/firstVisit';
+import { useLaunchpadStore } from '@/store/launchpadStore';
+import { useSpotlightStore } from '@/store/spotlightStore';
+import { useAssistantUiStore } from '@/store/assistantUiStore';
 
 /**
  * localStorage key that marks whether the user has ever visited devOS.
  * Unlike sessionStorage (cleared on tab close), localStorage persists across
  * sessions so About Me only auto-opens on the absolute first visit.
  */
-const FIRST_VISIT_KEY = 'devos-first-visit';
 
 // Phone shell or desktop is decided by lib/shellChoice.ts: narrow windows,
 // and touch-first devices with a short side under 500px (a phone held
@@ -46,6 +50,10 @@ export default function DesktopHome() {
     // The boot plays once per browser (lib/bootSession.ts), not once per tab.
     if (hasBootedThisSession()) setBooted();
 
+    // About Me opens by itself on a first visit, on both shells. Start its
+    // download now, behind the boot intro or the lock screen.
+    if (isFirstVisit()) void whenAppReady('about-me', 0, 0);
+
     setMounted(true);
 
     return () => {
@@ -66,14 +74,25 @@ export default function DesktopHome() {
     markBootedThisSession();
 
     // Auto-open About Me on the very first visit ever.
-    // A short delay lets the desktop finish mounting so the window entrance
-    // feels smooth rather than appearing mid-animation.
-    if (!localStorage.getItem(FIRST_VISIT_KEY)) {
-      localStorage.setItem(FIRST_VISIT_KEY, '1');
-      const timer = setTimeout(() => openWindow('about-me'), 700);
-      return () => clearTimeout(timer);
-    }
-  }, [isBooted, openWindow]);
+    // The short delay lets the desktop finish mounting so the window entrance
+    // feels smooth rather than appearing mid-animation, and waiting for the
+    // app's code means the window opens filled in.
+    // The phone shell opens its own. Rotating mid-wait cancels this one.
+    if (isMobile || !isFirstVisit()) return;
+    let cancelled = false;
+    void whenAppReady('about-me', 700, 5000).then(() => {
+      if (cancelled) return;
+      markVisited();
+      // On a slow connection the visitor may have started something already.
+      const busy =
+        useOSStore.getState().windows.length > 0 ||
+        useLaunchpadStore.getState().isOpen ||
+        useSpotlightStore.getState().isOpen ||
+        useAssistantUiStore.getState().open;
+      if (!busy) openWindow('about-me');
+    });
+    return () => { cancelled = true; };
+  }, [isBooted, isMobile, openWindow]);
 
   // Avoid hydration mismatch — render nothing until client mounts
   if (!mounted) return null;

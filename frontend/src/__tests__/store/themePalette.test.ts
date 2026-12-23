@@ -19,6 +19,16 @@ beforeEach(() => {
 });
 
 describe('migrateTheme', () => {
+  it('points saved PNG wallpapers at the WebP files (version 1 to 2)', async () => {
+    const { migrateTheme } = await freshStore();
+    const png = { id: 'light-mountains', imageUrl: '/wallpapers/light-mountainVista.png', thumbnail: '/wallpapers/light-mountainVista.png' };
+    const live = { id: 'dark-aurora', thumbnail: 'linear-gradient(#000,#111)' };
+    const out = migrateTheme({ palette: 'mono', wallpaper: png, wallpaperByMode: { light: png, dark: live } }, 1) as Record<string, never>;
+    const webp = { id: 'light-mountains', imageUrl: '/wallpapers/light-mountainVista.webp', thumbnail: '/wallpapers/light-mountainVista.webp' };
+    expect(out).toEqual({ palette: 'mono', wallpaper: webp, wallpaperByMode: { light: webp, dark: live } });
+  });
+
+
   it('moves a pre-v1 mono visitor to color with blurple, keeping mode and wallpaper', async () => {
     const { migrateTheme, BLURPLE } = await freshStore();
     const wallpaper = { id: 'dark-mountain', name: 'M', type: 'static', theme: 'dark' };
@@ -56,7 +66,7 @@ describe('themeStore defaults and persistence', () => {
     const first = await freshStore();
     first.useThemeStore.getState().setPalette('mono');
     const saved = JSON.parse(localStorage.getItem(KEY)!);
-    expect(saved.version).toBe(1);
+    expect(saved.version).toBe(2);
     expect(saved.state.palette).toBe('mono');
 
     const second = await freshStore();

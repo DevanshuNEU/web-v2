@@ -16,6 +16,7 @@ import { useTheme, useThemeStore } from '@/store/themeStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { appRegistry, getPinnedApps, getAppLabel } from '@/lib/appRegistry';
+import { openAppWindow } from '@/lib/windowFocus';
 import { spring } from '@/lib/motion';
 import { registerDockIcon, registerLaunchpadButton, sortDockApps } from '@/lib/dockRegistry';
 import { Z } from '@/lib/zLayers';
@@ -169,9 +170,12 @@ function DockIcon({ appType, mouseX, onClick, isRunning, isMinimized, reduced }:
       {/* Inner: visual scale only, grows upward */}
       <motion.button
         data-magnetic
+        data-dock-app={appType}
         style={{ scale, originY: 1 }}
         onClick={onClick}
-        onFocus={() => setFocused(true)}
+        // Keyboard focus only: closing a window hands focus back here, and
+        // that should not leave a label up for someone using a mouse.
+        onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}
         onBlur={() => setFocused(false)}
         className={`relative cursor-pointer ${isMinimized ? 'opacity-40' : ''}`}
         aria-label={`${label.title}${isMinimized ? ', minimized' : isRunning ? ', open' : ''}`}
@@ -222,13 +226,10 @@ interface LaunchpadButtonProps {
   mouseX: MotionValue<number>;
   reduced: boolean;
   open: boolean;
-  pulse: boolean;
-  mono: boolean;
-  isDark: boolean;
   onToggle: () => void;
 }
 
-function LaunchpadButton({ mouseX, reduced, open, pulse, mono, isDark, onToggle }: LaunchpadButtonProps) {
+function LaunchpadButton({ mouseX, reduced, open, onToggle }: LaunchpadButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -251,26 +252,12 @@ function LaunchpadButton({ mouseX, reduced, open, pulse, mono, isDark, onToggle 
     >
       <DockLabel show={hovered || focused} reduced={reduced}>All apps</DockLabel>
 
-      {/* Pulse ring — first-time visitors only */}
-      {pulse && (
-        <span
-          className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 rounded-[12px] animate-ping"
-          style={{
-            width: BASE_SIZE,
-            height: BASE_SIZE,
-            background: mono
-              ? (isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.22)')
-              : 'rgb(var(--color-accent) / 0.35)',
-            animationDuration: '1.6s',
-          }}
-        />
-      )}
-
       <motion.button
         data-magnetic
+        data-launchpad-button
         style={{ scale, originY: 1, width: BASE_SIZE, height: BASE_SIZE }}
         onClick={onToggle}
-        onFocus={() => setFocused(true)}
+        onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}
         onBlur={() => setFocused(false)}
         aria-label="Launchpad, explore all apps"
         aria-expanded={open}
@@ -307,38 +294,22 @@ export default function Taskbar() {
     }),
     [openKeys]
   );
-  const openWindow = useOSStore(s => s.openWindow);
-  const focusWindow = useOSStore(s => s.focusWindow);
   const { mode } = useTheme();
   const mono = useIsMono();
 
   const launchpadOpen = useLaunchpadStore(s => s.isOpen);
   const setLaunchpadOpen = useLaunchpadStore(s => s.setOpen);
-  const [firstVisit, setFirstVisit] = useState(false);
   const mouseX = useMotionValue(-1);
   const reduced = !!useReducedMotion();
-
-  // Track whether this is a first-time visitor (for pulse on grid button)
-  React.useEffect(() => {
-    if (typeof window !== 'undefined' && !localStorage.getItem('devos_hint_dismissed')) {
-      setFirstVisit(true);
-    }
-  }, []);
 
   const pinnedApps = sortDockApps(getPinnedApps().map(a => a.appType));
   const pinnedSet = new Set(pinnedApps);
   const runningUnpinned = openWindows.filter(w => !pinnedSet.has(w.appType));
 
-  const handleDockIconClick = (appType: AppType) => {
-    const win = openWindows.find(w => w.appType === appType);
-    if (win) focusWindow(win.id);
-    else openWindow(appType);
-  };
-
   return (
     <>
       <Launchpad open={launchpadOpen} onClose={() => setLaunchpadOpen(false)} />
-      <FirstVisitHint active={firstVisit && !launchpadOpen} onDismiss={() => setFirstVisit(false)} />
+      <FirstVisitHint launchpadOpen={launchpadOpen} />
 
       {/* Dock shelf — overflow-visible so scaled icons show above the shelf */}
       <nav
@@ -361,14 +332,7 @@ export default function Taskbar() {
           mouseX={mouseX}
           reduced={reduced}
           open={launchpadOpen}
-          pulse={firstVisit && !launchpadOpen}
-          mono={mono}
-          isDark={mode === 'dark'}
-          onToggle={() => {
-            setLaunchpadOpen(!launchpadOpen);
-            setFirstVisit(false);
-            localStorage.setItem('devos_hint_dismissed', '1');
-          }}
+          onToggle={() => setLaunchpadOpen(!launchpadOpen)}
         />
 
         <DockDivider />
@@ -381,7 +345,7 @@ export default function Taskbar() {
               key={appType}
               appType={appType}
               mouseX={mouseX}
-              onClick={() => handleDockIconClick(appType)}
+              onClick={() => openAppWindow(appType)}
               isRunning={!!win}
               isMinimized={win?.isMinimized}
               reduced={reduced}
@@ -398,7 +362,7 @@ export default function Taskbar() {
                 key={win.id}
                 appType={win.appType}
                 mouseX={mouseX}
-                onClick={() => focusWindow(win.id)}
+                onClick={() => openAppWindow(win.appType)}
                 isRunning
                 isMinimized={win.isMinimized}
                 reduced={reduced}

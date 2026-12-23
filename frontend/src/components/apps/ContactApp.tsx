@@ -622,8 +622,14 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
                   )}
 
                   {/* Submit: aria-disabled (not disabled) while sending, so focus
-                      stays on the button instead of dropping to <body>. */}
-                  <div className="flex flex-wrap items-center gap-3">
+                      stays on the button instead of dropping to <body>. In a
+                      window the row sticks to the bottom edge, so a short
+                      window never cuts the button off. */}
+                  <div
+                    className={`flex flex-wrap items-center gap-3 ${
+                      variant === "desktop" ? "sticky bottom-0 -my-3 bg-bg py-3" : ""
+                    }`}
+                  >
                     <button
                       type="submit"
                       aria-disabled={submitting}

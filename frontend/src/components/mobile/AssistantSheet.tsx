@@ -39,6 +39,7 @@ export default function AssistantSheet() {
       type="button"
       onClick={() => openAssistant()}
       aria-label="Ask AI about Devanshu"
+      data-ask-pill
       className="fixed z-[60] flex h-11 items-center gap-2 rounded-full border border-border
                  bg-surface/85 px-4 text-[15px] font-medium text-text shadow-lg backdrop-blur
                  active:scale-95 transition-transform"

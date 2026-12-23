@@ -99,7 +99,7 @@ export async function renderOgCard({ kicker, title, subtitle, stats = [] }: OgCa
           <div style={{ display: 'flex', height: 1, background: 'rgba(255,255,255,0.14)' }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#D4D4D4' }}>
             <div style={{ display: 'flex' }}>{PERSON_NAME}</div>
-            <div style={{ display: 'flex', color: '#8A8A8A' }}>{`${ROLE_LINE} · Boston`}</div>
+            <div style={{ display: 'flex', color: '#8A8A8A' }}>{`${ROLE_LINE} · Boston, MA`}</div>
           </div>
         </div>
       </div>

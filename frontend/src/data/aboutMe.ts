@@ -16,6 +16,7 @@
  * update-prone data (contact, availability, lists) lives here.
  */
 
+import { ROLE_LINE } from '@/lib/site';
 import portfolioData from './portfolio.json';
 
 const { personalInfo } = portfolioData;
@@ -41,7 +42,7 @@ export const identity = {
 // ---------------------------------------------------------------------------
 
 export const mastheadSpecLine = [
-  'Software + AI Engineer',
+  ROLE_LINE,
   'Boston, MA',
 ] as const;
 

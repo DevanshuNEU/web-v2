@@ -17,7 +17,7 @@ import { RESUME } from '@/data/resume';
 import type { ProjectMeta } from '@/data/projectMeta';
 import type { Post } from '@/data/writing';
 import { projectDescription, projectPath, writingPath } from './seoContent';
-import { SITE_URL, SITE_NAME, PERSON_NAME, HOME_TITLE, SITE_DESCRIPTION, CONTENT_UPDATED, absoluteUrl, isoDateTime } from './site';
+import { SITE_URL, SITE_NAME, PERSON_NAME, ROLE_LINE, HOME_TITLE, SITE_DESCRIPTION, CONTENT_UPDATED, absoluteUrl, isoDateTime } from './site';
 
 export const PERSON_ID = `${SITE_URL}/#devanshu`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
@@ -43,7 +43,7 @@ export function personNode(): Node {
     alternateName: LEGAL_NAME,
     givenName: 'Devanshu',
     familyName: 'Chicholikar',
-    jobTitle: ['Software Engineer', 'AI Engineer', 'Forward Deployed Engineer'],
+    jobTitle: ROLE_LINE,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
     image: absoluteUrl(identity.photo),

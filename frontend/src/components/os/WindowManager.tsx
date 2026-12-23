@@ -13,6 +13,7 @@ import { useOSStore } from '@/store/osStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import ErrorBoundary from '@/components/util/ErrorBoundary';
+import { useWindowFocus } from '@/lib/windowFocus';
 import { playSound } from '@/hooks/useSoundEffects';
 import Window from './Window';
 import AppLoader from './AppLoader';
@@ -37,6 +38,7 @@ const AppBody = React.memo(function AppBody({ appType }: { appType: AppType }) {
 
 export default function WindowManager() {
   const windows = useOSStore(state => state.windows);
+  const activeWindowId = useOSStore(state => state.activeWindowId);
 
   // Track which apps we've seen to detect opens/closes
   const previousWindowIds = useRef<Set<string>>(new Set());
@@ -45,6 +47,8 @@ export default function WindowManager() {
     () => windows.filter(w => w.isOpen && !w.isMinimized),
     [windows]
   );
+
+  useWindowFocus(visibleWindows.map(w => w.id), activeWindowId);
 
   // Stable serialized key for open window IDs to avoid effect re-firing
   const openWindowKey = useMemo(() => {

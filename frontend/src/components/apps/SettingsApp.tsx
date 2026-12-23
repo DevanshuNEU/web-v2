@@ -52,6 +52,7 @@ import { useAnalyticsStore } from '@/store/analyticsStore';
 import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { getWallpapersForTheme } from '@/data/wallpapers';
+import { CURRENT_VERSION } from '@/data/changelog';
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -773,7 +774,7 @@ function AboutBody() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <p className="font-display text-2xl leading-tight text-text">devOS 2.2</p>
+        <p className="font-display text-2xl leading-tight text-text">devOS {CURRENT_VERSION}</p>
         <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
           Built by Devanshu Chicholikar with {STACK.slice(0, -1).join(', ')} and {STACK[STACK.length - 1]}.
         </p>

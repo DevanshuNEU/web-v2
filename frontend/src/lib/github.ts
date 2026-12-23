@@ -2,7 +2,9 @@
  * GitHub API client
  *
  * Server-side only — all calls go through Next.js API routes.
- * Uses GITHUB_TOKEN env var if set (5000 req/hr vs 60 unauthenticated).
+ * Uses GITHUB_TOKEN env var if set (5000 req/hr vs 60 unauthenticated). If
+ * GitHub rejects the token (expired or revoked), the same call is retried
+ * without it, since a bad token fails even for public data.
  * Every fetcher drops the repos in lib/githubExclusions.ts (forks, the
  * profile README, the job-search list), so no route can show them.
  */
@@ -34,8 +36,7 @@ export interface GitHubLanguages {
 
 const BASE = 'https://api.github.com';
 
-function headers(): HeadersInit {
-  const token = process.env.GITHUB_TOKEN;
+function headers(token?: string): HeadersInit {
   return {
     Accept: 'application/vnd.github.v3+json',
     'User-Agent': 'devOS-portfolio/2.0',
@@ -43,12 +44,26 @@ function headers(): HeadersInit {
   };
 }
 
+/** GET a GitHub API path, cached by Next for `revalidate` seconds (200s only). */
+async function githubFetch(path: string, revalidate: number): Promise<Response> {
+  const url = `${BASE}${path}`;
+  const token = process.env.GITHUB_TOKEN;
+  const res = await fetch(url, { headers: headers(token), next: { revalidate } });
+  if (res.status !== 401 || !token) return res;
+  console.error(
+    'GitHub rejected GITHUB_TOKEN (401): it is expired or revoked. Replace it in the Vercel project settings. Using the public rate limit until then.'
+  );
+  try {
+    return await fetch(url, { headers: headers(), next: { revalidate } });
+  } catch {
+    // Report the 401, so a caller that already has earlier pages keeps them.
+    return res;
+  }
+}
+
 /** Fetch a user's public portfolio repos (no forks, archived or excluded repos) */
 export async function getUserRepos(username: string): Promise<GitHubRepo[]> {
-  const res = await fetch(
-    `${BASE}/users/${username}/repos?type=owner&sort=pushed&per_page=100`,
-    { headers: headers(), next: { revalidate: 3600 } }
-  );
+  const res = await githubFetch(`/users/${username}/repos?type=owner&sort=pushed&per_page=100`, 3600);
   if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
   const repos: GitHubRepo[] = await res.json();
   return repos.filter(isPortfolioRepo);
@@ -56,10 +71,7 @@ export async function getUserRepos(username: string): Promise<GitHubRepo[]> {
 
 /** Fetch an org's public portfolio repos (same rules as getUserRepos) */
 export async function getOrgRepos(org: string): Promise<GitHubRepo[]> {
-  const res = await fetch(
-    `${BASE}/orgs/${org}/repos?type=public&sort=pushed&per_page=100`,
-    { headers: headers(), next: { revalidate: 3600 } }
-  );
+  const res = await githubFetch(`/orgs/${org}/repos?type=public&sort=pushed&per_page=100`, 3600);
   if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
   const repos: GitHubRepo[] = await res.json();
   return repos.filter(isPortfolioRepo);
@@ -71,20 +83,14 @@ function isPortfolioRepo(r: GitHubRepo): boolean {
 
 /** Fetch language breakdown for a repo */
 export async function getRepoLanguages(fullName: string): Promise<GitHubLanguages> {
-  const res = await fetch(
-    `${BASE}/repos/${fullName}/languages`,
-    { headers: headers(), next: { revalidate: 3600 } }
-  );
+  const res = await githubFetch(`/repos/${fullName}/languages`, 3600);
   if (!res.ok) return {};
   return res.json();
 }
 
 /** Fetch basic user stats */
 export async function getUserStats(username: string): Promise<{ publicRepos: number; followers: number; following: number }> {
-  const res = await fetch(
-    `${BASE}/users/${username}`,
-    { headers: headers(), next: { revalidate: 3600 } }
-  );
+  const res = await githubFetch(`/users/${username}`, 3600);
   if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
   const data = await res.json();
   return {
@@ -155,10 +161,7 @@ export async function getUserEvents(
 
   const kept: GitHubRawEvent[] = [];
   for (let page = 1; page <= maxPages; page += 1) {
-    const res = await fetch(
-      `${BASE}/users/${username}/events/public?per_page=${perPage}${page > 1 ? `&page=${page}` : ''}`,
-      { headers: headers(), next: { revalidate: 600 } }
-    );
+    const res = await githubFetch(`/users/${username}/events/public?per_page=${perPage}${page > 1 ? `&page=${page}` : ''}`, 600);
     if (!res.ok) {
       // A later page failing still leaves the earlier pages worth showing.
       if (page === 1) throw new Error(`GitHub API error: ${res.status}`);
@@ -261,10 +264,7 @@ export async function getPullRequestTitles(
   const titles = new Map<string, string>();
   for (const e of wanted) {
     try {
-      const res = await fetch(`${BASE}/repos/${e.repo}/pulls/${e.prNumber}`, {
-        headers: headers(),
-        next: { revalidate: 86400 },
-      });
+      const res = await githubFetch(`/repos/${e.repo}/pulls/${e.prNumber}`, 86400);
       if (!res.ok) break; // rate limited or gone: stop asking
       const pr: { title?: string } = await res.json();
       if (pr.title) titles.set(e.id, pr.title);

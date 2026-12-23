@@ -1,35 +1,36 @@
 'use client';
 
 /**
- * FirstVisitHint: a one-time nudge that points first-time visitors at the
- * dock's grid (Launchpad) button.
+ * FirstVisitHint: the one guide a first-time visitor gets.
  *
- * It sits to the LEFT of the dock, vertically centred on the grid button,
- * with a caret pointing at it. That band is reserved for the dock, so the hint
- * stays clear of window content; if a window has been dragged over the spot,
- * the hint stays hidden instead of covering it.
+ * About Me opens by itself, so the visitor already knows who this is. What
+ * they cannot see is where everything else lives, so this points at the dock's
+ * grid (Launchpad) button. It replaces a welcome toast, an idle nudge and a
+ * pulsing dock button that used to arrive alongside it.
  *
- * Shows after a short delay, dismisses after 8s, on "Got it", or once the
- * Launchpad opens. Uses localStorage so it never shows again.
+ * It sits in the band beside the dock, vertically centred on the grid button.
+ * If a window reaches into that band the hint waits, so it never covers a
+ * window or its title bar.
+ *
+ * Shown once per browser: it is marked as seen the moment it appears, then
+ * leaves after SHOW_MS, on "Got it", or once the Launchpad opens.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useOSStore } from '@/store/osStore';
 import { getLaunchpadButtonRect } from '@/lib/dockRegistry';
 import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
 import { Z } from '@/lib/zLayers';
 
-const STORAGE_KEY = 'devos_hint_dismissed';
-const GAP = 14;           // px between the hint's caret and the grid button
-const HINT_W = 200;       // generous width estimate for the overlap check
-const HINT_H = 40;
+export const HINT_SEEN_KEY = 'devos_hint_dismissed';
+/** Let About Me open and settle before asking for attention elsewhere. */
+export const DELAY_MS = 3500;
+export const SHOW_MS = 10_000;
 
-interface FirstVisitHintProps {
-  /** False once the visitor has opened the Launchpad. */
-  active?: boolean;
-  onDismiss?: () => void;
-}
+const GAP = 14;           // px between the hint's caret and the grid button
+const HINT_W = 210;       // generous width estimate for the overlap check
+const HINT_H = 40;
 
 interface Anchor { right: number; centerY: number }
 
@@ -39,33 +40,44 @@ function readAnchor(): Anchor | null {
   return { right: window.innerWidth - r.left + GAP, centerY: r.top + r.height / 2 };
 }
 
-export default function FirstVisitHint({ active = true, onDismiss }: FirstVisitHintProps) {
-  const [visible, setVisible] = useState(false);
+function hasSeenHint(): boolean {
+  // No storage means no way to show it only once, so do not show it.
+  try { return localStorage.getItem(HINT_SEEN_KEY) !== null; } catch { return true; }
+}
+
+function markHintSeen() {
+  try { localStorage.setItem(HINT_SEEN_KEY, '1'); } catch { /* storage unavailable */ }
+}
+
+export default function FirstVisitHint({ launchpadOpen }: { launchpadOpen: boolean }) {
+  const [phase, setPhase] = useState<'waiting' | 'ready' | 'done'>('waiting');
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const reduced = useReducedMotion();
   const windows = useOSStore(s => s.windows);
 
-  const dismiss = useCallback(() => {
-    setVisible(false);
-    try { localStorage.setItem(STORAGE_KEY, '1'); } catch { /* ignore */ }
-    onDismiss?.();
-  }, [onDismiss]);
-
   useEffect(() => {
-    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch { return; }
-    const timer = setTimeout(() => { setAnchor(readAnchor()); setVisible(true); }, 2000);
+    if (hasSeenHint()) { setPhase('done'); return; }
+    const timer = setTimeout(() => {
+      setAnchor(readAnchor());
+      setPhase(p => (p === 'waiting' ? 'ready' : p));
+    }, DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
 
+  // The visitor found the Launchpad without help: nothing left to say.
   useEffect(() => {
-    if (!visible) return;
+    if (!launchpadOpen) return;
+    markHintSeen();
+    setPhase('done');
+  }, [launchpadOpen]);
+
+  useEffect(() => {
+    if (phase !== 'ready') return;
     const onResize = () => setAnchor(readAnchor());
     window.addEventListener('resize', onResize);
-    const timer = setTimeout(dismiss, 8000);
-    return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
-  }, [visible, dismiss]);
+    return () => window.removeEventListener('resize', onResize);
+  }, [phase]);
 
-  // Never cover a window: hide while any open window overlaps the hint's box.
   const covered = anchor ? windows.some(w => {
     if (!w.isOpen || w.isMinimized) return false;
     const vw = window.innerWidth;
@@ -79,7 +91,15 @@ export default function FirstVisitHint({ active = true, onDismiss }: FirstVisitH
     return box.x < right && box.x + box.width > left && box.y < bottom && box.y + box.height > top;
   }) : false;
 
-  const show = active && visible && !!anchor && !covered;
+  const show = phase === 'ready' && !!anchor && !covered;
+
+  // The clock runs only while the hint is on screen.
+  useEffect(() => {
+    if (!show) return;
+    markHintSeen();
+    const timer = setTimeout(() => setPhase('done'), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [show]);
 
   return (
     <AnimatePresence>
@@ -100,9 +120,8 @@ export default function FirstVisitHint({ active = true, onDismiss }: FirstVisitH
             <span>All apps live here</span>
             <button
               type="button"
-              onClick={dismiss}
-              aria-label="Dismiss hint"
-              className="rounded-md px-2 py-0.5 text-[12px] text-text-secondary hover:bg-text/10 hover:text-text"
+              onClick={() => setPhase('done')}
+              className="min-h-[24px] rounded-md px-2 py-0.5 text-[12px] text-text-secondary hover:bg-text/10 hover:text-text"
             >
               Got it
             </button>

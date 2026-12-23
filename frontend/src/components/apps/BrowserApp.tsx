@@ -32,6 +32,7 @@ import { useIsMono } from '@/hooks/usePalette';
 import { Hairline } from '@/components/editorial';
 import { Dither } from '@/components/signature';
 import { reveal } from '@/lib/motion';
+import { useHandoffStore } from '@/store/handoffStore';
 import {
   START_URL,
   SITE_LINKS,
@@ -96,6 +97,14 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
     setCursor(cursor + 1);
     setIsLoading(willLoad(next));
   }, [cursor, willLoad]);
+
+  // Spotlight opens a post here: load the page it asked for, once.
+  const pendingPath = useHandoffStore((s) => s.pendingPath);
+  useEffect(() => {
+    if (!pendingPath) return;
+    useHandoffStore.getState().setPendingPath(null);
+    go(pendingPath);
+  }, [pendingPath, go]);
 
   const back = useCallback(() => {
     const n = Math.max(0, cursor - 1);
@@ -418,7 +427,7 @@ function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduc
       {mono && (
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06]">
           <Dither
-            src="/wallpapers/dark-abstract.png"
+            src="/wallpapers/dark-abstract.webp"
             alt=""
             size={140}
             matrix={4}
