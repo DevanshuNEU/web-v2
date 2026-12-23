@@ -27,3 +27,19 @@ describe('with browser storage blocked', () => {
     expect(isSoundEnabled()).toBe(false);
   });
 });
+
+describe('with storage that reads but refuses writes (a full quota)', () => {
+  it('keeps the sound choice until the page closes', () => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    setSoundEnabled(true);
+    expect(isSoundEnabled()).toBe(true);
+    write.mockRestore();
+    setSoundEnabled(false);
+    expect(isSoundEnabled()).toBe(false);
+    expect(localStorage.getItem('devos-sound-enabled')).toBe('false');
+  });
+});
