@@ -1,7 +1,6 @@
 'use client';
 
 import { Search } from 'lucide-react';
-import { useWallpaperTone } from './useWallpaperTone';
 
 interface PageDotsProps {
   /** Number of real home pages (dots). */
@@ -9,38 +8,43 @@ interface PageDotsProps {
   /** Currently visible page index. The App Library is index === count. */
   active: number;
   /**
-   * When true, render a trailing search/library glyph after the dots that reads
-   * as active when the App Library page (index === count) is showing.
+   * When set, a trailing search glyph after the dots stands for the App
+   * Library page: it reads as active there, and a tap goes to it.
    */
-  showLibrary?: boolean;
+  onLibrary?: () => void;
 }
 
 /**
- * Decorative page indicator. Not interactive and not tabs, so it carries no
- * roles; the home scroller announces "page N of M" instead.
+ * Page indicator. The dots are decorative (the home scroller announces
+ * "page N of M"); the search glyph is a real button with a 44px target, laid
+ * over the row with negative margins so the dots keep their spacing.
  */
-export default function PageDots({ count, active, showLibrary = false }: PageDotsProps) {
+export default function PageDots({ count, active, onLibrary }: PageDotsProps) {
   const libraryActive = active >= count;
-  const light = useWallpaperTone() === 'light';
-  const on = light ? 'bg-[#1d1d1f]' : 'bg-white';
-  const off = light ? 'bg-[#1d1d1f]/30' : 'bg-white/35';
 
   return (
-    <div className="flex items-center justify-center gap-1.5" aria-hidden>
+    <div className="flex h-4 items-center justify-center gap-1.5 text-on-wall">
       {Array.from({ length: count }).map((_, i) => (
-        <span key={i} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === active ? on : off}`} />
+        <span
+          key={i}
+          aria-hidden
+          className={`h-1.5 w-1.5 rounded-full bg-on-wall transition-opacity ${i === active ? '' : 'opacity-40'}`}
+        />
       ))}
 
-      {showLibrary && (
-        <span
-          className={`ml-1 flex h-3.5 w-3.5 items-center justify-center transition-colors ${
-            libraryActive
-              ? light ? 'text-[#1d1d1f]' : 'text-white'
-              : light ? 'text-[#1d1d1f]/30' : 'text-white/35'
+      {onLibrary && (
+        <button
+          type="button"
+          onClick={onLibrary}
+          aria-label="Search apps"
+          aria-current={libraryActive ? 'page' : undefined}
+          data-library-dot
+          className={`-my-3.5 -mr-3.5 ml-0 grid h-11 w-11 place-items-center rounded-full transition-opacity ${
+            libraryActive ? '' : 'opacity-50'
           }`}
         >
-          <Search size={11} strokeWidth={2.25} />
-        </span>
+          <Search size={13} strokeWidth={2.25} aria-hidden />
+        </button>
       )}
     </div>
   );

@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * MobileSection — iOS Settings-style grouped list.
+ * MobileSection - iOS Settings-style grouped list.
  *
- * Renders an optional uppercase header, a rounded container of rows with
+ * Renders an optional sentence-case header, a rounded container of rows with
  * separators between them, and an optional footer note. Pure presentation;
  * no list semantics enforced (iOS rows aren't lists in the formal sense).
  *
@@ -50,7 +50,7 @@ export default function MobileSection({
       {header && (
         <h2
           data-testid="section-header"
-          className="px-5 mb-1.5 text-label font-medium uppercase tracking-wider text-text-secondary"
+          className="px-5 mb-1.5 text-ui font-medium text-text-secondary"
         >
           {header}
         </h2>
@@ -66,7 +66,7 @@ export default function MobileSection({
       {footer && (
         <p
           data-testid="section-footer"
-          className="px-5 pt-1.5 text-label leading-snug text-text-secondary"
+          className="px-5 pt-1.5 text-ui text-text-secondary"
         >
           {footer}
         </p>

@@ -10,7 +10,7 @@ import { WIFI_MOBILE_TOAST, BATTERY_MOBILE_TOAST } from '@/lib/easterEggs';
  * iOS-style status bar. Time on the left, signal/wifi/battery on the right.
  * Sits in the safe-area-top region of the phone shell.
  */
-export default function StatusBar({ light = true }: { light?: boolean }) {
+export default function StatusBar({ onWall = true }: { onWall?: boolean }) {
   const [time, setTime] = useState<string>(() => formatTime(new Date()));
 
   useEffect(() => {
@@ -20,10 +20,10 @@ export default function StatusBar({ light = true }: { light?: boolean }) {
     return () => clearInterval(id);
   }, []);
 
-  // `light` = rendered over the (always-dark) phone wallpaper → white for legibility
-  // in both palettes. Otherwise the bar sits on the app surface and derives its ink
-  // from the semantic `--color-text` token, so it adapts to mono/color automatically.
-  const color = light ? 'text-white' : 'text-text';
+  // On the wallpaper (the lock screen) the bar takes the on-wall ink and its
+  // halo: light on the dusk wallpaper, dark on the morning one. On an app
+  // surface it takes the text token.
+  const color = onWall ? 'text-on-wall on-wall-shadow' : 'text-text';
 
   const trackEvent = useAnalyticsStore(st => st.trackEvent);
   // stopPropagation in the handlers keeps a tap on the lock screen from unlocking it.
@@ -33,15 +33,17 @@ export default function StatusBar({ light = true }: { light?: boolean }) {
   };
 
   return (
-    <div className={`flex items-center justify-between px-6 h-11 text-[15px] font-semibold ${color} select-none`}>
+    <div className={`flex items-center justify-between px-6 h-11 text-body font-semibold ${color} select-none`}>
       <span className="tabular-nums">{time}</span>
       <div className="flex items-center gap-1.5">
         <Signal size={14} strokeWidth={2.5} />
-        {/* Easter eggs: tap Wi-Fi or battery for a toast (copy in lib/easterEggs.ts) */}
-        <button type="button" aria-label="Wi-Fi" onClick={(e) => { e.stopPropagation(); egg('wifi', WIFI_MOBILE_TOAST); }} className="p-1 -m-1">
+        {/* Easter eggs: tap Wi-Fi or battery for a toast (copy in lib/easterEggs.ts).
+            Each button is a 44px touch target; the negative margin keeps the
+            icons where they were. */}
+        <button type="button" aria-label="Wi-Fi" onClick={(e) => { e.stopPropagation(); egg('wifi', WIFI_MOBILE_TOAST); }} className="grid h-11 w-11 -mx-3.5 place-items-center">
           <Wifi size={14} strokeWidth={2.5} />
         </button>
-        <button type="button" aria-label="Battery" onClick={(e) => { e.stopPropagation(); egg('battery', BATTERY_MOBILE_TOAST); }} className="p-1 -m-1">
+        <button type="button" aria-label="Battery" onClick={(e) => { e.stopPropagation(); egg('battery', BATTERY_MOBILE_TOAST); }} className="grid h-11 w-11 -mx-2.5 place-items-center">
           <BatteryFull size={20} strokeWidth={2} />
         </button>
       </div>

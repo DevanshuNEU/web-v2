@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * /mobile-preview — internal dev page showing every mobile UI primitive
+ * /mobile-preview - internal dev page showing every mobile UI primitive
  * inside a phone-shaped frame. Not linked from anywhere in the product;
  * exists purely to review primitives in isolation as they're built.
  *
@@ -67,7 +67,7 @@ export default function MobilePreviewPage() {
         <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
           Mobile UI Primitives
         </h1>
-        <p className="text-sm text-neutral-500 mt-1">Dev preview · iOS-native primitives in isolation</p>
+        <p className="text-sm text-neutral-500 mt-1">Dev preview: iOS-native primitives in isolation</p>
         <button
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           className="mt-4 px-4 py-2 rounded-lg bg-neutral-800 dark:bg-neutral-700 text-white text-sm"
@@ -112,7 +112,7 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* MobileListRow */}
-      <Group title="MobileListRow — every accessory">
+      <Group title="MobileListRow - every accessory">
         <PhoneFrame theme={theme}>
           <div className="py-4">
             <MobileSection inset>
@@ -157,9 +157,9 @@ export default function MobilePreviewPage() {
       <Group title="MobileSegmented">
         <PhoneFrame theme={theme}>
           <div className="flex flex-col gap-6 px-4 py-6">
-            {/* Centered, hugging content — Projects detail tabs */}
+            {/* Centered, hugging content - Projects detail tabs */}
             <div className="flex flex-col items-center gap-2">
-              <span className="text-[11px] uppercase tracking-wider text-text-secondary">
+              <span className="text-ui text-text-secondary">
                 Projects detail
               </span>
               <MobileSegmented
@@ -177,9 +177,9 @@ export default function MobilePreviewPage() {
               </span>
             </div>
 
-            {/* Full-width — toolbar style */}
+            {/* Full-width - toolbar style */}
             <div className="flex flex-col items-stretch gap-2">
-              <span className="text-[11px] uppercase tracking-wider text-text-secondary">
+              <span className="text-ui text-text-secondary">
                 Photos toolbar (full-width)
               </span>
               <MobileSegmented
@@ -196,9 +196,9 @@ export default function MobilePreviewPage() {
               />
             </div>
 
-            {/* Icon-only — view mode toggle */}
+            {/* Icon-only - view mode toggle */}
             <div className="flex flex-col items-center gap-2">
-              <span className="text-[11px] uppercase tracking-wider text-text-secondary">
+              <span className="text-ui text-text-secondary">
                 Icon-only
               </span>
               <MobileSegmented
@@ -216,7 +216,7 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* MobileSection */}
-      <Group title="MobileSection — grouped settings list">
+      <Group title="MobileSection - grouped settings list">
         <PhoneFrame theme={theme}>
           <div className="pt-4 pb-6 flex flex-col gap-6">
             <MobileSection inset>
@@ -285,31 +285,31 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* MobileBottomSheet */}
-      <Group title="MobileBottomSheet — drag the handle down to dismiss">
+      <Group title="MobileBottomSheet - drag the handle down to dismiss">
         <PhoneFrame theme={theme}>
           {/* Phone-frame interior. Sheets render to the document body via
               Portal, so they'll cover the whole page when opened. */}
           <div className="flex flex-col gap-3 p-5 min-h-[420px]">
             <button
               onClick={() => setSheetOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-accent text-white text-[15px] font-medium active:opacity-80"
+              className="px-4 py-2.5 rounded-xl bg-accent-fill text-on-accent text-body font-medium active:opacity-80"
             >
               Open share sheet
             </button>
             <button
               onClick={() => setSkillSheetOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-surface text-text text-[15px] font-medium active:opacity-80 border border-black/[0.08] dark:border-white/[0.08]"
+              className="px-4 py-2.5 rounded-xl bg-surface text-text text-body font-medium active:opacity-80 border border-black/[0.08] dark:border-white/[0.08]"
             >
               Open skill detail (long content scrolls)
             </button>
             <button
               onClick={() => setStickySheetOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-red-500 text-white text-[15px] font-medium active:opacity-80"
+              className="px-4 py-2.5 rounded-xl bg-red-500 text-white text-body font-medium active:opacity-80"
             >
               Open non-dismissible sheet (must tap Done)
             </button>
-            <p className="text-[12px] text-text-secondary mt-2 leading-relaxed">
-              Try: tap backdrop · drag handle down · press Escape · scroll long
+            <p className="text-caption text-text-secondary mt-2">
+              Try: tap the backdrop, drag the handle down, press Escape, scroll a long sheet
               content (drag only initiates from the handle, content scrolls).
             </p>
           </div>
@@ -324,7 +324,7 @@ export default function MobilePreviewPage() {
                 <button
                   key={opt}
                   onClick={() => setSheetOpen(false)}
-                  className="text-left px-3 py-3 rounded-lg text-[15px] active:bg-black/5 dark:active:bg-white/5"
+                  className="text-left px-3 py-3 rounded-lg text-body active:bg-black/5 dark:active:bg-white/5"
                 >
                   {opt}
                 </button>
@@ -337,11 +337,11 @@ export default function MobilePreviewPage() {
             onClose={() => setSkillSheetOpen(false)}
             title="TypeScript"
           >
-            <div className="px-5 py-4 flex flex-col gap-3 text-[14px] leading-relaxed text-text-secondary">
+            <div className="px-5 py-4 flex flex-col gap-3 text-body text-text-secondary">
               {Array.from({ length: 25 }).map((_, i) => (
                 <p key={i}>
                   Paragraph {i + 1}. Lorem ipsum dolor sit amet, consectetur
-                  adipiscing elit. Aenean commodo ligula eget dolor — content here
+                  adipiscing elit. Aenean commodo ligula eget dolor - content here
                   is intentionally long so you can verify that the body scrolls
                   independently and dragging the handle still dismisses.
                 </p>
@@ -357,13 +357,13 @@ export default function MobilePreviewPage() {
             hideHandle
           >
             <div className="px-5 py-5 flex flex-col gap-4">
-              <p className="text-[15px]">
+              <p className="text-body">
                 This sheet ignores backdrop taps, Escape, and drag. You must use
                 the explicit action below to dismiss.
               </p>
               <button
                 onClick={() => setStickySheetOpen(false)}
-                className="px-4 py-3 rounded-xl bg-accent text-white text-[15px] font-medium active:opacity-80"
+                className="px-4 py-3 rounded-xl bg-accent-fill text-on-accent text-body font-medium active:opacity-80"
               >
                 Done
               </button>
@@ -373,7 +373,7 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* MobileAppIcon */}
-      <Group title="MobileAppIcon — Home-screen squircles">
+      <Group title="MobileAppIcon - Home-screen squircles">
         <PhoneFrame theme={theme}>
           <div className="p-6 pt-10">
             <div className="grid grid-cols-4 gap-x-3 gap-y-5">
@@ -432,7 +432,7 @@ export default function MobilePreviewPage() {
             </div>
           </div>
         </PhoneFrame>
-        <p className="text-[12px] text-text-secondary mt-1 leading-relaxed px-1">
+        <p className="text-caption text-text-secondary mt-1 px-1">
           Badge variants: number (12, 3), capped (123 → &ldquo;99+&rdquo;), boolean dot
           (Music), none.
         </p>
@@ -442,9 +442,9 @@ export default function MobilePreviewPage() {
       <Group title="MobileActionRow: primary CTAs (Contact pattern)">
         <PhoneFrame theme={theme}>
           <div className="px-4 py-6 flex flex-col gap-3">
-            <h1 className="text-[28px] font-bold text-text px-1">Contact</h1>
-            <p className="text-[15px] text-text-secondary px-1 mb-2">
-              Reach out — I usually reply within a day.
+            <h1 className="text-title font-semibold text-text px-1">Contact</h1>
+            <p className="text-body text-text-secondary px-1 mb-2">
+              Reach out - I usually reply within a day.
             </p>
             <MobileActionRow
               icon={<Mail size={22} strokeWidth={2.4} />}
@@ -479,28 +479,28 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* Composed app: GitHub Activity */}
-      <Group title="STEP 2 — GitHub Activity (live data, recruiter's first stop)">
+      <Group title="STEP 2 - GitHub Activity (live data, recruiter's first stop)">
         <PhoneFrame theme={theme}>
           <div className="h-[640px]">
             <GitHubActivityApp variant="mobile" />
           </div>
         </PhoneFrame>
-        <p className="text-[12px] text-text-secondary mt-1 leading-relaxed px-1">
+        <p className="text-caption text-text-secondary mt-1 px-1">
           Pulls from /api/github/activity (10-min cache). Contribution heatmap
           via the jogruber.de community scraper; events + repos via the GitHub
-          REST API. Degrades gracefully — the calendar section hides itself if
+          REST API. Degrades gracefully - the calendar section hides itself if
           the scraper is unreachable.
         </p>
       </Group>
 
       {/* Composed app: Settings */}
-      <Group title="STEP 2 — Settings app (composed from primitives)">
+      <Group title="STEP 2 - Settings app (composed from primitives)">
         <PhoneFrame theme={theme}>
           <div className="h-[640px]">
             <MobileSettings />
           </div>
         </PhoneFrame>
-        <p className="text-[12px] text-text-secondary mt-1 leading-relaxed px-1">
+        <p className="text-caption text-text-secondary mt-1 px-1">
           Real toggles: Display & Brightness changes the global theme;
           Wallpaper switches the active wallpaper; Sounds & Haptics flips the
           UI sound effects flag. Wi-Fi / Bluetooth / Notifications / etc. are
@@ -509,14 +509,14 @@ export default function MobilePreviewPage() {
       </Group>
 
       {/* MobilePushView */}
-      <Group title="MobilePushView — drill-down navigation (3 levels)">
+      <Group title="MobilePushView - drill-down navigation (3 levels)">
         <PhoneFrame theme={theme}>
           <div className="h-[560px]">
             <MobilePushView rootView={SETTINGS_ROOT} />
           </div>
         </PhoneFrame>
-        <p className="text-[12px] text-text-secondary mt-1 leading-relaxed px-1">
-          Try: tap rows to push · tap NavBar back button · drag from the left
+        <p className="text-caption text-text-secondary mt-1 px-1">
+          Try: tap rows to push, tap the nav bar back button, drag from the left
           edge (~24px) to the right and release past 100px to swipe-back-pop.
         </p>
       </Group>
@@ -555,7 +555,7 @@ function SettingsRootBody() {
           onClick={() => nav.push(NOTIFICATIONS_VIEW)}
         />
       </MobileSection>
-      <p className="px-5 text-[12px] text-text-secondary">
+      <p className="px-5 text-caption text-text-secondary">
         Stack depth: <DepthBadge />
       </p>
     </div>
@@ -564,7 +564,7 @@ function SettingsRootBody() {
 
 function DepthBadge() {
   const nav = useMobileNavigation();
-  return <span className="font-mono text-text">{nav.depth}</span>;
+  return <span className="tabular-nums text-text">{nav.depth}</span>;
 }
 
 function WiFiBody() {
@@ -627,7 +627,7 @@ function NetworkDetailBody({ ssid }: { ssid: string }) {
       <MobileSection
         inset
         header="Network Info"
-        footer={`Drill-down demo — three pushes deep. Swipe back from the left edge to pop one level at a time, or tap the back button.`}
+        footer={`Drill-down demo - three pushes deep. Swipe back from the left edge to pop one level at a time, or tap the back button.`}
       >
         <MobileListRow title="SSID" value={ssid} />
         <MobileListRow title="IP Address" value="192.168.1.42" />
@@ -637,7 +637,7 @@ function NetworkDetailBody({ ssid }: { ssid: string }) {
       <div className="px-5">
         <button
           onClick={() => nav.popToRoot()}
-          className="text-accent text-[15px]"
+          className="text-accent text-body"
         >
           ← Pop to root (skip all levels)
         </button>
@@ -683,7 +683,7 @@ function networkDetailView(ssid: string): PushViewEntry {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="w-full max-w-md flex flex-col gap-3">
-      <h2 className="text-xs font-mono uppercase tracking-widest text-neutral-500">{title}</h2>
+      <h2 className="text-ui font-medium text-neutral-500">{title}</h2>
       {children}
     </section>
   );

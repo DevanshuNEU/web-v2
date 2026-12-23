@@ -21,8 +21,6 @@ export const spring = {
   windowLayout: { type: 'spring', damping: 22, stiffness: 140, mass: 0.9 },
   /** Dock magnification smoothing. */
   dock: { damping: 18, stiffness: 220, mass: 0.6 },
-  /** Desktop-icon 3D tilt smoothing. */
-  tilt: { stiffness: 300, damping: 25, mass: 0.5 },
   /** Genie minimize / restore toward the dock icon. */
   genie: { type: 'spring', damping: 26, stiffness: 210, mass: 0.9 },
   /** Magnetic hover pull + settle on flat buttons. */

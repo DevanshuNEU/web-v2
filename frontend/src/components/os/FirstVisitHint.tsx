@@ -114,21 +114,21 @@ export default function FirstVisitHint({ launchpadOpen }: { launchpadOpen: boole
           style={{ zIndex: Z.hint, right: anchor.right, top: anchor.centerY }}
         >
           <div
-            className="relative flex items-center gap-3 rounded-xl border border-border bg-surface/95
-                       py-2 pl-3.5 pr-2 text-[13px] font-medium text-text shadow-xl backdrop-blur-xl select-none"
+            className="relative flex items-center gap-3 rounded-[10px] bg-window
+                       py-2 pl-3.5 pr-2 text-ui font-medium text-text shadow-window select-none"
           >
             <span>All apps live here</span>
             <button
               type="button"
               onClick={() => setPhase('done')}
-              className="min-h-[24px] rounded-md px-2 py-0.5 text-[12px] text-text-secondary hover:bg-text/10 hover:text-text"
+              className="min-h-[24px] rounded-md px-2 py-0.5 text-caption text-text-secondary hover:bg-text/10 hover:text-text"
             >
               Got it
             </button>
             {/* Caret pointing right, at the grid button */}
             <span
               aria-hidden
-              className="absolute -right-[6px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-border bg-surface"
+              className="absolute -right-[6px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 rounded-[2px] bg-window shadow-[0.5px_-0.5px_0_var(--edge)]"
             />
           </div>
         </motion.div>

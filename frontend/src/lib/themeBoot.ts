@@ -10,6 +10,9 @@
  *   system unless they were light, as migrateTheme does.
  * - Palette: color by default; a mono saved before version 1 is treated as
  *   color because the store migrates it.
+ * - Wallpaper: preloads the still image the desktop or phone will paint
+ *   first (the largest thing on the first screen), so it downloads before
+ *   React mounts. Mirrors the store's wallpaper memory and the v3 migration.
  * - Accent: mirrors lib/accent.ts. Amber (and a saved blurple default) comes
  *   from globals.css; mono and custom accents are written inline.
  *
@@ -18,12 +21,19 @@
 export const THEME_BOOT_SCRIPT = `(function(){
 var r=document.documentElement;
 function sys(){try{return window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}catch(e){return 'dark';}}
+function pre(s,mode){var old={'dark-signal-grid':1,'light-mountains':1};var W=s.wallpaper;
+if(!W||W.theme!==mode||old[W.id]){var m=(s.wallpaperByMode||{})[mode];W=m&&!old[m.id]?m:null;}
+var phone=window.innerWidth<768,tall=window.innerWidth/window.innerHeight<=0.75,url;
+if(!W)url='/wallpapers/zakim-'+mode+'-'+(phone||tall?'phone':'desktop')+'.webp';
+else if(W.type==='static')url=(phone||tall)&&W.phoneImageUrl?W.phoneImageUrl:W.imageUrl;
+if(!url)return;var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);}
 function set(a,f,o){r.style.setProperty('--color-accent',a);r.style.setProperty('--primary',a);r.style.setProperty('--ring',a);r.style.setProperty('--color-accent-fill',f);r.style.setProperty('--color-on-accent',o);}
 try{
 var b=JSON.parse(localStorage.getItem('portfolio-os-theme')||'{}');var s=b.state||{};var v=b.version||0;
 var follow=v>=3?s.followSystem!==false:s.mode!=='light';
 var mode=follow?sys():(s.mode==='light'?'light':'dark');
 if(mode==='dark')r.classList.add('dark');
+try{pre(s,mode);}catch(e){}
 var mono=v>=1&&s.palette==='mono';r.dataset.palette=mono?'mono':'color';
 if(mono){if(mode==='dark')set('243 238 228','243 238 228','23 30 33');else set('23 34 42','23 34 42','248 250 250');return;}
 var a=typeof s.accentColor==='string'?s.accentColor.replace('#',''):'';if(a.length===3)a=a.replace(/./g,'$&$&');

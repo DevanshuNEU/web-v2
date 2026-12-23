@@ -48,8 +48,20 @@ describe('Spotlight', () => {
   it('Cmd+Enter asks even when something matches', () => {
     search('terminal');
     fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
-    expect(useOSStore.getState().windows).toHaveLength(0);
-    expect(useAssistantUiStore.getState().open).toBe(true);
+    // Asking opens the DevAI window, not the Terminal match.
+    expect(useOSStore.getState().windows.map((w) => w.appType)).toEqual(['dev-ai']);
+  });
+
+  it('leads a row with the tile of the app it opens', () => {
+    const [terminal] = search('terminal');
+    expect(terminal.querySelector('[data-row-lead] [data-app-tile="terminal"]')).not.toBeNull();
+  });
+
+  it('gives a post a document glyph instead of an app tile', () => {
+    const rows = search('rerankers');
+    const lead = rows[0].querySelector('[data-row-lead]')!;
+    expect(lead.querySelector('[data-app-tile]')).toBeNull();
+    expect(lead.querySelector('svg')).not.toBeNull();
   });
 
   it('a post opens in the Browser at its own page', () => {

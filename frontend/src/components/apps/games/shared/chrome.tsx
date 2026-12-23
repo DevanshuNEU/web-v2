@@ -43,14 +43,14 @@ export function leftRoot(e: React.FocusEvent) {
 // Shared game header
 // ─────────────────────────────────────────────────────────────────────────────
 
-// A single HUD stat: tiny mono uppercase label over a value. The value updates
+// A single HUD stat: a small sentence-case label over a value. The value updates
 // live during play and is rendered plainly - NO entrance/score-pop animation,
 // because the HUD is a high-frequency surface (emil frequency rule).
 export function HudStat({ label, value, narrowHidden = false }: { label: string; value: React.ReactNode; narrowHidden?: boolean }) {
   return (
     <div className={`flex-col items-end gap-0.5 text-right ${narrowHidden ? 'hidden [@container(min-width:480px)]:flex' : 'flex'}`}>
       <MetaLabel className="text-text-tertiary">{label}</MetaLabel>
-      <span className="font-mono-meta tabular-nums leading-none text-text whitespace-nowrap text-[clamp(0.82rem,2cqi,1rem)]">
+      <span className="text-body font-medium tabular-nums leading-none text-text whitespace-nowrap">
         {value}
       </span>
     </div>
@@ -74,7 +74,7 @@ export function GameHeader({
         <button onClick={onBack} className={iconBtn} aria-label="Back to arcade">
           <ArrowLeft size={15} />
         </button>
-        <span className="font-display text-text leading-none whitespace-nowrap text-[clamp(1rem,2.6cqi,1.3rem)]">{title}</span>
+        <span className="font-display text-lead text-text leading-none whitespace-nowrap">{title}</span>
         <div className="flex-1" />
         <div className="flex items-center gap-4 [@container(min-width:640px)]:gap-5">
           {children}
@@ -117,7 +117,7 @@ export function OverlayButton({
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex items-center justify-center gap-2 min-h-11 border border-border px-5 py-2 text-text font-medium
+        className="inline-flex items-center justify-center gap-2 min-h-11 rounded-lg border border-border px-5 py-2 text-text font-medium
                    transition-[transform,border-color] duration-150 ease-out hover:border-text/45 active:scale-[0.97]
                    font-mono-meta"
       >
@@ -132,7 +132,7 @@ export function OverlayButton({
     <button
       onClick={onClick}
       type={type}
-      className={`inline-flex items-center justify-center gap-2 font-semibold
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold
                   transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[0.97]
                   font-mono-meta ${size === 'sm' ? 'min-h-11 px-4' : 'min-h-11 px-6 py-2.5'} ${colorCls}`}
       style={mono ? undefined : { background: accent }}
@@ -165,7 +165,7 @@ export function GameOverlay({ reduced, children }: { reduced: boolean | null; ch
   );
 }
 
-// Editorial controls hint strip - mono uppercase meta, single hairline above.
+// Editorial controls hint strip - a sentence-case label, single hairline above.
 export function ControlsHint({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex-shrink-0">

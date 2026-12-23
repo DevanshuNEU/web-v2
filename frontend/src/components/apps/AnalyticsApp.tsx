@@ -145,11 +145,11 @@ export default function AnalyticsApp({ variant = 'desktop' }: AnalyticsAppProps 
             What this site recorded during your visit. Anonymous, sent to
             PostHog. Turn it off below.
           </p>
-          <p className="inline-flex items-center gap-2 text-sm text-text-secondary" role="status">
+          <p className="inline-flex items-center gap-2 text-ui text-text-secondary" role="status">
             <span
               aria-hidden
               className={`h-2 w-2 shrink-0 ${
-                isOptedOut ? 'border border-text-secondary' : mono ? 'bg-text' : 'bg-green-500'
+                isOptedOut ? 'border border-text-secondary' : mono ? 'bg-text' : 'bg-success'
               }`}
             />
             {isOptedOut ? 'Not recording' : 'Recording'}
@@ -188,8 +188,8 @@ export default function AnalyticsApp({ variant = 'desktop' }: AnalyticsAppProps 
                 {recentEvents.map((e) => (
                   <li key={e.id}>
                     <div className="flex items-baseline gap-4 py-2.5">
-                      <span className="min-w-0 flex-1 text-sm text-text [overflow-wrap:anywhere]">{e.label}</span>
-                      <span className="shrink-0 text-xs text-text-secondary tabular-nums">
+                      <span className="min-w-0 flex-1 text-ui text-text [overflow-wrap:anywhere]">{e.label}</span>
+                      <span className="shrink-0 text-caption text-text-secondary tabular-nums">
                         {formatRelativeTime(e.timestamp)}
                       </span>
                     </div>
@@ -217,7 +217,7 @@ export default function AnalyticsApp({ variant = 'desktop' }: AnalyticsAppProps 
         <motion.div variants={reveal.item(reduced)}>
           <Section title="Privacy">
             <div className="flex flex-col gap-4 max-w-[60ch]">
-              <p className="text-base text-text-secondary leading-relaxed">
+              <p className="text-body text-text-secondary leading-relaxed">
                 Anonymous usage only. Turning it off stops all tracking on this
                 site, including PostHog, clears the log above, and is remembered
                 in this browser.
@@ -231,14 +231,14 @@ export default function AnalyticsApp({ variant = 'desktop' }: AnalyticsAppProps 
           <motion.div variants={reveal.item(reduced)}>
             <Section title="Everyone">
               <div className="flex flex-col gap-4 max-w-[60ch]">
-                <p className="text-base text-text-secondary leading-relaxed">
+                <p className="text-body text-text-secondary leading-relaxed">
                   Totals across all visitors live in a public PostHog dashboard.
                 </p>
                 <a
                   href={POSTHOG_DASHBOARD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="dapp-link inline-flex w-fit items-center gap-2 text-sm text-text"
+                  className="dapp-link inline-flex w-fit items-center gap-2 text-ui text-text"
                 >
                   Open the dashboard
                   <ExternalLink size={13} aria-hidden />
@@ -261,7 +261,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
     <section className="flex flex-col">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-4">
         <h2 className="dapp-h2">{title}</h2>
-        {note && <p className="text-sm text-text-secondary">{note}</p>}
+        {note && <p className="text-ui text-text-secondary">{note}</p>}
       </header>
       <Hairline />
       <div className="pt-5">{children}</div>
@@ -272,9 +272,9 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 function SpecCell({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
     <div className="flex flex-col gap-1.5 min-w-0">
-      <p className="text-sm text-text-secondary">{label}</p>
-      <div className="font-display text-[1.625rem] leading-tight text-text">{value}</div>
-      {sub && <p className="text-sm text-text-secondary leading-snug">{sub}</p>}
+      <p className="text-ui text-text-secondary">{label}</p>
+      <div className="font-display text-title text-text tabular-nums">{value}</div>
+      {sub && <p className="text-ui text-text-secondary leading-snug">{sub}</p>}
     </div>
   );
 }
@@ -296,8 +296,8 @@ function UsageList({ usage, reduced }: { usage: UsageRow[]; reduced: boolean | n
       {usage.map((u) => (
         <li key={u.appType} className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <span className="text-sm text-text">{appTitle(u.appType)}</span>
-            <span className="text-sm text-text-secondary tabular-nums">{usageLabel(u)}</span>
+            <span className="text-ui text-text">{appTitle(u.appType)}</span>
+            <span className="text-ui text-text-secondary tabular-nums">{usageLabel(u)}</span>
           </div>
           {showBars && (
             <span aria-hidden className="relative block h-1 w-full overflow-hidden rounded-full bg-text/[0.08]">
@@ -319,8 +319,8 @@ function UsageList({ usage, reduced }: { usage: UsageRow[]; reduced: boolean | n
 function EmptyNote({ line, hint }: { line: string; hint: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-sm text-text">{line}</p>
-      <p className="text-sm text-text-secondary">{hint}</p>
+      <p className="text-ui text-text">{line}</p>
+      <p className="text-ui text-text-secondary">{hint}</p>
     </div>
   );
 }
@@ -333,7 +333,7 @@ function SharingSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) 
       role="switch"
       aria-checked={on}
       onClick={onToggle}
-      className="group inline-flex w-fit min-h-[2.75rem] items-center gap-3 text-sm text-text"
+      className="group inline-flex w-fit min-h-[2.75rem] items-center gap-3 text-ui text-text"
     >
       <span
         aria-hidden

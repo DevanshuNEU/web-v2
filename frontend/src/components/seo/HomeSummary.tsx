@@ -19,7 +19,9 @@ import { PERSON_NAME, ROLE_LINE } from '@/lib/site';
 
 export default function HomeSummary() {
   return (
-    <div className="sr-only">
+    // A labelled section is a landmark, so screen reader users can reach it
+    // from the landmarks list and axe's "region" rule passes.
+    <section className="sr-only" aria-label="Summary">
       <h1>{`${PERSON_NAME}, ${ROLE_LINE} (MCP servers, RAG, evals, voice agents)`}</h1>
       <p>{identity.availability}. Based in {identity.location}.</p>
       {quickIntro.map(p => <p key={p}>{p}</p>)}
@@ -59,6 +61,6 @@ export default function HomeSummary() {
       <p>Email: {contactLinks.email}</p>
       <p>GitHub: <a tabIndex={-1} href={contactLinks.github}>{contactLinks.github}</a></p>
       <p>LinkedIn: <a tabIndex={-1} href={contactLinks.linkedin}>{contactLinks.linkedin}</a></p>
-    </div>
+    </section>
   );
 }

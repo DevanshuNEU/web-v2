@@ -4,7 +4,7 @@
  * ResumeApp - the resume as a readable document, plus the PDF.
  *
  * Two modes:
- *   (a) "Text" - the document: serif section heads, one scrolled column, a
+ *   (a) "Text" - the document: display-face section heads, one scrolled column, a
  *       scroll-spy index rail when the window is wide enough for it.
  *   (b) "PDF" - the file itself in an iframe.
  *
@@ -50,6 +50,9 @@ type ViewMode = 'read' | 'pdf';
 
 const SECTION_DOM_ID = (id: SectionId) => `resume-section-${id}`;
 
+/** The resume data separates items with middle dots; on screen they read as commas. */
+const commas = (s: string) => s.split(' · ').join(', ');
+
 const PDF_HREF = '/resume.pdf';
 const PDF_DOWNLOAD = 'Devanshu_Chicholikar_Resume.pdf';
 
@@ -71,7 +74,6 @@ const SCOPED_CSS = `
 [data-resume-page] { padding: 1.75rem 1.25rem 3rem; }
 [data-resume-compact] [data-resume-page] { padding-top: 1.25rem; }
 [data-resume-root] h2.editorial-head {
-  font-size: clamp(1.5rem, 4cqi, 2rem);
   overflow-wrap: normal;
   text-wrap: balance;
 }
@@ -99,7 +101,7 @@ const SCOPED_CSS = `
 // Contacts - plain words in one run, no separators to dangle when they wrap.
 // ---------------------------------------------------------------------------
 
-function ContactRow({ compact = false }: { compact?: boolean }) {
+function ContactRow() {
   const { email, github, linkedin } = RESUME.contact;
   const contacts = [
     { label: email, href: `mailto:${email}` },
@@ -107,7 +109,7 @@ function ContactRow({ compact = false }: { compact?: boolean }) {
     { label: 'LinkedIn', href: `https://${linkedin}` },
   ];
   return (
-    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${compact ? 'text-[13px]' : 'text-[14px]'}`}>
+    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-ui`}>
       {contacts.map(c => (
         <a
           key={c.label}
@@ -129,7 +131,7 @@ function ContactRow({ compact = false }: { compact?: boolean }) {
 
 function SummaryBody() {
   return (
-    <p className="max-w-[68ch] text-[17px] leading-relaxed text-text-secondary">
+    <p className="max-w-[68ch] text-lead text-text">
       {RESUME.summary}
     </p>
   );
@@ -138,8 +140,8 @@ function SummaryBody() {
 function Dates({ period, location }: { period: string; location?: string }) {
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="font-mono text-[13px] text-text tabular-nums">{period}</span>
-      {location && <span className="text-[13px] text-text-secondary">{location}</span>}
+      <span className="text-ui text-text tabular-nums">{period}</span>
+      {location && <span className="text-ui text-text-secondary">{location}</span>}
     </span>
   );
 }
@@ -151,14 +153,14 @@ function ProjectsBody() {
         const inner = (
           <>
             <div data-resume-row>
-              <h3 className="font-display text-[1.25rem] leading-tight text-text">{proj.name}</h3>
+              <h3 className="text-lead font-medium text-text">{proj.name}</h3>
               <Dates period={proj.period} />
             </div>
-            {proj.role && <p className="text-[14px] font-medium text-text">{proj.role}</p>}
-            <p className="font-mono text-[12px] leading-relaxed text-text-secondary">{proj.tech.split(' · ').join(', ')}</p>
-            <p className="max-w-[66ch] text-[15px] leading-relaxed text-text-secondary">{proj.desc}</p>
+            {proj.role && <p className="text-ui font-medium text-text">{proj.role}</p>}
+            <p className="text-ui text-text-secondary">{commas(proj.tech)}</p>
+            <p className="max-w-[66ch] text-body text-text">{proj.desc}</p>
             {proj.link && (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-text underline decoration-text/30 underline-offset-4">
+              <span className="inline-flex items-center gap-1.5 text-ui text-text underline decoration-text/30 underline-offset-4">
                 {proj.link} <ExternalLink size={12} aria-hidden />
               </span>
             )}
@@ -171,7 +173,7 @@ function ProjectsBody() {
             href={`https://${proj.link}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${cls} -mx-3 px-3 transition-colors focus-visible:-outline-offset-2 [@media(hover:hover)and(pointer:fine)]:hover:bg-black/[0.025] dark:[@media(hover:hover)and(pointer:fine)]:hover:bg-white/[0.04]`}
+            className={`${cls} -mx-3 px-3 transition-colors focus-visible:-outline-offset-2 rounded-lg [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.04]`}
           >
             {inner}
           </a>
@@ -195,14 +197,14 @@ function ExperienceBody() {
         >
           <div data-resume-row>
             <div className="flex flex-col gap-1">
-              <h3 className="font-display text-[1.25rem] leading-tight text-text">{job.company}</h3>
-              <p className="text-[14px] leading-snug text-text">{job.role}</p>
+              <h3 className="text-lead font-medium text-text">{job.company}</h3>
+              <p className="text-ui text-text">{job.role}</p>
             </div>
             <Dates period={job.period} location={job.location} />
           </div>
           <ul className="flex flex-col gap-2">
             {job.bullets.map((b, j) => (
-              <li key={j} className="flex gap-3 text-[15px] leading-relaxed text-text-secondary">
+              <li key={j} className="flex gap-3 text-body text-text">
                 <span aria-hidden className="mt-[0.75em] h-px w-3 shrink-0 bg-text/40" />
                 <span className="min-w-0">{b}</span>
               </li>
@@ -223,8 +225,8 @@ function SkillsBody() {
           data-resume-skill
           className={`py-3.5 ${i > 0 ? 'border-t border-border' : ''}`}
         >
-          <dt className="text-[14px] font-medium leading-snug text-text">{group.category}</dt>
-          <dd className="text-[15px] leading-relaxed text-text-secondary">{group.items.join(', ')}</dd>
+          <dt className="text-ui font-medium text-text">{group.category}</dt>
+          <dd className="text-body text-text">{group.items.join(', ')}</dd>
         </div>
       ))}
     </dl>
@@ -241,12 +243,12 @@ function EducationBody() {
         >
           <div data-resume-row>
             <div className="flex flex-col gap-1">
-              <h3 className="font-display text-[1.25rem] leading-tight text-text">{edu.institution}</h3>
-              <p className="text-[14px] leading-snug text-text">{edu.degree}</p>
+              <h3 className="text-lead font-medium text-text">{edu.institution}</h3>
+              <p className="text-ui text-text">{edu.degree}</p>
             </div>
             <Dates period={edu.period} location={edu.location} />
           </div>
-          <p className="max-w-[66ch] text-[15px] leading-relaxed text-text-secondary">{edu.detail}</p>
+          <p className="max-w-[66ch] text-body text-text">{commas(edu.detail)}</p>
         </li>
       ))}
     </ol>
@@ -290,7 +292,7 @@ function ModeToggle({
             type="button"
             onClick={() => onMode(id)}
             aria-pressed={active}
-            className={`relative inline-flex h-8 items-center px-2 text-[14px] font-medium transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 ${
+            className={`relative inline-flex h-8 items-center px-2 text-ui font-medium transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 ${
               active ? 'text-text' : 'text-text-secondary hover:text-text'
             }`}
           >
@@ -315,7 +317,7 @@ function DownloadButton({ label = 'Download PDF', open = false }: { label?: stri
     <a
       href={PDF_HREF}
       {...(open ? { target: '_blank', rel: 'noopener noreferrer' } : { download: PDF_DOWNLOAD })}
-      className={`inline-flex shrink-0 items-center gap-2 bg-text px-3 text-[14px] font-medium text-bg transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
+      className={`inline-flex shrink-0 items-center gap-2 rounded-lg bg-accent-fill px-3 text-ui font-medium text-on-accent transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
         open ? 'h-11' : 'h-8'
       }`}
     >
@@ -357,9 +359,9 @@ function PdfSurface() {
       <motion.div
         key="pdf-fallback"
         {...FADE}
-        className="flex flex-1 flex-col items-center justify-center gap-4 bg-bg px-8"
+        className="flex flex-1 flex-col items-center justify-center gap-4 px-8"
       >
-        <p className="max-w-[36ch] text-center text-[15px] leading-relaxed text-text-secondary">
+        <p className="max-w-[36ch] text-center text-body text-text-secondary">
           This browser cannot show the PDF inline.
         </p>
         <DownloadButton label="Open PDF" open />
@@ -368,7 +370,7 @@ function PdfSurface() {
   }
 
   return (
-    <motion.div key="pdf" {...FADE} className="flex-1 overflow-hidden bg-bg">
+    <motion.div key="pdf" {...FADE} className="flex-1 overflow-hidden">
       <iframe src={PDF_HREF} className="h-full w-full border-0" title="Resume PDF" />
     </motion.div>
   );
@@ -397,18 +399,19 @@ function RailRow({
       onClick={onClick}
       data-testid="rail-row"
       aria-current={active ? 'true' : undefined}
-      className="group relative flex w-full origin-left items-center px-4 py-2 text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:-outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="group relative isolate flex w-full origin-left items-center rounded-lg px-3 py-2 text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:-outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       {active && (
         <motion.span
           layoutId={RAIL_MARKER_ID}
           aria-hidden
-          className="absolute left-0 top-1/2 h-[1.1em] w-[2px] -translate-y-1/2 bg-text"
+          data-resume-active-fill
+          className="absolute inset-0 -z-10 rounded-lg bg-text/[0.08]"
           transition={withReduced({ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }, reduced)}
         />
       )}
       <span
-        className={`font-display min-w-0 flex-1 truncate text-[16px] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+        className={`min-w-0 flex-1 truncate text-ui font-medium transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
           active
             ? 'text-text'
             : 'text-text-secondary [@media(hover:hover)and(pointer:fine)]:group-hover:text-text'
@@ -494,8 +497,8 @@ function useScrollSpy(scrollRef: React.RefObject<HTMLDivElement | null>, mode: V
 function Intro({ where, compact = false }: { where?: 'toolbar' | 'doc'; compact?: boolean }) {
   return (
     <div data-resume-intro={where} className={`flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
-      <p className={`${compact ? 'text-[13px]' : 'text-[14px]'} leading-snug text-text-secondary`}>{RESUME.tagline}</p>
-      <ContactRow compact={compact} />
+      <p className="text-ui text-text-secondary">{commas(RESUME.tagline)}</p>
+      <ContactRow />
     </div>
   );
 }
@@ -528,13 +531,13 @@ function DocumentSections({ reduced, intro = false }: { reduced: boolean | null;
 function ResumeMobile() {
   const reduced = useReducedMotion();
   return (
-    <div data-resume-root data-resume-compact className="flex h-full flex-col overflow-hidden bg-bg">
+    <div data-resume-root data-resume-compact className="flex h-full flex-col overflow-hidden">
       <style>{SCOPED_CSS}</style>
       <div data-resume-doc className="flex-1 overflow-y-auto">
         {/* Compact header: the nav bar already says Resume, so one slim
             sticky row (name + Open PDF) and a two-line intro, then content. */}
         <div className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-border bg-bg/95 px-[var(--sp-hero-pad)] backdrop-blur">
-          <h1 className="min-w-0 truncate text-[15px] font-medium text-text">{RESUME.name}</h1>
+          <h1 className="min-w-0 truncate text-body font-medium text-text">{RESUME.name}</h1>
           <DownloadButton label="Open PDF" open />
         </div>
         <div className="px-[var(--sp-hero-pad)] pt-3">
@@ -581,7 +584,7 @@ export default function ResumeApp({
       {/* Toolbar: the one copy of the name, role line, contacts, controls. */}
       <div className="app-toolbar flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b px-6 py-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="font-display text-[1.625rem] leading-tight text-text">{RESUME.name}</h1>
+          <h1 className="font-display text-title text-text">{RESUME.name}</h1>
           <Intro where="toolbar" />
         </div>
         <div className="flex shrink-0 items-center gap-4">
@@ -598,7 +601,7 @@ export default function ResumeApp({
             <nav
               data-resume-rail
               aria-label="Resume sections"
-              className="w-44 shrink-0 flex-col overflow-y-auto border-r border-border py-4"
+              className="w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-surface p-2"
             >
               {SECTIONS.map(({ id, label }) => (
                 <RailRow

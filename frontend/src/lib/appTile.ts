@@ -1,11 +1,11 @@
 /**
  * App tile system: the face every app icon wears, in both palettes.
  *
- * Color palette (direction A, "Product Glyphs"): every app sits on the same
- * deep navy tile and the color lives in a two-tone Phosphor glyph. Apps are
- * grouped into flavor families (Stripe's own dark-theme color pairs) so the
- * dock reads as a family, not a rainbow. Values come from
- * docs/research/2026-10-30-stripe-icons-and-color.md section 5.2.
+ * Color palette: one tile, one ink, one accent. Every app sits on the same
+ * slate tile (a vertical gradient between --tile-top and --tile-bottom) with
+ * a two-tone Phosphor glyph: the outline is warm white (--tile-glyph) and the
+ * duotone back layer takes the accent fill, so a custom accent from
+ * Preferences recolors every icon. The tokens live in globals.css, per theme.
  *
  * Mono palette: one graphite tile with a white glyph.
  *
@@ -13,55 +13,31 @@
  * purged by Tailwind's JIT scanner.
  */
 
-export type FlavorKey =
-  | 'chroma'
-  | 'cottonCandy'
-  | 'pomegranate'
-  | 'sunset'
-  | 'sunburst'
-  | 'lemonLime'
-  | 'wintergreen'
-  | 'overcast'
-  | 'slate';
+/** Corner radius as a share of the tile's side, so every size nests the same way. */
+export const TILE_RADIUS = '26%';
 
-export interface Flavor {
-  /** Flat fill of the glyph's back (duotone) layer. */
-  back: string;
-  /** Top stop of the glyph outline's vertical gradient. */
-  top: string;
-  /** Bottom stop of the glyph outline's vertical gradient. */
-  bottom: string;
-}
-
-export const FLAVORS: Record<FlavorKey, Flavor> = {
-  chroma: { back: '#00d4ff', top: '#ccffff', bottom: '#7a73ff' },
-  cottonCandy: { back: '#ff80ff', top: '#fac7ff', bottom: '#0073e6' },
-  pomegranate: { back: '#ff5996', top: '#ffdcf2', bottom: '#9966ff' },
-  sunset: { back: '#ff80ff', top: '#ffeeb2', bottom: '#ffbb00' },
-  sunburst: { back: '#ff7700', top: '#ffea9e', bottom: '#ffbb00' },
-  lemonLime: { back: '#00d924', top: '#fff5ad', bottom: '#ffd848' },
-  wintergreen: { back: '#00d924', top: '#cbffef', bottom: '#1df5e9' },
-  overcast: { back: '#11efe3', top: '#b3ffff', bottom: '#0073e6' },
-  slate: { back: '#b4d2eb', top: '#ecf6ff', bottom: '#7995ac' },
-};
-
-/** The navy tile's midpoint, the surface every flavor color must reach 3:1 against. */
-export const TILE_MIDPOINT = '#19223f';
-
-/** The color palette's tile: navy gradient, hairline, lit top edge, navy-tinted shadow. */
+/** The color palette's tile: slate gradient, lit top edge, hairline, shade-tinted drop. */
 export const COLOR_TILE = {
-  background: 'linear-gradient(180deg, oklch(0.30 0.05 268) 0%, oklch(0.22 0.06 268) 100%)',
-  border: '1px solid oklch(1 0 0 / 0.08)',
+  background: 'linear-gradient(180deg, rgb(var(--tile-top)) 0%, rgb(var(--tile-bottom)) 100%)',
   boxShadow: [
-    'inset 0 1px 0 oklch(1 0 0 / 0.10)',
-    '0 6px 12px -2px rgba(50,50,93,0.35)',
-    '0 3px 7px -3px rgba(0,0,0,0.40)',
+    'inset 0 0.5px 0 rgb(255 255 255 / 0.28)',
+    '0 0 0 0.5px rgb(0 0 0 / 0.28)',
+    '0 4px 10px -3px rgb(var(--shade) / 0.5)',
   ].join(', '),
+} as const;
+
+/** The color palette's glyph inks: warm white outline, accent back layer. */
+export const COLOR_GLYPH = {
+  front: 'rgb(var(--tile-glyph))',
+  back: 'rgb(var(--color-accent-fill))',
 } as const;
 
 /** The mono palette's tile: near-flat graphite, hairline, restrained shadow. */
 export const MONO_TILE = {
-  background: 'linear-gradient(135deg, #2a2a2e 0%, #1c1c1f 100%)',
-  border: '1px solid rgba(255, 255, 255, 0.10)',
-  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.18)',
+  background: 'linear-gradient(180deg, #2a2a2e 0%, #1c1c1f 100%)',
+  boxShadow: [
+    'inset 0 0.5px 0 rgb(255 255 255 / 0.16)',
+    '0 0 0 0.5px rgb(0 0 0 / 0.28)',
+    '0 4px 10px -3px rgb(0 0 0 / 0.4)',
+  ].join(', '),
 } as const;

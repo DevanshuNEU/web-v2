@@ -90,17 +90,17 @@ function DefaultFallback({
     <div
       role="alert"
       data-testid="error-boundary-fallback"
-      className="h-full w-full flex flex-col items-center justify-center px-8 text-center gap-3 bg-bg text-text"
+      className="h-full w-full flex flex-col items-center justify-center px-8 text-center gap-3 text-text"
     >
-      <AlertOctagon size={36} className="text-amber-500" aria-hidden />
-      <h2 className="text-[17px] font-semibold">
+      <AlertOctagon size={36} className="text-accent" aria-hidden />
+      <h2 className="text-lead font-semibold">
         {label ? `${label} crashed` : 'Something went wrong'}
       </h2>
-      <p className="text-[13px] text-text-secondary max-w-[300px]">
+      <p className="text-ui text-text-secondary max-w-[300px]">
         An unexpected error broke this view. The rest of devOS is still
-        running — you can reload just this app.
+        running, and you can reload just this app.
       </p>
-      <details className="text-[11px] text-text-secondary/80 max-w-[320px] mt-1">
+      <details className="text-caption text-text-secondary max-w-[320px] mt-1">
         <summary className="cursor-pointer select-none">Error detail</summary>
         <pre
           className="mt-1 text-left whitespace-pre-wrap break-words font-mono"
@@ -112,7 +112,7 @@ function DefaultFallback({
       <button
         type="button"
         onClick={reset}
-        className="mt-3 flex items-center gap-2 px-4 py-2 rounded-xl bg-surface dark:bg-white/[0.04] text-[14px] font-medium text-text active:opacity-70 transition-opacity"
+        className="mt-3 flex items-center gap-2 px-4 py-2 rounded-lg bg-surface text-ui font-medium text-text active:opacity-70 transition-opacity"
       >
         <RotateCcw size={14} aria-hidden />
         Reload this app

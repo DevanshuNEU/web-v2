@@ -244,7 +244,10 @@ export const useOSStore = create<OSStore>()(
                   !!w.size && typeof w.size.width === 'number' && typeof w.size.height === 'number'
               )
             : [];
-          return { ...current, ...p, windows, isBooted: false };
+          // Titles come from copy.ts, so a layout saved before a rename
+          // ("About Me.app") shows today's title.
+          const titled = windows.map((w) => ({ ...w, title: getAppLabel(w.appType).windowTitle }));
+          return { ...current, ...p, windows: titled, isBooted: false };
         } catch {
           // Corrupt persisted state: ignore it, boot clean.
           return { ...current, isBooted: false };

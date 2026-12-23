@@ -23,36 +23,36 @@ export default function IdentityWidget({ onOpen }: { onOpen: (appType: AppType) 
   return (
     <section
       aria-label={`${identity.name}, ${identity.availabilityShort}`}
-      className={`rounded-[22px] p-4 text-text ${
-        mono
-          ? 'border border-border bg-surface/80 backdrop-blur'
-          : 'glass-medium border border-white/20 shadow-lg'
+      className={`rounded-[24px] p-5 text-text ${
+        mono ? 'border border-border bg-surface/80 backdrop-blur' : 'phone-glass'
       }`}
     >
-      <p className="font-display text-[24px] leading-tight">{identity.name}</p>
-      <p className="mt-0.5 text-[14px] leading-snug text-text-secondary">
-        {ROLE_LINE} · {identity.location}
+      <p className="font-display text-title">{identity.name}</p>
+      <p className="mt-1 text-body text-text-secondary">
+        {ROLE_LINE}, {identity.location}
       </p>
-      <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-text">
-        <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${mono ? 'bg-text' : 'bg-accent'}`} />
+      <p className="mt-2 flex items-center gap-2 text-ui font-medium text-text">
+        <span aria-hidden className={`h-2 w-2 rounded-full ${mono ? 'bg-text' : 'bg-success'}`} />
         {identity.availabilityShort}
       </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {
             haptics('light');
             onOpen('resume');
           }}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-text text-bg text-[15px] font-medium active:opacity-80 transition-opacity"
+          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-body font-medium active:opacity-80 transition-opacity ${
+            mono ? 'bg-text text-bg' : 'bg-accent-fill text-on-accent'
+          }`}
         >
           <FileText size={16} strokeWidth={2} aria-hidden />
           Resume
         </button>
         <a
           href={`mailto:${contactLinks.email}`}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border text-[15px] font-medium text-text active:opacity-60 transition-opacity"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border text-body font-medium text-text active:opacity-60 transition-opacity"
         >
           <Mail size={16} strokeWidth={2} aria-hidden />
           Email

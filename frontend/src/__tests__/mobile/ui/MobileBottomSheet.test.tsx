@@ -108,7 +108,7 @@ describe('MobileBottomSheet', () => {
 
   // NB: We don't unit-test that the sheet visually slides off after `open`
   // flips false. That assertion exercises AnimatePresence + Framer Motion's
-  // exit physics, which depend on rAF — JSDom's rAF isn't reliable enough
+  // exit physics, which depend on rAF - JSDom's rAF isn't reliable enough
   // to drive the unmount within a sensible timeout. The render-on-open and
   // unmount-on-open-false paths are covered by the first two tests, which
   // verify presence and absence of DOM nodes without timing dependencies.

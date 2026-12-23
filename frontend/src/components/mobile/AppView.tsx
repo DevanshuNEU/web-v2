@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AppView — fullscreen wrapper that mounts a single app component with
+ * AppView - fullscreen wrapper that mounts a single app component with
  * `variant='mobile'`. Handles entrance/exit transition and pull-down-to-close.
  *
  * Only one app is mounted at a time (mobileStore.openAppType). Chrome is one
@@ -138,8 +138,9 @@ export default function AppView() {
             <div
               {...handlers}
               onPointerDown={onBarPointerDown}
-              // White in light mode: the accent on the grey page is 4.3:1, on white 4.7:1.
-              className="relative flex-shrink-0 bg-surface dark:bg-bg pt-safe border-b border-border/60 touch-none select-none cursor-grab active:cursor-grabbing"
+              // The window color in both themes; the accent Done reads 6.5:1 on
+              // it in light mode and 9.9:1 in dark.
+              className="relative flex-shrink-0 bg-bg pt-safe border-b border-border/60 touch-none select-none cursor-grab active:cursor-grabbing"
             >
               {/* Grabber: says "pull me down" without taking a row of its own. */}
               <div
@@ -160,7 +161,7 @@ export default function AppView() {
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={pushNav.onBack}
                       aria-label={pushNav.backLabel ? `Back to ${pushNav.backLabel}` : 'Back'}
-                      className={`touch-target flex items-center pr-2 text-[16px] active:opacity-50 transition-opacity ${ink}`}
+                      className={`touch-target flex items-center pr-2 text-body active:opacity-50 transition-opacity ${ink}`}
                     >
                       <ChevronLeft size={26} strokeWidth={2.2} aria-hidden />
                       {pushNav.backLabel && (
@@ -172,7 +173,7 @@ export default function AppView() {
 
                 <div className="min-w-0 px-1 text-center">
                   {/* Not a heading: the app body owns its own h1. */}
-                  <span className="block truncate text-[17px] font-semibold text-text">{title}</span>
+                  <span className="block truncate text-body font-semibold text-text">{title}</span>
                 </div>
 
                 <div className="flex items-center justify-end">
@@ -195,7 +196,7 @@ export default function AppView() {
                     type="button"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={close}
-                    className={`touch-target flex items-center justify-center px-3 text-[16px] font-semibold active:opacity-50 transition-opacity ${ink}`}
+                    className={`touch-target flex items-center justify-center px-3 text-body font-semibold active:opacity-50 transition-opacity ${ink}`}
                   >
                     Done
                   </button>

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileSwitch — iOS-style toggle.
+ * MobileSwitch - iOS-style toggle.
  *
  * Pure CSS, no JS animation. Spec-accurate dimensions (51×31, 27px handle).
  * Stateless: parent owns the `on` value and reacts to `onChange`.
@@ -17,7 +17,7 @@ export interface MobileSwitchProps {
   on: boolean;
   onChange?: (on: boolean) => void;
   disabled?: boolean;
-  /** Accessible label — required if there's no visible label nearby. */
+  /** Accessible label - required if there's no visible label nearby. */
   label?: string;
   className?: string;
 }
@@ -30,10 +30,10 @@ export default function MobileSwitch({
   className = '',
 }: MobileSwitchProps) {
   const mono = useIsMono();
-  // The "on" fill is a single accent. In color mode it stays the iOS-green
-  // signal; in mono it collapses to the graphite ink (text token) so identity
-  // reads from the handle position, not hue.
-  const onFill = mono ? 'bg-text' : 'bg-green-500';
+  // The "on" fill is the one accent (its fill token, so a visitor's own accent
+  // follows); in mono it collapses to the ink, so the state reads from the
+  // handle position, not hue.
+  const onFill = mono ? 'bg-text' : 'bg-accent-fill';
   return (
     <button
       type="button"

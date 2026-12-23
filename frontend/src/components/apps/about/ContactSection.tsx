@@ -6,7 +6,7 @@ import { contactLinks, displayUrl, identity, lookingFor } from "@/data/aboutMe";
  * ContactSection - the roles line, three hairline-divided link rows, then
  * what I'm looking for in a team.
  *
- * Label left, readable link text (no https://) middle, mono glyph right.
+ * Label left, readable link text (no https://) middle, arrow glyph right.
  * Focus is a full outline ring (.about-focus), not a faint tint. Strictly
  * monochrome chrome.
  */
@@ -25,11 +25,11 @@ function LinkRow({ label, value, href, external }: LinkRowProps) {
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="about-focus about-contact-row group text-left
                  transition-[background-color,transform] duration-150 ease-out
-                 hover:bg-black/[0.035] dark:hover:bg-white/[0.05]
+                 hover:bg-text/[0.05]
                  motion-safe:active:scale-[0.99]"
     >
       <MetaLabel className="justify-start">{label}</MetaLabel>
-      <span className="min-w-0 about-contact-value font-mono text-sm text-text">
+      <span className="min-w-0 about-contact-value text-body text-text">
         {value}
         {/* Hairline underline grows on hover (transform-only, monochrome).
             Collapses to no motion under the global reduced-motion safety net. */}
@@ -41,7 +41,7 @@ function LinkRow({ label, value, href, external }: LinkRowProps) {
       </span>
       <span
         aria-hidden
-        className="font-mono text-sm text-text-secondary transition-transform
+        className="text-ui text-text-secondary transition-transform
                    group-hover:translate-x-0.5 motion-reduce:transform-none"
       >
         ↗
@@ -54,7 +54,7 @@ function LinkRow({ label, value, href, external }: LinkRowProps) {
 export function ContactSection() {
   return (
     <div className="flex flex-col gap-8 max-w-[68ch]">
-      <p className="text-lg text-text-secondary leading-relaxed">
+      <p className="text-body text-text-secondary">
         {identity.availability}. I want to sit close to the people using the
         thing, write the code, and measure whether it worked.
       </p>
@@ -71,7 +71,7 @@ export function ContactSection() {
 
       <section className="flex flex-col gap-3">
         <h3 className="editorial-head text-text">What I&apos;m looking for</h3>
-        <ul className="flex flex-col gap-2 text-lg text-text-secondary leading-relaxed list-disc pl-5 marker:text-text-secondary">
+        <ul className="flex flex-col gap-2 text-body text-text-secondary list-disc pl-5 marker:text-text-secondary">
           {lookingFor.map((item) => (
             <li key={item}>{item}</li>
           ))}

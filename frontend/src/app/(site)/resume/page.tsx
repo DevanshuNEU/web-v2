@@ -26,51 +26,51 @@ export default function ResumePage() {
           breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Resume', path: '/resume' }]),
         )}
       />
-      <h1 className="font-display font-normal leading-[1.02] tracking-[-0.01em] text-text text-[clamp(2.5rem,8vw,4.5rem)] [overflow-wrap:normal] text-balance">
+      <h1 className="font-display text-name text-text [overflow-wrap:normal] text-balance">
         {RESUME.name}
       </h1>
-      <p className="mt-4 text-[17px] text-text-secondary">{RESUME.tagline}</p>
+      <p className="mt-4 text-lead text-text-secondary">{RESUME.tagline.split(' · ').join(', ')}</p>
       <p className="mt-5">
         <a
           href="/resume.pdf"
           download="Devanshu_Chicholikar_Resume.pdf"
-          className="inline-flex items-center px-3 py-1.5 bg-text text-bg text-[15px] font-medium"
+          className="inline-flex items-center rounded-lg px-3 py-1.5 bg-accent-fill text-on-accent text-body font-medium"
         >
           Download PDF
         </a>
       </p>
-      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-body">
         <a href={`mailto:${contact.email}`} className="underline underline-offset-4">{contact.email}</a>
         <a href={`https://${contact.github}`} className="underline underline-offset-4">{contact.github}</a>
         <a href={`https://${contact.linkedin}`} className="underline underline-offset-4">{contact.linkedin}</a>
       </p>
 
       <Section label="Summary">
-        <p className="text-[16px] leading-relaxed">{RESUME.summary}</p>
+        <p className="text-body leading-relaxed">{RESUME.summary}</p>
       </Section>
 
       <Section label="Projects">
         <div className="flex flex-col gap-8">
           {RESUME.projects.map(p => (
             <div key={p.name} className="flex flex-col gap-2">
-              <h3 className="font-medium text-[17px]">
+              <h3 className="font-medium text-lead">
                 {p.link ? (
                   <a href={`https://${p.link}`} className="underline underline-offset-4">{p.name}</a>
                 ) : (
                   p.name
                 )}
-                <span className="font-normal text-text-secondary"> · {p.period}</span>
+                <span className="font-normal text-text-secondary">, {p.period}</span>
               </h3>
-              {p.role && <p className="text-[15px]">{p.role}</p>}
-              <p className="text-[14px] text-text-secondary">{p.tech}</p>
-              <p className="text-[15px] leading-relaxed">{p.desc}</p>
+              {p.role && <p className="text-body">{p.role}</p>}
+              <p className="text-ui text-text-secondary">{p.tech.split(' · ').join(', ')}</p>
+              <p className="text-body leading-relaxed">{p.desc}</p>
             </div>
           ))}
         </div>
       </Section>
 
       <Section label="Skills">
-        <dl className="flex flex-col gap-3 text-[15px]">
+        <dl className="flex flex-col gap-3 text-body">
           {RESUME.skills.map(g => (
             <div key={g.category}>
               <dt className="font-medium">{g.category}</dt>
@@ -84,9 +84,9 @@ export default function ResumePage() {
         <div className="flex flex-col gap-8">
           {RESUME.experience.map(e => (
             <div key={e.company + e.period} className="flex flex-col gap-2">
-              <h3 className="font-medium text-[17px]">{e.role}</h3>
-              <p className="text-[14px] text-text-secondary">{e.company} · {e.period} · {e.location}</p>
-              <ul className="list-disc pl-5 flex flex-col gap-1.5 text-[15px] leading-relaxed">
+              <h3 className="font-medium text-lead">{e.role}</h3>
+              <p className="text-ui text-text-secondary">{e.company}, {e.period}, {e.location}</p>
+              <ul className="list-disc pl-5 flex flex-col gap-1.5 text-body leading-relaxed">
                 {e.bullets.map(b => <li key={b}>{b}</li>)}
               </ul>
             </div>
@@ -98,9 +98,9 @@ export default function ResumePage() {
         <div className="flex flex-col gap-6">
           {RESUME.education.map(e => (
             <div key={e.institution} className="flex flex-col gap-1">
-              <h3 className="font-medium text-[17px]">{e.degree}</h3>
-              <p className="text-[14px] text-text-secondary">{e.institution} · {e.period} · {e.location}</p>
-              <p className="text-[15px]">{e.detail}</p>
+              <h3 className="font-medium text-lead">{e.degree}</h3>
+              <p className="text-ui text-text-secondary">{e.institution}, {e.period}, {e.location}</p>
+              <p className="text-body">{e.detail.split(' · ').join(', ')}</p>
             </div>
           ))}
         </div>

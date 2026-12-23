@@ -7,14 +7,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 /**
- * MobileSettings — verifies the iOS Settings shell composes correctly,
+ * MobileSettings - verifies the iOS Settings shell composes correctly,
  * the variant prop on SettingsApp routes to it, and the REAL sub-views
  * (Display & Brightness, Wallpaper, Sounds, About) wire to themeStore /
  * sound preferences. The fake rows (Airplane Mode, Wi-Fi, Bluetooth,
  * Notifications) were removed; a test keeps them out.
  */
 
-// Sonner toasts call into a portal — stub out so tests don't depend on it.
+// Sonner toasts call into a portal - stub out so tests don't depend on it.
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -36,18 +36,19 @@ vi.mock('@/hooks/useSoundEffects', async () => {
 
 import MobileSettings from '@/components/apps/MobileSettings';
 import SettingsApp from '@/components/apps/SettingsApp';
-import { useThemeStore, BLURPLE, ACCENT_COLORS } from '@/store/themeStore';
+import { useThemeStore, ACCENT_COLORS, ZAKIM_WALLPAPERS } from '@/store/themeStore';
+import { wallpapers } from '@/data/wallpapers';
 import { setSoundEnabled } from '@/hooks/useSoundEffects';
 
 beforeEach(() => {
   // Reset theme to a known state before each test so order doesn't matter.
   // palette: 'color' keeps the accent picker visible for the accent-wiring
   // tests; the palette describe block sets 'mono' explicitly where it matters.
-  useThemeStore.setState({ mode: 'dark', palette: 'color', accentColor: '#007AFF' });
+  useThemeStore.setState({ mode: 'dark', followSystem: false, palette: 'color', accentColor: '#007AFF' });
   setSoundEnabled(false);
 });
 
-describe('MobileSettings — structure', () => {
+describe('MobileSettings - structure', () => {
   it('renders Settings as the NavBar title at root', () => {
     render(<MobileSettings />);
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
@@ -57,16 +58,16 @@ describe('MobileSettings — structure', () => {
     render(<MobileSettings />);
     expect(screen.getByText('Devanshu Chicholikar')).toBeInTheDocument();
     expect(
-      screen.getByText('Software + AI Engineer · Portfolio Build')
+      screen.getByText('Software + AI Engineer')
     ).toBeInTheDocument();
   });
 
   it('shows only rows that do something real on the root', () => {
     render(<MobileSettings />);
-    expect(screen.getByText('Sounds & Haptics')).toBeInTheDocument();
-    expect(screen.getByText('Display & Brightness')).toBeInTheDocument();
+    expect(screen.getByText('Sounds & haptics')).toBeInTheDocument();
+    expect(screen.getByText('Display & brightness')).toBeInTheDocument();
     expect(screen.getByText('Wallpaper')).toBeInTheDocument();
-    expect(screen.getByText('Privacy & Security')).toBeInTheDocument();
+    expect(screen.getByText('Privacy & security')).toBeInTheDocument();
     for (const fake of ['Airplane Mode', 'Wi-Fi', 'Bluetooth', 'Notifications', 'Accessibility']) {
       expect(screen.queryByText(fake)).not.toBeInTheDocument();
     }
@@ -74,7 +75,7 @@ describe('MobileSettings — structure', () => {
   });
 });
 
-describe('MobileSettings — variant routing', () => {
+describe('MobileSettings - variant routing', () => {
   it("SettingsApp default (no variant) renders the desktop sidebar", () => {
     render(<SettingsApp />);
     // Desktop has "Preferences" sidebar header; mobile does not.
@@ -94,7 +95,7 @@ describe('MobileSettings — variant routing', () => {
   });
 });
 
-describe('MobileSettings — drill-downs', () => {
+describe('MobileSettings - drill-downs', () => {
   it('tapping the profile row pushes the About view', async () => {
     render(<MobileSettings />);
     await userEvent.click(
@@ -107,7 +108,7 @@ describe('MobileSettings — drill-downs', () => {
   });
 });
 
-describe('MobileSettings — Display & Brightness (REAL theme wiring)', () => {
+describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
   it('opening Display & Brightness shows current mode highlighted', async () => {
     useThemeStore.setState({ mode: 'dark' });
     render(<MobileSettings />);
@@ -123,6 +124,29 @@ describe('MobileSettings — Display & Brightness (REAL theme wiring)', () => {
       'aria-pressed',
       'false'
     );
+  });
+
+  it('offers System, Light and Dark, with System selected while it follows the system', async () => {
+    useThemeStore.setState({ followSystem: true });
+    render(<MobileSettings />);
+    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    const system = screen.getByRole('button', { name: 'System' });
+    const light = screen.getByRole('button', { name: 'Light' });
+    const dark = screen.getByRole('button', { name: 'Dark' });
+    expect(system.compareDocumentPosition(light) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(light.compareDocumentPosition(dark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(system).toHaveAttribute('aria-pressed', 'true');
+    expect(dark).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('a manual pick stops following the system, and System turns it back on', async () => {
+    useThemeStore.setState({ followSystem: true });
+    render(<MobileSettings />);
+    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Light' }));
+    expect(useThemeStore.getState()).toMatchObject({ mode: 'light', followSystem: false });
+    await userEvent.click(screen.getByRole('button', { name: 'System' }));
+    expect(useThemeStore.getState().followSystem).toBe(true);
   });
 
   it('switching to Light mode updates the global themeStore', async () => {
@@ -153,9 +177,19 @@ describe('MobileSettings — Display & Brightness (REAL theme wiring)', () => {
     // ACCENT_COLORS includes named colors; pick one that isn't the default.
     const swatches = screen.getAllByRole('button', { name: /set accent/i });
     expect(swatches.length).toBeGreaterThan(1);
-    useThemeStore.setState({ accentColor: BLURPLE });
+    useThemeStore.setState({ accentColor: ACCENT_COLORS.amber });
     await userEvent.click(swatches[1]);
     expect(useThemeStore.getState().accentColor).toBe(ACCENT_COLORS.blue);
+  });
+
+  it('lists amber first and names the accent in sentence case', async () => {
+    useThemeStore.setState({ accentColor: ACCENT_COLORS.amber });
+    render(<MobileSettings />);
+    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    const swatches = screen.getAllByRole('button', { name: /set accent/i });
+    expect(swatches[0]).toHaveAccessibleName('Set accent amber');
+    expect(screen.getByText(/^Amber\. Used for buttons/)).toBeInTheDocument();
+    expect(screen.queryByText(/blurple/i)).toBeNull();
   });
 });
 
@@ -213,12 +247,26 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
   });
 });
 
-describe('MobileSettings — Wallpaper (REAL wiring)', () => {
-  it('opening Wallpaper shows the picker grid', async () => {
+describe('MobileSettings - Wallpaper (REAL wiring)', () => {
+  it('opening Wallpaper shows the three signature wallpapers first, the rest under More', async () => {
+    useThemeStore.setState({ wallpaper: ZAKIM_WALLPAPERS.dark });
     render(<MobileSettings />);
     await userEvent.click(screen.getByRole('button', { name: /^Wallpaper/ }));
-    // Static wallpapers always exist; live grid is conditional.
-    expect(screen.getByTestId('wallpaper-grid-static')).toBeInTheDocument();
+    const signature = screen.getByTestId('wallpaper-grid-signature');
+    const names = [...signature.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Use Zakim wallpaper', 'Use Pressed disc wallpaper', 'Use 665 queries wallpaper']);
+    // More is closed while the current wallpaper is a signature one.
+    expect(screen.queryByTestId('wallpaper-grid-more')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /more wallpapers/i }));
+    expect(screen.getByTestId('wallpaper-grid-more').querySelectorAll('button').length).toBeGreaterThan(0);
+  });
+
+  it('opens More by itself when the current wallpaper lives there', async () => {
+    const more = wallpapers.find((w) => w.theme === 'dark' && w.id === 'dark-mountain')!;
+    useThemeStore.setState({ wallpaper: more });
+    render(<MobileSettings />);
+    await userEvent.click(screen.getByRole('button', { name: /^Wallpaper/ }));
+    expect(screen.getByTestId('wallpaper-grid-more')).toBeInTheDocument();
   });
 
   it('tapping a wallpaper thumbnail updates themeStore.wallpaper', async () => {
@@ -231,11 +279,11 @@ describe('MobileSettings — Wallpaper (REAL wiring)', () => {
   });
 });
 
-describe('MobileSettings — Sounds & Haptics (REAL wiring)', () => {
+describe('MobileSettings - Sounds & Haptics (REAL wiring)', () => {
   it('opening Sounds shows the Sound effects row', async () => {
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /^Sounds & Haptics/ })
+      screen.getByRole('button', { name: /^Sounds & haptics/ })
     );
     expect(screen.getByText('Sound effects')).toBeInTheDocument();
   });
@@ -244,7 +292,7 @@ describe('MobileSettings — Sounds & Haptics (REAL wiring)', () => {
     setSoundEnabled(false);
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /^Sounds & Haptics/ })
+      screen.getByRole('button', { name: /^Sounds & haptics/ })
     );
     const soundSwitch = screen.getByRole('switch', { name: 'Sound effects' });
     expect(soundSwitch).toHaveAttribute('aria-checked', 'false');
@@ -253,10 +301,10 @@ describe('MobileSettings — Sounds & Haptics (REAL wiring)', () => {
   });
 });
 
-describe('MobileSettings — back navigation', () => {
+describe('MobileSettings - back navigation', () => {
   it('Back button on a sub-view returns to the root', async () => {
     render(<MobileSettings />);
-    await userEvent.click(screen.getByRole('button', { name: /^Sounds & Haptics/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Sounds & haptics/ }));
     expect(screen.getByText('Sound effects')).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole('button', { name: /back to settings/i })

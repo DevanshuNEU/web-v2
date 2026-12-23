@@ -31,14 +31,14 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <header className="flex flex-wrap items-center gap-x-4 md:gap-x-6 py-3 sm:py-5 border-b border-border">
           <Link
             href="/about"
-            className="order-1 mr-auto inline-flex min-h-[44px] items-center font-display text-[20px] sm:text-[22px] leading-none text-text whitespace-nowrap"
+            className="order-1 mr-auto inline-flex min-h-[44px] items-center font-display text-lead leading-none text-text whitespace-nowrap"
           >
             {PERSON_NAME}
           </Link>
           <SiteNav className="order-3 w-full md:order-2 md:w-auto" />
           <Link
             href="/"
-            className="order-2 md:order-3 inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border border-border px-3.5 text-[14px] font-medium text-text transition-colors hover:border-text"
+            className="order-2 md:order-3 inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg border border-border px-3.5 text-ui font-medium text-text transition-colors hover:border-text"
           >
             <Monitor size={15} strokeWidth={1.75} aria-hidden className="max-[400px]:hidden" />
             Open the OS
@@ -47,7 +47,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
 
         <main id="main" className="py-10 sm:py-14">{children}</main>
 
-        <footer className="flex flex-col gap-3 py-10 border-t border-border text-[15px] text-text-secondary">
+        <footer className="flex flex-col gap-3 py-10 border-t border-border text-body text-text-secondary">
           <p className="flex flex-wrap gap-x-6">
             <a href={`mailto:${contactLinks.email}`} className="inline-flex min-h-[44px] items-center hover:text-text">{contactLinks.email}</a>
             <a href={contactLinks.github} className="inline-flex min-h-[44px] items-center hover:text-text">GitHub</a>

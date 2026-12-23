@@ -92,7 +92,7 @@ export const BLURPLE = "#635BFF";
 export const ACCENT_COLORS = {
   amber: AMBER,
   blue: "#007AFF",
-  indigo: BLURPLE,
+  indigo: "#5E5CE6",
   purple: "#AF52DE",
   pink: "#FF2D55",
   green: "#34C759",
@@ -109,7 +109,7 @@ export const ZAKIM_WALLPAPERS: Record<"light" | "dark", Wallpaper> = {
     theme: "dark",
     imageUrl: "/wallpapers/zakim-dark-desktop.webp",
     phoneImageUrl: "/wallpapers/zakim-dark-phone.webp",
-    thumbnail: "/wallpapers/zakim-dark-desktop.webp",
+    thumbnail: "/wallpapers/previews/zakim-dark.webp",
   },
   light: {
     id: "zakim-light",
@@ -118,7 +118,7 @@ export const ZAKIM_WALLPAPERS: Record<"light" | "dark", Wallpaper> = {
     theme: "light",
     imageUrl: "/wallpapers/zakim-light-desktop.webp",
     phoneImageUrl: "/wallpapers/zakim-light-phone.webp",
-    thumbnail: "/wallpapers/zakim-light-desktop.webp",
+    thumbnail: "/wallpapers/previews/zakim-light.webp",
   },
 };
 

@@ -42,8 +42,8 @@ export default function ProjectsPage() {
           breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Projects', path: '/projects' }]),
         )}
       />
-      <h1 className="font-display font-normal leading-[1.02] tracking-[-0.01em] text-text text-[clamp(2.5rem,8vw,4.5rem)]">Projects</h1>
-      <p className="mt-4 text-[18px] text-text-secondary">What I shipped, with the numbers and the caveats.</p>
+      <h1 className="font-display text-name text-text">Projects</h1>
+      <p className="mt-4 text-lead text-text-secondary">What I shipped, with the numbers and the caveats.</p>
 
       <ol className="mt-12 flex flex-col">
         {keys.map(key => {
@@ -52,19 +52,19 @@ export default function ProjectsPage() {
           return (
             <li key={key} className="py-8 border-t border-border flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="font-display text-[28px] leading-tight">
+                <h2 className="font-display text-title">
                   <Link href={projectPath(meta.slug)} className="hover:underline underline-offset-4">
                     {meta.displayName}
                   </Link>
                 </h2>
-                <p className="flex flex-wrap items-baseline gap-x-3 text-[14px] text-text-secondary">
+                <p className="flex flex-wrap items-baseline gap-x-3 text-ui text-text-secondary">
                   {meta.role && <span className="text-text">{meta.role}</span>}
                   <MetaLabel className="text-text-secondary">{STATUS_LABEL[meta.status]}</MetaLabel>
                 </p>
               </div>
-              <p className="text-[16px]">{meta.tagline}</p>
+              <p className="text-body">{meta.tagline}</p>
               {top.length > 0 && (
-                <ul aria-label="Key results" className="flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
+                <ul aria-label="Key results" className="flex flex-wrap gap-x-8 gap-y-2 text-ui">
                   {top.map(a => (
                     <li key={a.label}>
                       <span className="font-medium tabular-nums">{a.metric}</span>{' '}
@@ -73,8 +73,8 @@ export default function ProjectsPage() {
                   ))}
                 </ul>
               )}
-              <p className="text-[15px] leading-relaxed text-text-secondary">{projectDescription(meta, 320)}</p>
-              <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
+              <p className="text-body leading-relaxed text-text-secondary">{projectDescription(meta, 320)}</p>
+              <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-ui">
                 {meta.liveUrl && (
                   <a href={meta.liveUrl} className="font-medium underline underline-offset-4">
                     {meta.liveLabel ?? 'Live site'}

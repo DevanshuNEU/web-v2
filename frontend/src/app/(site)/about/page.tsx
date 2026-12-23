@@ -48,11 +48,11 @@ export default function AboutPage() {
           className="h-24 w-24 shrink-0 border border-border object-cover grayscale"
         />
         <div className="min-w-0">
-          <h1 className="editorial-hero text-text text-[clamp(2.5rem,4vw+1rem,4rem)] text-balance">{PERSON_NAME}</h1>
+          <h1 className="editorial-hero text-text text-balance">{PERSON_NAME}</h1>
         </div>
       </div>
-      <p className="mt-4 text-[18px] text-text-secondary">{identity.title}</p>
-      <p className="mt-1 text-[15px] text-text-secondary">
+      <p className="mt-4 text-lead text-text-secondary">{identity.title}</p>
+      <p className="mt-1 text-body text-text-secondary">
         {identity.location}. {identity.availability}.
       </p>
 
@@ -61,7 +61,7 @@ export default function AboutPage() {
           <li key={l.label}>
             <a
               href={l.href}
-              className="inline-flex min-h-[44px] items-center border border-border px-4 text-[15px] text-text transition-colors hover:border-text"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 text-body text-text transition-colors hover:border-text"
             >
               {l.label}
             </a>
@@ -69,35 +69,35 @@ export default function AboutPage() {
         ))}
       </ul>
 
-      <div className="mt-10 flex flex-col gap-5 text-[17px] leading-relaxed">
+      <div className="mt-10 flex flex-col gap-5 text-lead leading-relaxed">
         {quickIntro.map(p => <p key={p}>{p}</p>)}
       </div>
 
       <Section label="How I work">
-        <div className="flex flex-col gap-4 text-[17px] leading-relaxed text-text">
+        <div className="flex flex-col gap-4 text-lead leading-relaxed text-text">
           {whatImAbout.map(p => <p key={p}>{p}</p>)}
         </div>
       </Section>
 
       <Section label="Things I'll argue about">
-        <ul className="flex flex-col gap-3 text-[17px] leading-relaxed">
+        <ul className="flex flex-col gap-3 text-lead leading-relaxed">
           {opinions.map(o => <li key={o}>{o}</li>)}
         </ul>
       </Section>
 
       <Section label="At a glance">
-        <dl className="grid grid-cols-1 gap-y-1 text-[15px] sm:grid-cols-[8rem_1fr] sm:gap-x-6 sm:gap-y-2">
+        <dl className="grid grid-cols-1 gap-y-1 text-body sm:grid-cols-[8rem_1fr] sm:gap-x-6 sm:gap-y-2">
           {specs.map(s => (
             <div key={s.key} className="contents">
               <dt className="text-text-secondary max-sm:mt-2">{s.key}</dt>
-              <dd className="font-mono">{s.value}</dd>
+              <dd>{s.value}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
       <Section label="Recent work">
-        <ul className="flex flex-col gap-3 text-[16px]">
+        <ul className="flex flex-col gap-3 text-body">
           {featured.map(key => {
             const meta = projectMeta[key];
             return (
@@ -110,12 +110,12 @@ export default function AboutPage() {
             );
           })}
         </ul>
-        <Link href="/projects" className="text-[15px] underline underline-offset-4">All projects</Link>
+        <Link href="/projects" className="text-body underline underline-offset-4">All projects</Link>
       </Section>
 
       {writing.length > 0 && (
         <Section label="Writing">
-          <ul className="flex flex-col gap-3 text-[16px]">
+          <ul className="flex flex-col gap-3 text-body">
             {writing.map(post => (
               <li key={post.slug}>
                 <Link href={writingPath(post.slug)} className="font-medium underline underline-offset-4">
@@ -124,12 +124,12 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
-          <Link href="/writing" className="text-[15px] underline underline-offset-4">All writing</Link>
+          <Link href="/writing" className="text-body underline underline-offset-4">All writing</Link>
         </Section>
       )}
 
       <Section label="Experience">
-        <ul className="flex flex-col gap-4 text-[16px]">
+        <ul className="flex flex-col gap-4 text-body">
           {RESUME.experience.map(e => (
             <li key={e.company + e.period}>
               <p className="font-medium">{e.role}</p>
@@ -142,11 +142,11 @@ export default function AboutPage() {
             </li>
           ))}
         </ul>
-        <Link href="/resume" className="text-[15px] underline underline-offset-4">Full resume</Link>
+        <Link href="/resume" className="text-body underline underline-offset-4">Full resume</Link>
       </Section>
 
       <Section label="Education">
-        <ul className="flex flex-col gap-4 text-[16px]">
+        <ul className="flex flex-col gap-4 text-body">
           {RESUME.education.map(e => (
             <li key={e.institution}>
               <p className="font-medium">{e.degree}</p>

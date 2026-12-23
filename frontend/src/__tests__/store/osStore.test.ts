@@ -60,12 +60,12 @@ describe('osStore.openWindow sizing', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
   };
 
-  it('opens About Me large and centered on a 1440x900 screen', () => {
+  it('opens About Me left of center on a 1440x900 screen, leaving the wallpaper a side', () => {
     setViewport(1440, 900);
     useOSStore.getState().openWindow('about-me');
     const win = useOSStore.getState().windows[0];
-    expect(win.size).toEqual({ width: 1040, height: 720 });
-    expect(win.position).toEqual({ x: 200, y: 67 });
+    expect(win.size).toEqual({ width: 860, height: 640 });
+    expect(win.position).toEqual({ x: 112, y: 72 });
   });
 
   it('shrinks every default window to fit a 1280x720 screen', () => {

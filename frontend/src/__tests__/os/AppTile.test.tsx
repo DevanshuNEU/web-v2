@@ -14,31 +14,29 @@ beforeEach(() => {
 const tileOf = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-app-tile]')!;
 
 describe('AppTile', () => {
-  it('renders the navy tile in the color palette', () => {
+  it('renders the one slate tile from the theme tokens', () => {
     const { container } = render(<AppTile appType="about-me" size={56} />);
     const tile = tileOf(container);
-    expect(COLOR_TILE.background).toBe('linear-gradient(180deg, oklch(0.30 0.05 268) 0%, oklch(0.22 0.06 268) 100%)');
-    expect(tile.style.background).toContain('oklch(0.3 0.05 268)');
-    expect(tile.getAttribute('style')).not.toMatch(/#60a5fa|#3b82f6|rgba\(255, ?255, ?255, ?0\.28\)/);
+    expect(tile.style.background).toBe(COLOR_TILE.background);
+    expect(tile.style.borderRadius).toBe('26%');
+    expect(tile.getAttribute('style')).not.toMatch(/oklch|50, ?50, ?93/);
     expect(tile.dataset.tilePalette).toBe('color');
   });
 
-  it('colors the glyph with its own gradient, unique per tile', () => {
+  it('inks every glyph the same: warm white outline, accent back layer', () => {
     const { container } = render(
       <>
         <AppTile appType="about-me" size={56} />
-        <AppTile appType="about-me" size={72} />
+        <AppTile appType="github-activity" size={72} />
       </>
     );
-    const ids = [...container.querySelectorAll('linearGradient')].map((g) => g.id);
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+    expect(container.querySelector('linearGradient')).toBeNull();
     const glyphs = [...container.querySelectorAll<SVGElement>('svg.glyph-two-tone')];
     expect(glyphs).toHaveLength(2);
-    glyphs.forEach((g, i) => {
-      expect(g.style.getPropertyValue('--glyph-front')).toBe(`url(#${ids[i]})`);
-      expect(g.style.getPropertyValue('--glyph-back')).toBe('#00d4ff');
-    });
+    for (const g of glyphs) {
+      expect(g.style.getPropertyValue('--glyph-front')).toBe('rgb(var(--tile-glyph))');
+      expect(g.style.getPropertyValue('--glyph-back')).toBe('rgb(var(--color-accent-fill))');
+    }
   });
 
   it('renders the graphite tile with a white glyph in mono', () => {
@@ -47,7 +45,6 @@ describe('AppTile', () => {
     const tile = tileOf(container);
     expect(tile.dataset.tilePalette).toBe('mono');
     expect(tile.style.background).toContain('rgb(42, 42, 46)');
-    expect(container.querySelector('linearGradient')).toBeNull();
     const glyph = container.querySelector('svg')!;
     expect(glyph.getAttribute('fill')).toBe('#fff');
   });

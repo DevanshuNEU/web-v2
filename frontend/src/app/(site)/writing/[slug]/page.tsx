@@ -70,13 +70,13 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
       />
       <Link
         href="/writing"
-        className="-ml-1 inline-flex min-h-[44px] items-center gap-1 pr-2 text-[15px] text-text-secondary transition-colors hover:text-text"
+        className="-ml-1 inline-flex min-h-[44px] items-center gap-1 pr-2 text-body text-text-secondary transition-colors hover:text-text"
       >
         <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
         All writing
       </Link>
-      <h1 className="mt-3 editorial-hero text-text text-[clamp(2rem,2.5vw+1rem,3.25rem)] leading-[1.08] text-balance">{post.title}</h1>
-      <p className="mt-4 flex flex-wrap gap-x-4 text-[15px] text-text-secondary">
+      <h1 className="mt-3 editorial-hero text-text text-balance">{post.title}</h1>
+      <p className="mt-4 flex flex-wrap gap-x-4 text-body text-text-secondary">
         <span>
           By <Link href="/about" className="text-text underline underline-offset-4">{PERSON_NAME}</Link>
         </span>
@@ -88,7 +88,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         <Prose blocks={parseMarkdown(body)} />
       </div>
 
-      <footer className="mt-16 pt-6 border-t border-border flex flex-col gap-6 text-[15px]">
+      <footer className="mt-16 pt-6 border-t border-border flex flex-col gap-6 text-body">
         {(project || post.sourceUrl) && (
           <p className="flex flex-wrap gap-x-6">
             {project && (
@@ -105,8 +105,8 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         )}
         {next && (
           <Link href={writingPath(next.slug)} className="group flex flex-col gap-1">
-            <span className="text-[14px] text-text-secondary">Next</span>
-            <span className="font-display text-[22px] leading-snug text-text text-balance underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-text">
+            <span className="text-ui text-text-secondary">Next</span>
+            <span className="font-display text-title text-text text-balance underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-text">
               {next.title}
             </span>
           </Link>

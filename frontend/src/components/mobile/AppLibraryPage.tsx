@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AppLibraryPage — the iOS-style App Library, the LAST scroll-snap page of the
+ * AppLibraryPage - the iOS-style App Library, the LAST scroll-snap page of the
  * home screen (swipe past the final home page to reach it).
  *
  * It consolidates ALL search onto one surface. A pinned search field sits at the
@@ -30,7 +30,7 @@ import type { AppType } from '../../../../shared/types';
 /**
  * Every app in a deliberate flat order: dock apps first (the four a visitor sees
  * without scrolling), then the home pages in their authored order, then any app
- * that lives nowhere else (e.g. browser, help) — de-duped, but complete.
+ * that lives nowhere else (e.g. browser, help) - de-duped, but complete.
  */
 function allAppsInOrder(): AppType[] {
   const seen = new Set<AppType>();
@@ -74,23 +74,23 @@ export default function AppLibraryPage() {
           The input hides its own ring, so the wrapper carries the focus state. */}
       <div className="flex-shrink-0 px-5 pt-4">
         <div
-          className={`flex min-h-[44px] items-center gap-2.5 rounded-2xl pl-4 pr-1 ${
+          className={`flex h-11 items-stretch gap-2.5 rounded-2xl pl-4 pr-1 focus-within:ring-2 ${
             mono
-              ? 'border border-border bg-surface/70 backdrop-blur focus-within:border-text/60 focus-within:ring-2 focus-within:ring-text/30'
-              : 'glass-medium border border-white/20 shadow-lg focus-within:border-text/60 focus-within:ring-2 focus-within:ring-text/30'
+              ? 'border border-border bg-surface/70 backdrop-blur focus-within:ring-text/40'
+              : 'phone-glass focus-within:ring-accent'
           }`}
         >
-          <Search size={16} strokeWidth={1.75} className="text-text-secondary" aria-hidden />
+          <Search size={16} strokeWidth={1.75} className="shrink-0 self-center text-text-secondary" aria-hidden />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search or ask a question"
-            // 16px min so iOS Safari doesn't pinch-zoom on focus.
-            // Ink follows the theme tokens in both palettes: the glass surface
-            // turns white in light mode, where white text vanished.
-            className="min-w-0 flex-1 bg-transparent text-[16px] outline-none text-text placeholder:text-text-secondary"
+            // 16px so iOS Safari doesn't zoom on focus (the one phone size
+            // off the scale). The input fills the field's full 44px height,
+            // so the whole field is the touch target, not a 24px line.
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none text-text placeholder:text-text-secondary"
             data-no-focus-ring
             autoComplete="off"
             autoCorrect="off"
@@ -104,7 +104,7 @@ export default function AppLibraryPage() {
               type="button"
               onClick={clear}
               aria-label="Clear search"
-              className="touch-target shrink-0 grid place-items-center rounded-full text-text-secondary transition-transform active:scale-90"
+              className="touch-target shrink-0 self-center grid place-items-center rounded-full text-text-secondary transition-transform active:scale-90"
             >
               <X size={16} strokeWidth={2} />
             </button>
@@ -112,7 +112,7 @@ export default function AppLibraryPage() {
         </div>
       </div>
 
-      {/* Body — grid when idle, inline Spotlight results when searching. */}
+      {/* Body - grid when idle, inline Spotlight results when searching. */}
       <div className="relative mt-2 flex flex-1 flex-col overflow-hidden">
         <AnimatePresence mode="wait" initial={false}>
           {searching ? (

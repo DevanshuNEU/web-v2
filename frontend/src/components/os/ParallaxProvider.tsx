@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * ParallaxProvider — one pointer source for the whole desktop's depth drift.
+ * ParallaxProvider - one pointer source for the whole desktop's depth drift.
  *
  * Owns a SINGLE passive `pointermove` listener and exposes two normalized
- * MotionValues — nx, ny in roughly [-0.5, 0.5] (clientX/innerWidth - 0.5). Depth
+ * MotionValues - nx, ny in roughly [-0.5, 0.5] (clientX/innerWidth - 0.5). Depth
  * consumers (wallpaper, desktop icons) read these via `useParallaxDepth(depth)`
  * and scale them by PARALLAX_BASE * depth, so adding a new parallax plane never
  * adds another global listener.

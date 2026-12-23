@@ -21,8 +21,7 @@ function Toast({ notif }: { notif: Notification }) {
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 60, scale: 0.95 }}
       transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-      className="glass-medium bg-surface/90 backdrop-blur-xl border border-border
-                 rounded-xl shadow-lg p-4 pr-10 relative cursor-default"
+      className="relative cursor-default rounded-[12px] bg-window p-4 pr-10 shadow-window"
     >
       <button
         type="button"
@@ -33,8 +32,8 @@ function Toast({ notif }: { notif: Notification }) {
       >
         <X size={14} aria-hidden />
       </button>
-      <p className="text-sm font-semibold text-text mb-1">{notif.title}</p>
-      <p className="text-[13px] text-text-secondary leading-relaxed">{notif.body}</p>
+      <p className="mb-1 text-ui font-semibold text-text">{notif.title}</p>
+      <p className="text-ui text-text-secondary">{notif.body}</p>
     </motion.div>
   );
 }
