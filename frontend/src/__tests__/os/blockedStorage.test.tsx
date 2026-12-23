@@ -19,8 +19,11 @@ describe('with browser storage blocked', () => {
     expect(() => markVisited()).not.toThrow();
   });
 
-  it('starts with sound off instead of crashing the menu bar', () => {
+  it('starts with sound off, and keeps a choice until the page closes', () => {
     expect(isSoundEnabled()).toBe(false);
-    expect(() => setSoundEnabled(false)).not.toThrow();
+    setSoundEnabled(true);
+    expect(isSoundEnabled()).toBe(true);
+    setSoundEnabled(false);
+    expect(isSoundEnabled()).toBe(false);
   });
 });

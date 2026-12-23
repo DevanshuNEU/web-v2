@@ -77,7 +77,8 @@ export default function DesktopHome() {
     // The short delay lets the desktop finish mounting so the window entrance
     // feels smooth rather than appearing mid-animation, and waiting for the
     // app's code means the window opens filled in.
-    if (!isFirstVisit()) return;
+    // The phone shell opens its own. Rotating mid-wait cancels this one.
+    if (isMobile || !isFirstVisit()) return;
     let cancelled = false;
     void whenAppReady('about-me', 700, 5000).then(() => {
       if (cancelled) return;
@@ -91,7 +92,7 @@ export default function DesktopHome() {
       if (!busy) openWindow('about-me');
     });
     return () => { cancelled = true; };
-  }, [isBooted, openWindow]);
+  }, [isBooted, isMobile, openWindow]);
 
   // Avoid hydration mismatch — render nothing until client mounts
   if (!mounted) return null;

@@ -69,6 +69,9 @@ function useAppFocus(openAppType: AppType | null) {
       wasOpen.current = false;
       if (launcher.current?.isConnected) {
         launcher.current.focus({ preventScroll: true });
+      } else if (launcher.current?.matches('[data-ask-pill]')) {
+        // The Ask AI pill unmounts while an app is open. This is its replacement.
+        document.querySelector<HTMLElement>('[data-ask-pill]')?.focus({ preventScroll: true });
       } else if (launcher.current) {
         // A search result is gone once it has opened its app. Go back to the
         // page it was on, not the field: that would bring up the keyboard.

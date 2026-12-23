@@ -57,7 +57,9 @@ export default function PhoneShell() {
       const busy =
         useMobileStore.getState().openAppType !== null ||
         useAssistantUiStore.getState().open ||
-        document.activeElement instanceof HTMLInputElement;
+        // A typed search counts even after focus moves on to its results.
+        document.activeElement instanceof HTMLInputElement ||
+        !!document.querySelector<HTMLInputElement>('[data-app-library] input')?.value;
       if (!busy) openApp('about-me');
     });
     return () => { cancelled = true; };

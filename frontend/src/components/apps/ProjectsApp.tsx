@@ -25,7 +25,7 @@
  * motion.
  */
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Github, ExternalLink, Star, GitFork, ChevronRight, FileText, Database } from 'lucide-react';
 import type { EnrichedRepo } from '@/app/api/github/repos/route';
@@ -677,7 +677,15 @@ function EmptyStage() {
 // Phone - list root view and the pushed detail.
 // ---------------------------------------------------------------------------
 
-function ProjectDetailMobile({ project }: { project: Project }) {
+/**
+ * The phone's navigation stack keeps each view as it was first pushed, so live
+ * GitHub numbers have to reach those views through context, not props.
+ */
+const ProjectsContext = createContext<Project[]>([]);
+
+function ProjectDetailMobile({ name }: { name: string }) {
+  const project = useContext(ProjectsContext).find(p => p.name === name);
+  if (!project) return null;
   return (
     <div data-projects-stage-scroll className="h-full overflow-y-auto pb-6">
       <ProjectDetail project={project} size="mobile" />
@@ -685,14 +693,15 @@ function ProjectDetailMobile({ project }: { project: Project }) {
   );
 }
 
-function ProjectListMobile({ projects }: { projects: Project[] }) {
+function ProjectListMobile() {
+  const projects = useContext(ProjectsContext);
   const nav = useMobileNavigation();
   const mono = useIsMono();
   const [filter, setFilter] = useState<Filter>('featured');
   const filtered = applyFilter(projects, filter);
 
   const openDetail = (p: Project) => {
-    nav.push({ id: p.name, title: p.displayName, element: <ProjectDetailMobile project={p} /> });
+    nav.push({ id: p.name, title: p.displayName, element: <ProjectDetailMobile name={p.name} /> });
   };
 
   // Search opens one project: push its detail view, once.
@@ -704,7 +713,7 @@ function ProjectListMobile({ projects }: { projects: Project[] }) {
     if (!key) return;
     useHandoffStore.getState().setPendingProject(null);
     const target = projects.find(p => p.name === key);
-    if (target) nav.push({ id: target.name, title: target.displayName, element: <ProjectDetailMobile project={target} /> });
+    if (target) nav.push({ id: target.name, title: target.displayName, element: <ProjectDetailMobile name={target.name} /> });
   }, [pendingProject, projects, nav]);
 
   return (
@@ -809,12 +818,12 @@ export default function ProjectsApp({ variant }: { variant?: 'desktop' | 'mobile
 
   if (variant === 'mobile') {
     return (
-      <>
+      <ProjectsContext.Provider value={projects}>
         <style>{SCOPED_CSS}</style>
         <MobilePushView
-          rootView={{ id: 'projects-list', title: 'Projects', element: <ProjectListMobile projects={projects} /> }}
+          rootView={{ id: 'projects-list', title: 'Projects', element: <ProjectListMobile /> }}
         />
-      </>
+      </ProjectsContext.Provider>
     );
   }
 
