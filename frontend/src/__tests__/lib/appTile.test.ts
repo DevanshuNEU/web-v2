@@ -16,7 +16,6 @@ const SPEC_FLAVOR: Record<AppType, string> = {
   analytics: 'wintergreen',
   'skills-dashboard': 'overcast',
   browser: 'overcast',
-  'file-explorer': 'slate',
   terminal: 'slate',
   'display-options': 'slate',
   help: 'slate',

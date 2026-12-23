@@ -59,8 +59,6 @@ export const OPEN_APP_ALIASES: Record<string, AppType> = {
   'arcade': 'games',
   'settings': 'display-options',
   'preferences': 'display-options',
-  'finder': 'file-explorer',
-  'files': 'file-explorer',
   'resume': 'resume',
   'changelog': 'changelog',
   'help': 'help',
@@ -290,7 +288,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
     '  Personal repos: ~18  |  Org repos: 3',
     '  Top languages: TypeScript, Python, JavaScript',
     '',
-    '  Type open finder to browse the repos.',
+    '  Type open projects to browse the work.',
     '',
   ],
 

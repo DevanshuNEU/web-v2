@@ -1,5 +1,5 @@
 /**
- * GitHub repos that are never shown anywhere on the site (Projects, Finder,
+ * GitHub repos that are never shown anywhere on the site (Projects,
  * Activity, stats). One list, shared by lib/github.ts and every
  * /api/github/* route, so a hidden repo cannot leak through one surface.
  *

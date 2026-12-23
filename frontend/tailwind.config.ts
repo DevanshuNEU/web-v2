@@ -20,7 +20,17 @@ const config: Config = {
           // opacity-50 or /50 alpha text, which measures 2.2-3.1:1.
           tertiary: 'rgb(var(--color-text-tertiary) / <alpha-value>)',
         },
-        accent: 'rgb(var(--color-accent) / <alpha-value>)',
+        // Accent: text and rings. accent-fill is for filled controls, with
+        // on-accent ink on top (light mode needs both: dark amber text,
+        // bright amber fills).
+        accent: {
+          DEFAULT: 'rgb(var(--color-accent) / <alpha-value>)',
+          fill: 'rgb(var(--color-accent-fill) / <alpha-value>)',
+        },
+        'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
+        success: 'rgb(var(--color-success) / <alpha-value>)',
+        window: 'rgb(var(--color-window) / <alpha-value>)',
+        'on-wall': 'rgb(var(--on-wall) / <alpha-value>)',
         border: 'rgb(var(--color-border) / <alpha-value>)',
         
         // Legacy brand colors (keep for compatibility)
@@ -71,21 +81,43 @@ const config: Config = {
         'glass-md': 'var(--shadow-md)',
         'glass-lg': 'var(--shadow-lg)',
         'glass-xl': 'var(--shadow-xl)',
+        window: 'var(--shadow-window)',
+        'window-inactive': 'var(--shadow-window-inactive)',
       },
       
+      // Mona Sans everywhere (sans, serif and display all resolve to it; the
+      // display face is the wide cut via .font-display). Mono is for Terminal
+      // and code only.
       fontFamily: {
-        sans: ['var(--font-geist-sans)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        sans: ['var(--font-ui)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        serif: ['var(--font-ui)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        display: ['var(--font-ui)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
         mono: ['var(--font-geist-mono)', 'SF Mono', 'Monaco', 'Consolas', 'monospace'],
-        serif: ['var(--font-serif)', 'Georgia', 'Cambria', 'Times New Roman', 'serif']
       },
 
+      // The seven sizes (globals.css :root). Tailwind's stock steps are
+      // remapped onto them so no class can render an off-scale size.
       fontSize: {
-        display: 'var(--fs-display)',
-        hero:    'var(--fs-hero)',
-        title:   'var(--fs-title)',
-        body:    'var(--fs-body)',
-        meta:    'var(--fs-meta)',
-        label:   'var(--fs-label)',
+        caption: ['var(--text-caption)', { lineHeight: 'var(--leading-caption)', letterSpacing: '0.01em' }],
+        ui:      ['var(--text-ui)',      { lineHeight: 'var(--leading-ui)' }],
+        body:    ['var(--text-body)',    { lineHeight: 'var(--leading-body)' }],
+        lead:    ['var(--text-lead)',    { lineHeight: 'var(--leading-lead)', letterSpacing: '-0.005em' }],
+        title:   ['var(--text-title)',   { lineHeight: 'var(--leading-title)', letterSpacing: '-0.012em' }],
+        head:    ['var(--text-head)',    { lineHeight: 'var(--leading-head)', letterSpacing: '-0.018em' }],
+        name:    ['var(--text-name)',    { lineHeight: 'var(--leading-name)', letterSpacing: '-0.022em' }],
+        xs:   ['var(--text-caption)', { lineHeight: 'var(--leading-caption)' }],
+        sm:   ['var(--text-ui)',      { lineHeight: 'var(--leading-ui)' }],
+        base: ['var(--text-body)',    { lineHeight: 'var(--leading-body)' }],
+        lg:   ['var(--text-lead)',    { lineHeight: 'var(--leading-lead)' }],
+        xl:   ['var(--text-lead)',    { lineHeight: 'var(--leading-lead)' }],
+        '2xl': ['var(--text-title)',  { lineHeight: 'var(--leading-title)' }],
+        '3xl': ['var(--text-head)',   { lineHeight: 'var(--leading-head)' }],
+        '4xl': ['var(--text-head)',   { lineHeight: 'var(--leading-head)' }],
+        '5xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
+        '6xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
+        '7xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
+        '8xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
+        '9xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
       },
 
       animation: {

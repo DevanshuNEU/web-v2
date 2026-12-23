@@ -7,16 +7,49 @@
    ============================================ */
 
 :root {
-  /* Base colors - Light mode */
-  --color-bg: 245 245 247;           /* #f5f5f7 - Light gray background */
-  --color-surface: 255 255 255;      /* #ffffff - White surfaces */
-  --color-text: 29 29 31;            /* #1d1d1f - Dark text */
-  --color-text-secondary: 95 95 100;   /* #5f5f64 - Secondary: 4.9:1 on the darkest light row (#e3e3e5) */
-  --color-text-tertiary: 95 95 100;    /* #5f5f64 - Tertiary: same, there is no AA room below it */
-  --color-border: 210 210 215;       /* #d2d2d7 - Borders */
-  
-  /* Accent color - User controlled (default: Stripe blurple) */
-  --color-accent: 99 91 255;         /* #635BFF */
+  /* Zakim, light: the bridge in early morning. Opaque window, one raised
+     step, one border. Contrast (WCAG): text 15.4:1 on the window, secondary
+     6.4:1 on the window and 5.8:1 on raised, accent text 6.5:1 on the window
+     and 6.0:1 on raised. */
+  --color-bg: 248 250 250;           /* #f8fafa - window */
+  --color-surface: 235 240 241;      /* #ebf0f1 - raised: sidebars, rows */
+  --color-text: 23 34 42;            /* #17222a */
+  --color-text-secondary: 82 94 101; /* #525e65 */
+  --color-text-tertiary: 82 94 101;  /* #525e65 - no AA room below secondary */
+  --color-border: 211 219 222;       /* #d3dbde */
+
+  /* Accent: lamp amber. On light, text and rings use the dark amber; filled
+     controls keep the bright amber with dark ink on it. A custom accent from
+     Preferences overrides --color-accent, --color-accent-fill and
+     --color-on-accent (ThemeProvider). */
+  --color-accent: 138 74 8;          /* #8a4a08 - accent text, rings */
+  --color-accent-fill: 255 177 79;   /* #ffb14f - filled buttons */
+  --color-on-accent: 42 26 6;        /* #2a1a06 - ink on the fill, 9.3:1 */
+  --color-success: 30 127 75;        /* #1e7f4b - availability dot; 4.8:1 as text on the window */
+
+  /* Window material: one opaque color per theme, two shadow layers tinted
+     from the wallpaper, a half-pixel edge and a half-pixel lit top. */
+  --color-window: var(--color-bg);
+  --shade: 20 36 44;                 /* #14242c - shadow tint */
+  --edge: rgb(0 0 0 / 0.16);
+  --lit: rgb(255 255 255 / 0.9);
+  --shadow-window: 0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 2px 6px rgb(var(--shade) / 0.22), 0 28px 64px -12px rgb(var(--shade) / 0.55);
+  --shadow-window-inactive: 0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 1px 4px rgb(var(--shade) / 0.16), 0 16px 40px -12px rgb(var(--shade) / 0.35);
+
+  /* Glass: only the dock and the identity card, 24px blur at 150%. */
+  --glass: 245 249 250;              /* #f5f9fa */
+  --glass-blur: 24px;
+
+  /* Ink drawn straight on the wallpaper (desktop and phone icon labels, the
+     menu bar), with a shadow that keeps it legible where lines cross. */
+  --on-wall: 21 33 42;               /* #15212a */
+  --on-wall-shadow: 0 0 2px rgb(255 255 255 / 0.9), 0 0 8px rgb(255 255 255 / 0.75);
+
+  /* App tiles: one tile, one ink, one accent. */
+  --tile-top: 61 78 86;              /* #3d4e56 */
+  --tile-bottom: 38 52 58;           /* #26343a */
+  --tile-glyph: 248 242 230;         /* #f8f2e6 */
+  --tile-glyph-back: 255 179 90;     /* #ffb35a */
   
   /* Glass effect levels - Light mode */
   --glass-bg-subtle: rgba(255, 255, 255, 0.8);
@@ -40,21 +73,43 @@
   --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.3);
   
   /* Legacy variables for shadcn compatibility */
-  --background: 245 245 247;
-  --foreground: 29 29 31;
-  --card: 255 255 255;
-  --card-foreground: 29 29 31;
-  --primary: 99 91 255;
+  --background: 248 250 250;
+  --foreground: 23 34 42;
+  --card: 248 250 250;
+  --card-foreground: 23 34 42;
+  --primary: 138 74 8;
   --primary-foreground: 255 255 255;
-  --secondary: 245 245 247;
-  --secondary-foreground: 29 29 31;
-  --muted: 245 245 247;
-  --muted-foreground: 95 95 100;
+  --secondary: 235 240 241;
+  --secondary-foreground: 23 34 42;
+  --muted: 235 240 241;
+  --muted-foreground: 82 94 101;
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
-  --border: 210 210 215;
-  --ring: 99 91 255;
+  --border: 211 219 222;
+  --ring: 138 74 8;
   --radius: 0.75rem;
+
+  /* Type: Mona Sans for everything (next/font sets --font-ui on <html>).
+     The display face is the same family drawn wide. --font-serif and
+     --font-geist-sans are kept as aliases so older selectors resolve. */
+  --font-sans: var(--font-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-ui);
+  --font-geist-sans: var(--font-ui);
+  --display-weight: 560;
+  --display-stretch: 112%;
+
+  /* The seven sizes. Every UI string uses one of these (Tailwind text-caption
+     to text-name; text-xs..text-6xl are remapped onto them). Phone form inputs
+     stay at 16px so iOS does not zoom; the games and the lock clock sit
+     outside the scale. */
+  --text-caption: 12px;  --leading-caption: 16px;
+  --text-ui: 13px;       --leading-ui: 18px;
+  --text-body: 15px;     --leading-body: 24px;
+  --text-lead: 18px;     --leading-lead: 26px;
+  --text-title: 24px;    --leading-title: 28px;
+  --text-head: 32px;     --leading-head: 38px;
+  --text-name: 48px;     --leading-name: 50px;
 
   /* Motion easing — single source of truth for the interaction curves the apps
      use. Strong custom curves (built-in CSS easings are too weak); ease-out for
@@ -90,18 +145,35 @@
 }
 
 .dark {
-  /* Base colors - Dark mode */
-  --color-bg: 0 0 0;                 /* #000000 - True black (OLED friendly) */
-  --color-surface: 28 28 30;         /* #1c1c1e - Dark surfaces */
-  --color-text: 245 245 247;         /* #f5f5f7 - Light text */
-  --color-text-secondary: 152 152 157; /* #98989d - Secondary text */
-  --color-text-tertiary: 134 134 139;  /* #86868b - Tertiary: 5.2:1 on the #111112 window */
-  --color-border: 56 56 58;          /* #38383a - Borders */
+  /* Zakim, dark: December, twenty minutes after sunset. Contrast (WCAG):
+     text 14.6:1 on the window, secondary 7.5:1 on the window and 6.5:1 on
+     raised, accent 10.0:1 on the window and 8.6:1 on raised. */
+  --color-bg: 23 30 33;              /* #171e21 - window */
+  --color-surface: 33 42 46;         /* #212a2e - raised */
+  --color-text: 243 238 228;         /* #f3eee4 */
+  --color-text-secondary: 169 174 171; /* #a9aeab */
+  --color-text-tertiary: 169 174 171;  /* #a9aeab */
+  --color-border: 50 59 63;          /* #323b3f */
 
-  /* Accent: blurple, lightened for dark surfaces (#7A73FF) */
-  --color-accent: 122 115 255;
-  
-  /* Accent stays same but shows differently on dark */
+  /* Accent: lamp amber, the same for text and fills on dark. */
+  --color-accent: 255 185 100;       /* #ffb964 */
+  --color-accent-fill: 255 185 100;  /* #ffb964 */
+  --color-on-accent: 42 26 6;        /* #2a1a06 - 9.9:1 on the fill */
+  --color-success: 111 207 151;      /* #6fcf97 */
+
+  --shade: 4 9 11;                   /* #04090b */
+  --edge: rgb(255 255 255 / 0.16);
+  --lit: rgb(255 255 255 / 0.12);
+
+  --glass: 27 36 40;                 /* #1b2428 */
+
+  --on-wall: 248 243 233;            /* #f8f3e9 */
+  --on-wall-shadow: 0 1px 3px rgb(0 0 0 / 0.7), 0 0 8px rgb(0 0 0 / 0.45);
+
+  --tile-top: 51 67 74;              /* #33434a */
+  --tile-bottom: 31 43 48;           /* #1f2b30 */
+  --tile-glyph: 246 239 226;         /* #f6efe2 */
+  --tile-glyph-back: 255 179 90;     /* #ffb35a */
   
   /* Glass effect levels - Dark mode */
   --glass-bg-subtle: rgba(0, 0, 0, 0.6);
@@ -119,20 +191,20 @@
   --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.6);
   
   /* Legacy variables for shadcn compatibility */
-  --background: 0 0 0;
-  --foreground: 245 245 247;
-  --card: 28 28 30;
-  --card-foreground: 245 245 247;
-  --primary: 122 115 255;
-  --primary-foreground: 255 255 255;
-  --secondary: 28 28 30;
-  --secondary-foreground: 245 245 247;
-  --muted: 28 28 30;
-  --muted-foreground: 152 152 157;
+  --background: 23 30 33;
+  --foreground: 243 238 228;
+  --card: 33 42 46;
+  --card-foreground: 243 238 228;
+  --primary: 255 185 100;
+  --primary-foreground: 42 26 6;
+  --secondary: 33 42 46;
+  --secondary-foreground: 243 238 228;
+  --muted: 33 42 46;
+  --muted-foreground: 169 174 171;
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
-  --border: 56 56 58;
-  --ring: 122 115 255;
+  --border: 50 59 63;
+  --ring: 255 185 100;
 }
 
 /* ============================================
@@ -166,7 +238,8 @@ body, h1, h2, h3, h4, h5, h6, p, ul, ol, li {
 }
 
 body {
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+  font-kerning: normal;
   background: rgb(var(--color-bg));
   color: rgb(var(--color-text));
 }
@@ -193,20 +266,22 @@ body:has([data-os-root]) {
     color: rgb(var(--ink-mid));
   }
 
-  /* Oversized serif hero. */
+  /* Display hero: Mona Sans, wide.*/
   .editorial-hero {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.018em;
     line-height: 1.02;
     font-size: var(--fs-editorial);
   }
 
-  /* Section-level serif headline. */
+  /* Section headline in the display face. */
   .editorial-head {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.018em;
     line-height: 1.08;
     font-size: var(--fs-display-lg);
   }
@@ -274,34 +349,32 @@ body:has([data-os-root]) {
     -webkit-backdrop-filter: blur(var(--glass-blur-extreme)) saturate(180%);
   }
   
-  /* Editorial display face — opt-in, headings/hero only. Newsreader is a real
-     multi-weight serif, so faux-bold is no longer a concern: default heads sit
-     at 400, and you MAY step to font-weight 500/600 for restrained emphasis
-     (Tailwind font-medium / font-semibold). Keep it elegant — never heavy/black
-     (700+). Tracking/leading tuned for display. */
+  /* Display face: Mona Sans drawn wide (112%) at weight 560. Headings and
+     the name only. */
   .font-display {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.018em;
     line-height: 1.05;
   }
 
   /* ============================================
-     EDITORIAL FOUNDATION
-     Monochrome, restraint-first display + meta type and hairline rules.
-     The serif (Newsreader) carries real weights: heads default to 400, and
-     500/600 are available for tasteful emphasis. Never go heavy/black (700+).
+     EDITORIAL FOUNDATION: display and label type, hairline rules.
      ============================================ */
 
-  /* Uppercase mono eyebrow used across editorial surfaces. Its default color
-     lives in @layer components (below) so a text-* utility on the same
-     element wins: selected states and filled-button labels need that. */
+  /* Small label (the old uppercase mono eyebrow). Sentence case in the sans
+     at the ui size: monospace is for Terminal and code only. The class name
+     stays so the ~30 call sites keep working. Its default color lives in
+     @layer components so a text-* utility on the same element wins. */
   .font-mono-meta {
-    font-family: var(--font-geist-mono), 'SF Mono', Monaco, Consolas, monospace;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-meta);
-    font-size: var(--fs-meta);
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Inline emphasis: thin graphite underline, generous offset. */
@@ -919,11 +992,12 @@ body:has([data-os-root]) {
 }
 .dapp-col--read { max-width: 52rem; }
 .dapp-title {
-  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
   font-size: clamp(1.75rem, 6cqi, 2.75rem);
   line-height: 1.05;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.018em;
   color: rgb(var(--color-text));
 }
 .dapp-lede {
@@ -934,11 +1008,12 @@ body:has([data-os-root]) {
   text-wrap: pretty;
 }
 .dapp-h2 {
-  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
   font-size: clamp(1.375rem, 3.2cqi, 1.75rem);
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.018em;
   color: rgb(var(--color-text));
 }
 .dapp-note {

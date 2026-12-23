@@ -22,7 +22,6 @@ export type AppType =
   | 'terminal'
   | 'games'
   | 'display-options'
-  | 'file-explorer'
   | 'resume'
   | 'changelog'
   | 'github-activity'

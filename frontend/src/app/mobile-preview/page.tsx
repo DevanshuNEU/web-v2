@@ -199,7 +199,7 @@ export default function MobilePreviewPage() {
             {/* Icon-only — view mode toggle */}
             <div className="flex flex-col items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-text-secondary">
-                Icon-only (Finder view mode)
+                Icon-only
               </span>
               <MobileSegmented
                 options={[

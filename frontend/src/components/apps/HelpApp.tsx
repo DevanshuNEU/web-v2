@@ -137,7 +137,6 @@ export const APPS_IN_HELP: AppType[] = [
   'analytics',
   'browser',
   'terminal',
-  'file-explorer',
   'changelog',
   'games',
   'display-options',

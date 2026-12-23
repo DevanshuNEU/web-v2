@@ -59,6 +59,7 @@ export const DOCK_ORDER: AppType[] = [
   'projects',
   'resume',
   'contact',
+  'dev-ai',
   'github-activity',
   'display-options',
 ];
