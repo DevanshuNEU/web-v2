@@ -25,7 +25,7 @@ export default function BoardsScreen({ onBack, initial = 'platformer' }: { onBac
         <button type="button" onClick={onBack} aria-label="Back to arcade" className="min-h-11 min-w-11 -ml-2 flex items-center justify-center text-text-secondary hover:text-text">
           <ArrowLeft size={18} />
         </button>
-        <h1 className="font-display text-text text-[22px] leading-tight">Leaderboards</h1>
+        <h1 className="font-display text-title text-text">Leaderboards</h1>
       </div>
       <Hairline />
       <div role="tablist" aria-label="Game" className="flex gap-1 overflow-x-auto overscroll-contain px-3 py-2 [scrollbar-width:none]">
@@ -36,7 +36,7 @@ export default function BoardsScreen({ onBack, initial = 'platformer' }: { onBac
             type="button"
             aria-selected={game === g.board}
             onClick={() => setGame(g.board)}
-            className={`min-h-11 shrink-0 px-3 text-sm whitespace-nowrap transition-colors duration-150
+            className={`min-h-11 shrink-0 px-3 text-ui whitespace-nowrap transition-colors duration-150
                         ${game === g.board ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
           >
             {g.title}

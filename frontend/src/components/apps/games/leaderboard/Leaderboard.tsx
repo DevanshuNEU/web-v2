@@ -53,7 +53,7 @@ function ordinalRank(n: number) { return `#${n}`; }
 function Row({ e, me }: { e: BoardEntry; me: boolean }) {
   return (
     <li
-      className={`flex items-center gap-3 px-3 min-h-11 text-[15px] ${me ? 'bg-white/[0.08] text-text' : 'text-text-secondary'}`}
+      className={`flex items-center gap-3 px-3 min-h-11 text-body ${me ? 'bg-white/[0.08] text-text' : 'text-text-secondary'}`}
       aria-current={me ? 'true' : undefined}
     >
       <span className="w-8 shrink-0 tabular-nums text-text-tertiary">{e.rank}</span>
@@ -103,24 +103,24 @@ export function BoardView({ game, name, refreshKey = 0 }: { game: ArcadeGame; na
             type="button"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`min-h-11 px-4 text-sm transition-colors duration-150 ${tab === t ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
+            className={`min-h-11 px-4 text-ui transition-colors duration-150 ${tab === t ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
           >
             {t === 'week' ? 'This week' : 'All time'}
           </button>
         ))}
       </div>
 
-      {loading && !board && slow && <p className="px-1 py-3 text-sm text-text-secondary">Loading the board</p>}
+      {loading && !board && slow && <p className="px-1 py-3 text-ui text-text-secondary">Loading the board</p>}
       {error && !loading && (
         <div className="flex flex-col items-start gap-2 py-2">
-          <p className="text-sm text-text-secondary">{error}</p>
-          <button type="button" onClick={() => void load()} className="min-h-11 text-sm text-text underline underline-offset-4">Load again</button>
+          <p className="text-ui text-text-secondary">{error}</p>
+          <button type="button" onClick={() => void load()} className="min-h-11 text-ui text-text underline underline-offset-4">Load again</button>
         </div>
       )}
       {board && !error && list.length === 0 && (
         <div className="py-3">
-          <p className="text-[15px] text-text">{tab === 'week' ? 'No scores this week yet.' : 'No scores yet.'}</p>
-          <p className="text-sm text-text-secondary">Finish a round to take first place.</p>
+          <p className="text-body text-text">{tab === 'week' ? 'No scores this week yet.' : 'No scores yet.'}</p>
+          <p className="text-ui text-text-secondary">Finish a round to take first place.</p>
         </div>
       )}
       {board && !error && list.length > 0 && (
@@ -152,7 +152,7 @@ export function BoardSheet({ game, onClose }: { game: ArcadeGame; onClose: () =>
       className="dark absolute inset-0 z-20 flex flex-col bg-[#0c0a12]/95 backdrop-blur-sm text-text"
     >
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-        <h2 className="flex-1 font-display text-[22px] leading-tight">{GAME_NAMES[game]}</h2>
+        <h2 className="flex-1 font-display text-title">{GAME_NAMES[game]}</h2>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close leaderboard" className="min-h-11 min-w-11 flex items-center justify-center text-text-secondary hover:text-text">
           <X size={20} />
         </button>
@@ -279,7 +279,7 @@ export function RunResult({
   return (
     <div className="flex flex-col items-center gap-3 w-full max-w-[19rem]">
       <div aria-live="polite" className="flex flex-col items-center gap-2 text-center min-h-6">
-        {phase.kind === 'posting' && <p className="text-sm text-text-secondary">Posting your score</p>}
+        {phase.kind === 'posting' && <p className="text-ui text-text-secondary">Posting your score</p>}
 
         {phase.kind === 'done' && phase.result.isTop && (
           <motion.div
@@ -290,26 +290,26 @@ export function RunResult({
           >
             <Confetti reduced={!!reduced} />
             <Crown size={36} className="text-[#ffd23f]" aria-hidden />
-            <p className="font-display text-[26px] leading-tight text-text">First place on the board.</p>
+            <p className="font-display text-title text-text">First place on the board.</p>
           </motion.div>
         )}
 
         {phase.kind === 'done' && (
-          <p className="text-[15px] text-text">
+          <p className="text-body text-text">
             {phase.result.crowned && !phase.result.isTop && <Crown size={14} className="mr-1 inline -mt-0.5 text-[#ffd23f]" aria-label="Crowned" />}
             {phase.result.rank.week !== null ? `${ordinalRank(phase.result.rank.week)} this week` : 'Posted'}
             {phase.result.rank.all !== null && <span className="text-text-secondary">{`, ${ordinalRank(phase.result.rank.all)} all time`}</span>}
           </p>
         )}
         {phase.kind === 'done' && phase.result.best > score && (
-          <p className="text-sm text-text-secondary">{`Your best stays ${fmt(phase.result.best)}.`}</p>
+          <p className="text-ui text-text-secondary">{`Your best stays ${fmt(phase.result.best)}.`}</p>
         )}
 
         {phase.kind === 'error' && (
           <>
-            <p className="text-sm text-text-secondary">{phase.message}</p>
+            <p className="text-ui text-text-secondary">{phase.message}</p>
             {phase.retryable && (
-              <button type="button" onClick={() => { posted.current = false; const n = savedName() ?? draft.trim(); void post(n); }} className="min-h-11 text-sm text-text underline underline-offset-4">
+              <button type="button" onClick={() => { posted.current = false; const n = savedName() ?? draft.trim(); void post(n); }} className="min-h-11 text-ui text-text underline underline-offset-4">
                 Post again
               </button>
             )}
@@ -318,11 +318,11 @@ export function RunResult({
       </div>
 
       {phase.kind === 'rename' && (
-        <p className="text-sm text-text-secondary text-center">The new name shows from your next round.</p>
+        <p className="text-ui text-text-secondary text-center">The new name shows from your next round.</p>
       )}
       {(phase.kind === 'name' || phase.kind === 'rename') && (
         <form onSubmit={onSubmitName} className="flex w-full flex-col gap-2" noValidate>
-          <label htmlFor={`arcade-name-${game}`} className="text-sm text-text-secondary text-left">Name on the board</label>
+          <label htmlFor={`arcade-name-${game}`} className="text-ui text-text-secondary text-left">Name on the board</label>
           <div className="flex gap-2">
             <input
               id={`arcade-name-${game}`}
@@ -341,7 +341,7 @@ export function RunResult({
               {phase.kind === 'rename' ? 'Save name' : 'Post score'}
             </OverlayButton>
           </div>
-          {nameError && <p id={`arcade-name-err-${game}`} className="text-sm text-[#ff8a8a] text-left">{nameError}</p>}
+          {nameError && <p id={`arcade-name-err-${game}`} className="text-ui text-[#ff8a8a] text-left">{nameError}</p>}
         </form>
       )}
 
@@ -353,7 +353,7 @@ export function RunResult({
         <button
           type="button"
           onClick={() => { setDraft(''); setPhase({ kind: 'rename', previous: phase.result }); }}
-          className="min-h-11 text-xs text-text-tertiary underline underline-offset-4"
+          className="min-h-11 text-caption text-text-tertiary underline underline-offset-4"
         >
           Change name
         </button>

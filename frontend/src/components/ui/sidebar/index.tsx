@@ -42,7 +42,7 @@ interface SidebarSectionProps {
 export function SidebarSection({ title, children, className }: SidebarSectionProps) {
   return (
     <div className={cn("", className)} style={{ marginBottom: '2rem' }}>
-      <h3 className="text-lg font-semibold text-gray-900" style={{ marginBottom: '1rem' }}>
+      <h3 className="text-lead font-semibold text-gray-900" style={{ marginBottom: '1rem' }}>
         {title}
       </h3>
       {children}

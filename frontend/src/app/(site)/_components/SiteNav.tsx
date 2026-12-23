@@ -28,7 +28,7 @@ export default function SiteNav({ className = '' }: { className?: string }) {
               <Link
                 href={item.href}
                 aria-current={current ? 'page' : undefined}
-                className={`inline-flex min-h-[44px] items-center whitespace-nowrap text-[15px] transition-colors ${
+                className={`inline-flex min-h-[44px] items-center whitespace-nowrap text-body transition-colors ${
                   current
                     ? 'text-text underline decoration-1 underline-offset-[6px]'
                     : 'text-text-secondary hover:text-text'

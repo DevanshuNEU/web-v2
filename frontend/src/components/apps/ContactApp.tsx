@@ -21,8 +21,9 @@
  *     with copy per status code (503 offline, 429 rate limited, anything else),
  *     the email address as a mailto link that carries the visitor's text, a
  *     Copy email button, and a Try again that actually resends.
- *   - Inputs are 16px on the phone so iOS Safari does not zoom on focus, and
- *     carry autocomplete / inputMode hints.
+ *   - Inputs are 16px on the phone so iOS Safari does not zoom on focus (the
+ *     `.contact-app[data-variant="mobile"]` rule in globals.css), and carry
+ *     autocomplete / inputMode hints.
  *
  * Persona: identity leaks from specifics (the work + location), never from
  * student / graduation / degree / visa framing.
@@ -41,24 +42,24 @@ import { CONTACT_MAX_LEN } from "@/lib/contactLimits";
 // Strong ease-out for UI enter/exit (Kowalski). Never ease-in on UI; keep <300ms.
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-// Pressable surface for the link rows: hairline-hover tint plus a tactile
+// Pressable surface for the link rows: an ink tint on hover plus a tactile
 // :active settle. Focus is the global 2px ring.
 const PRESSABLE =
-  "transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] " +
+  "rounded-lg transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] " +
   "active:scale-[0.98] active:duration-100 motion-reduce:active:scale-100 " +
-  "hover:bg-black/[0.035] dark:hover:bg-white/[0.05]";
+  "hover:bg-text/[0.05]";
 
-// Primary action: a bordered button, monochrome in both palettes.
+// Primary action: the accent fill with its own ink (never white on amber).
 const PRIMARY_BTN =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 border border-text px-5 py-2.5 " +
-  "text-sm font-medium text-text transition-[transform,background-color,color] duration-150 " +
-  "ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-text hover:text-bg active:scale-[0.98] " +
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent-fill px-5 py-2.5 " +
+  "text-ui font-medium text-on-accent transition-[transform,filter] duration-150 " +
+  "ease-[cubic-bezier(0.23,1,0.32,1)] hover:brightness-105 active:scale-[0.98] " +
   "motion-reduce:active:scale-100";
 
-// Secondary action: hairline border, secondary ink.
+// Secondary action: hairline border.
 const SECONDARY_BTN =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 border border-border px-4 py-2.5 " +
-  "text-sm text-text transition-[transform,border-color] duration-150 " +
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 " +
+  "text-ui font-medium text-text transition-[transform,border-color] duration-150 " +
   "ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-text active:scale-[0.98] " +
   "motion-reduce:active:scale-100";
 
@@ -161,14 +162,14 @@ function LinkRow({ label, value, href, external }: ReachRow) {
             "aria-label": `${label}, ${value} (opens in a new tab)`,
           }
         : {})}
-      className={`group flex items-start justify-between gap-3 py-3 px-1 text-left ${PRESSABLE}`}
+      className={`group flex items-start justify-between gap-3 py-3 px-2 text-left ${PRESSABLE}`}
     >
       <span className="flex min-w-0 flex-col gap-1">
         <MetaLabel>{label}</MetaLabel>
-        <span className="font-mono text-sm text-text [overflow-wrap:anywhere]">{value}</span>
+        <span className="text-body text-text [overflow-wrap:anywhere]">{value}</span>
       </span>
       {external && (
-        <span aria-hidden className="shrink-0 pt-0.5 font-mono text-sm text-text-secondary">
+        <span aria-hidden className="shrink-0 pt-0.5 text-ui text-text-secondary">
           ↗
         </span>
       )}
@@ -180,7 +181,7 @@ function ReachAside() {
   const mono = useIsMono();
   return (
     <aside aria-labelledby="contact-reach-heading" className="contact-aside flex flex-col gap-4">
-      <h2 id="contact-reach-heading" className="text-sm font-medium text-text">
+      <h2 id="contact-reach-heading" className="text-ui font-medium text-text">
         Or reach me directly
       </h2>
       <div className="flex flex-col">
@@ -192,14 +193,14 @@ function ReachAside() {
           </React.Fragment>
         ))}
       </div>
-      {/* Availability chip: hairline border, filled square, no pulse. In Fun
-          the square and label carry hue; in mono it is tone only. */}
+      {/* Availability chip: hairline border, a dot, no pulse. In color the dot
+          and label take the success green; in mono it is tone only. */}
       <span
-        className={`inline-flex w-fit items-center gap-2 border px-2.5 py-1
-                    ${mono ? "border-border" : "border-green-500/30"}`}
+        className={`inline-flex w-fit items-center gap-2 rounded-lg border px-2.5 py-1
+                    ${mono ? "border-border" : "border-success/30"}`}
       >
-        <span aria-hidden className={`h-2 w-2 ${mono ? "bg-text" : "bg-green-500"}`} />
-        <span className={`text-sm ${mono ? "text-text" : "text-green-700 dark:text-green-400"}`}>
+        <span aria-hidden className={`h-2 w-2 rounded-full ${mono ? "bg-text" : "bg-success"}`} />
+        <span className={`text-ui font-medium ${mono ? "text-text" : "text-success"}`}>
           {identity.availabilityShort}
         </span>
       </span>
@@ -208,8 +209,8 @@ function ReachAside() {
 }
 
 // ---------------------------------------------------------------------------
-// Field: mono label, hairline-underline input, sentence-case error tied to
-// the input by id.
+// Field: sentence-case label at 13px, boxed input, error tied to the input
+// by id.
 // ---------------------------------------------------------------------------
 
 const errorId = (id: string) => `contact-${id}-error`;
@@ -234,8 +235,8 @@ function Field({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={`contact-${id}`} className="block">
-        <MetaLabel>{label}</MetaLabel>
-        {optional && <span className="ml-1.5 text-sm text-text-secondary">(optional)</span>}
+        <MetaLabel className="text-text">{label}</MetaLabel>
+        {optional && <span className="ml-1.5 text-ui text-text-secondary">(optional)</span>}
       </label>
       {children}
       <AnimatePresence initial={false}>
@@ -248,11 +249,11 @@ function Field({
             animate={{ opacity: 1, transform: "translateY(0px)" }}
             exit={{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }}
             transition={{ duration: 0.18, ease: EASE_OUT }}
-            className={`flex items-center gap-2 font-sans text-[0.8125rem] leading-snug ${errorCls}`}
+            className={`flex items-center gap-2 text-ui ${errorCls}`}
           >
             <span
               aria-hidden
-              className="inline-grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border border-current text-[0.625rem] font-semibold leading-none"
+              className="inline-grid h-4 w-4 shrink-0 place-items-center rounded-full border border-current text-caption font-semibold"
             >
               !
             </span>
@@ -264,15 +265,16 @@ function Field({
   );
 }
 
-// Hairline-underline input. No filled box; the bottom border thickens on
-// focus and goes 2px on error. 16px text (text-base) so iOS never zooms.
+// Boxed input, radius 8. The border darkens on hover and focus and doubles
+// (an inset line, so nothing shifts) on error. 15px in a window; the phone
+// shell sets 16px in globals.css so iOS never zooms.
 const inputCls = (hasError?: boolean) =>
-  `w-full bg-transparent px-0 py-2.5 text-base text-text outline-none
+  `contact-input w-full rounded-lg border bg-transparent px-3 py-2.5 text-body text-text outline-none
    placeholder:text-text-tertiary
-   border-0 transition-colors duration-150
+   transition-[border-color,box-shadow] duration-150
    ${hasError
-     ? "border-b-2 border-text"
-     : "border-b border-border focus:border-text/70 hover:border-text/40"}`;
+     ? "border-text shadow-[inset_0_0_0_1px_rgb(var(--color-text))]"
+     : "border-border hover:border-text/40 focus:border-text/70"}`;
 
 // ---------------------------------------------------------------------------
 // Success state: focused heading, a plain reply line, two ways forward.
@@ -309,13 +311,13 @@ function SuccessView({
         ref={headingRef}
         tabIndex={-1}
         variants={reveal.item(reduced)}
-        className="font-display text-[clamp(1.75rem,5cqi,2.5rem)] leading-tight text-text [text-wrap:balance] outline-none"
+        className="font-display text-head text-text [text-wrap:balance] outline-none"
       >
         {firstName ? `Thanks, ${firstName}. Your message is in my inbox.` : "Thanks. Your message is in my inbox."}
       </motion.h2>
 
       {email && (
-        <motion.p variants={reveal.item(reduced)} className="text-sm text-text-secondary max-w-[48ch] leading-relaxed">
+        <motion.p variants={reveal.item(reduced)} className="text-body text-text-secondary max-w-[48ch]">
           I&apos;ll reply to <span className="text-text [overflow-wrap:anywhere]">{email}</span>.
         </motion.p>
       )}
@@ -373,7 +375,7 @@ function FailBanner({
       transition={{ duration: 0.2, ease: EASE_OUT }}
       className="flex flex-col gap-3 border-l-2 border-text py-1 pl-4 outline-none"
     >
-      <p className={`text-sm leading-relaxed ${mono ? "text-text" : "text-red-700 dark:text-red-400"}`}>
+      <p className={`text-ui ${mono ? "text-text" : "text-red-700 dark:text-red-400"}`}>
         {FAIL_COPY[kind]}{" "}
         <a
           href={mailtoHref}
@@ -398,7 +400,7 @@ function FailBanner({
         )}
       </div>
       {copied === "failed" && (
-        <p className="text-sm text-text-secondary">Copy is blocked here. Select the address above instead.</p>
+        <p className="text-ui text-text-secondary">Copy is blocked here. Select the address above instead.</p>
       )}
     </motion.div>
   );
@@ -507,7 +509,7 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
   });
 
   return (
-    <div className="contact-app h-full overflow-y-auto bg-bg">
+    <div className="contact-app h-full overflow-y-auto" data-variant={variant}>
       <div className="contact-doc mx-auto flex w-full max-w-5xl flex-col">
         <AnimatePresence mode="wait">
           {status === "success" ? (
@@ -537,10 +539,10 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
             >
               <motion.section variants={reveal.item(reduced)} aria-labelledby="contact-heading" className="flex min-w-0 flex-col gap-5">
                 <header className="flex flex-col gap-2">
-                  <h1 id="contact-heading" className="font-display text-[clamp(1.75rem,5cqi,2.25rem)] leading-tight text-text">
+                  <h1 id="contact-heading" className="font-display text-head text-text">
                     Send a message
                   </h1>
-                  <p className="text-sm text-text-secondary leading-relaxed max-w-[56ch]">
+                  <p className="text-body text-text-secondary max-w-[56ch]">
                     Hiring for a role or have a project in mind? Send a note. It goes straight to my inbox.
                     All fields are required unless marked optional.
                   </p>
@@ -637,12 +639,11 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
                       className={`${PRIMARY_BTN} ${submitting ? "cursor-progress opacity-70" : ""}`}
                     >
                       {submitting ? "Sending" : "Send message"}
-                      <span
-                        aria-hidden
-                        className={submitting ? "motion-safe:animate-spin" : ""}
-                      >
-                        {submitting ? "◴" : "→"}
-                      </span>
+                      {submitting && (
+                        <span aria-hidden className="motion-safe:animate-spin">
+                          ◴
+                        </span>
+                      )}
                     </button>
                   </div>
                 </form>

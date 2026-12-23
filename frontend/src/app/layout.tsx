@@ -46,8 +46,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    // The top edge of the Zakim wallpaper in each theme (phone crop), so the
+    // browser chrome runs into the sky without a seam.
+    { media: '(prefers-color-scheme: dark)', color: '#0f1a1d' },
+    { media: '(prefers-color-scheme: light)', color: '#bccad0' },
   ],
 };
 

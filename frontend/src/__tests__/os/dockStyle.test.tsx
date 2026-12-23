@@ -5,20 +5,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { useOSStore } from '@/store/osStore';
 import { useThemeStore } from '@/store/themeStore';
-import { FLAVORS } from '@/lib/appTile';
 
 vi.mock('@/components/os/Launchpad', () => ({ Launchpad: () => null }));
 vi.mock('@/components/os/FirstVisitHint', () => ({ default: () => null }));
 
 import Taskbar from '@/components/os/Taskbar';
 
-/** The dock in the color palette: navy glass, running dots in the app's family color. */
+/** The dock: theme glass, nested corners, running dots in one ink. */
 
 const dock = () => document.querySelector<HTMLElement>('nav[aria-label="Dock"]')!;
-const runningDot = (label: RegExp) =>
-  [...document.querySelectorAll<HTMLElement>('button')]
-    .find((b) => label.test(b.getAttribute('aria-label') ?? ''))!
-    .querySelector<HTMLElement>('[data-running-dot]');
 
 beforeEach(() => {
   localStorage.clear();
@@ -26,38 +21,36 @@ beforeEach(() => {
   useThemeStore.setState({ palette: 'color', mode: 'dark' });
 });
 
-describe('dock (color palette)', () => {
-  it('tints the glass navy in dark mode', () => {
+describe('dock', () => {
+  it('uses the theme glass with one shade-tinted shadow', () => {
     render(<Taskbar />);
-    expect(dock().style.background).toBe('oklch(0.22 0.05 268 / 0.55)');
-    expect(dock().style.boxShadow).toContain('#0d173840');
+    expect(dock().style.background).toBe('rgb(var(--glass) / 0.58)');
+    expect(dock().style.boxShadow).toContain('rgb(var(--shade) / 0.55)');
+    expect(dock().getAttribute('style')).not.toMatch(/50, ?50, ?93|0d1738/);
   });
 
-  it('tints the glass a cool white in light mode', () => {
-    useThemeStore.setState({ mode: 'light' });
+  it('nests the corners: shelf 22, padding 8, gap 8', () => {
     render(<Taskbar />);
-    expect(dock().style.background).toBe('oklch(0.98 0.005 248 / 0.6)');
+    expect(dock().className).toContain('rounded-[22px]');
+    expect(dock().className).toContain('p-2');
+    expect(dock().className).toContain('gap-2');
   });
 
-  it('colors the running dot with the app family color', () => {
+  it('draws the running dot in one ink, outside the magnified button', () => {
     useOSStore.getState().openWindow('about-me');
     render(<Taskbar />);
-    expect(FLAVORS.chroma.back).toBe('#00d4ff');
-    expect(runningDot(/^About Me, open/)!.style.background).toBe('rgb(0, 212, 255)');
+    const button = document.querySelector<HTMLElement>('[data-dock-app="about-me"]')!;
+    expect(button.getAttribute('aria-label')).toMatch(/^About Me, open/);
+    expect(button.querySelector('[data-running-dot]')).toBeNull();
+    const dot = button.parentElement!.querySelector<HTMLElement>('[data-running-dot]')!;
+    expect(dot.className).toContain('bg-text');
+    expect(dot.className).toContain('h-1 w-1');
+    expect(dot.getAttribute('style')).toBeNull();
   });
 
-  it('rings the running dot in light mode so pale family colors still read', () => {
-    useThemeStore.setState({ mode: 'light' });
-    useOSStore.getState().openWindow('about-me');
-    render(<Taskbar />);
-    expect(runningDot(/^About Me, open/)!.style.boxShadow).toBe('0 0 0 1px rgb(var(--color-text) / 0.45)');
-  });
-
-  it('leaves the mono dock as it was', () => {
+  it('uses the same glass in the mono palette', () => {
     useThemeStore.setState({ palette: 'mono' });
-    useOSStore.getState().openWindow('about-me');
     render(<Taskbar />);
-    expect(dock().style.background).toBe('rgba(30, 30, 30, 0.5)');
-    expect(runningDot(/^About Me, open/)!.className).toContain('bg-text/80');
+    expect(dock().style.background).toBe('rgb(var(--glass) / 0.58)');
   });
 });

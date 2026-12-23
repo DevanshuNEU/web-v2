@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileActionRow — a prominent, tappable row for primary actions on a
+ * MobileActionRow - a prominent, tappable row for primary actions on a
  * screen (e.g. "Send Email", "Open on LinkedIn", "Star on GitHub").
  *
  * Compared to MobileListRow:
@@ -70,7 +70,7 @@ export default function MobileActionRow({
 
   // Accent tile survives only in color mode; mono collapses the *default*
   // tile to graphite ink. An explicit iconBackground (e.g. semantic
-  // destructive red) is always honored — that color carries meaning.
+  // destructive red) is always honored - that color carries meaning.
   const resolvedBackground =
     iconBackground ??
     (mono ? 'rgb(var(--color-text))' : 'rgb(var(--color-accent))');
@@ -91,11 +91,11 @@ export default function MobileActionRow({
         {icon}
       </div>
       <div className="flex-1 min-w-0 flex flex-col justify-center">
-        <div className="text-[16px] font-medium text-text truncate">
+        <div className="text-body font-medium text-text truncate">
           {title}
         </div>
         {subtitle && (
-          <div className="text-[13px] text-text-secondary truncate mt-0.5">
+          <div className="text-ui text-text-secondary truncate mt-0.5">
             {subtitle}
           </div>
         )}

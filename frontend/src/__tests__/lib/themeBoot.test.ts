@@ -118,3 +118,32 @@ describe('THEME_BOOT_SCRIPT', () => {
     expect(root.dataset.palette).toBe('color');
   });
 });
+
+describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
+  const preload = () => document.head.querySelector<HTMLLinkElement>('link[rel="preload"][as="image"]')?.getAttribute('href');
+  beforeEach(() => {
+    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+  });
+
+  it('preloads the Zakim desktop still for a first-time visitor', () => {
+    boot();
+    expect(preload()).toBe('/wallpapers/zakim-dark-desktop.webp');
+  });
+
+  it('preloads the phone crop on a phone', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+    boot();
+    expect(preload()).toBe('/wallpapers/zakim-dark-phone.webp');
+  });
+
+  it('preloads a picked still wallpaper, and nothing for a live one', () => {
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-mountain', type: 'static', theme: 'dark', imageUrl: '/wallpapers/dark-mountainNight.webp' } }, version: 3 });
+    expect(preload()).toBe('/wallpapers/dark-mountainNight.webp');
+    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-aurora', type: 'animated', theme: 'dark' } }, version: 3 });
+    expect(preload()).toBeUndefined();
+  });
+});

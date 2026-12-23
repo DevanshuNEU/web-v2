@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobilePushView — iOS UINavigationController.
+ * MobilePushView - iOS UINavigationController.
  *
  * A stack of views where push slides a new view in from the right and pop
  * slides it back out. Anywhere under a <MobilePushView>, children can call
@@ -25,7 +25,7 @@
  *
  * v1 limitation: views are passed as fully-formed React elements, not
  * route definitions. If your view needs the nav stack, capture it in a
- * closure from a parent that holds `useMobileNavigation()` — or pass
+ * closure from a parent that holds `useMobileNavigation()` - or pass
  * `nav` down via props. Route-style declarations (id/component/params)
  * can come later if there's a clear need.
  */

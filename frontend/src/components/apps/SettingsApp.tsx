@@ -15,8 +15,10 @@
  * own query container, so rows stack under 480px of column and the preview
  * moves beside the controls from 640px of column.
  *
- * All wiring is preserved verbatim - theme mode, palette, accent (Color-gated),
- * wallpaper, sound effects, and analytics opt-out still write to their stores.
+ * Theme offers System (the default: follow the visitor's setting), Light and
+ * Dark; a manual pick persists. Wallpapers lead with the three signature
+ * pictures and keep the rest under More. Palette, accent (Color-gated),
+ * sound effects and the analytics opt-out write to their stores as before.
  *
  * Animation contract (shared with AboutMeApp / ResumeApp): content reveals
  * ONCE on mount via a staggered container, never on scroll - a windowed inner
@@ -24,15 +26,16 @@
  * scroll computation with a bottom-of-scroll fallback so the last group still
  * highlights; no IntersectionObserver, no global listeners.
  *
- * Monochrome contract: three tones only (text / text-secondary / bg+border).
- * The single inherently-colorful control - the accent picker - is gated to the
- * Color palette, as before. Everything else branches via useIsMono().
+ * Color contract: ink, secondary ink, window and border, plus the one accent
+ * (its tokens, so a visitor's own accent and the mono palette both follow) for
+ * selected states and switches. The accent picker is gated to the Color
+ * palette, as before.
  *
  * Micro-interactions (restrained, reduced-motion gated, mono-safe):
  *   (a) a LIVE PREVIEW tile that reflects the current mode / palette / accent /
  *       wallpaper choice in real time - a tiny editorial "window" mockup;
- *   (b) a satisfying spring on the monochrome toggle knob;
- *   (c) a one-shot hairline pulse + transient "Applied" mono tag on the row
+ *   (b) a spring on the toggle knob;
+ *   (c) a one-shot hairline pulse and a transient "Applied" tag on the row
  *       whose value last changed.
  */
 
@@ -44,14 +47,20 @@ import React, {
 } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme, ACCENT_COLORS } from '@/store/themeStore';
 import type { Wallpaper } from '@/store/themeStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
-import { getWallpapersForTheme } from '@/data/wallpapers';
+import {
+  groupWallpapersForTheme,
+  isSignatureWallpaper,
+  wallpaperStill,
+  wallpaperSwatch,
+} from '@/data/wallpapers';
+import { hexToRgb, inkOn, triple } from '@/lib/accent';
 import { CURRENT_VERSION } from '@/data/changelog';
 import {
   isSoundEnabled,
@@ -86,6 +95,14 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 
 const SECTION_DOM_ID = (id: SectionId) => `settings-section-${id}`;
 
+/** System follows the visitor's setting (the default); Light and Dark stick. */
+type ThemeChoice = 'system' | 'light' | 'dark';
+const THEME_OPTIONS: { id: ThemeChoice; label: string }[] = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+];
+
 /* ------------------------------------------------------------------ */
 /*  Applied pulse - shared "a setting just changed" feedback.          */
 /*                                                                     */
@@ -119,7 +136,7 @@ function useAppliedPulse(reduced: boolean | null) {
   return { pinged, ping };
 }
 
-/** Transient "Applied" mono tag, shown next to a row that just changed. Its
+/** Transient "Applied" tag, shown next to a row that just changed. Its
  *  wrapper is a polite live region, so screen readers hear it too. */
 function AppliedTag({ show, reduced }: { show: boolean; reduced: boolean | null }) {
   return (
@@ -131,7 +148,7 @@ function AppliedTag({ show, reduced }: { show: boolean; reduced: boolean | null 
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="font-mono-meta text-text"
+            className="text-ui font-medium text-text-secondary"
           >
             Applied
           </motion.span>
@@ -170,7 +187,7 @@ function SettingRow({
         <div className="flex min-w-0 flex-col gap-1">
           <MetaLabel className="text-text">{label}</MetaLabel>
           {hint !== undefined && (
-            <span className="text-sm leading-snug text-text-secondary">
+            <span className="text-ui text-text-secondary">
               {hint}
             </span>
           )}
@@ -202,11 +219,9 @@ function SettingRow({
 }
 
 /* ------------------------------------------------------------------ */
-/*  MonoToggle - restrained monochrome switch.                         */
-/*                                                                     */
-/*  No colored "on" state: the track fills graphite (bg-text) when on, */
-/*  hairline-bordered + empty when off; the knob is bg-bg and springs   */
-/*  across. Mono-safe by construction (no hue, only fill + border).     */
+/*  MonoToggle - the switch. On fills the track with the accent fill   */
+/*  (ink in mono, which rewrites the accent tokens); off is a hairline */
+/*  track. The knob springs across.                                     */
 /* ------------------------------------------------------------------ */
 
 function MonoToggle({
@@ -228,7 +243,7 @@ function MonoToggle({
       aria-label={label}
       onClick={() => onChange(!on)}
       className={`relative h-6 w-11 shrink-0 rounded-full border transition-[background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]
-                  ${on ? 'border-text bg-text' : 'border-text-secondary bg-transparent'}`}
+                  ${on ? 'border-accent-fill bg-accent-fill' : 'border-text-secondary bg-transparent'}`}
     >
       <motion.span
         aria-hidden
@@ -241,18 +256,18 @@ function MonoToggle({
           reduced,
         )}
         className={`absolute left-1 top-1/2 h-4 w-4 rounded-full shadow-sm
-                    ${on ? 'bg-bg' : 'bg-text'}`}
+                    ${on ? 'bg-on-accent' : 'bg-text-secondary'}`}
       />
     </button>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  EditorialChoice - two-option segmented control (mode / palette).   */
+/*  EditorialChoice - segmented control (theme / palette).             */
 /*                                                                     */
-/*  A hairline box with the active option filled ink-on-paper, so the   */
-/*  choice reads at a glance in light, dark, mono and color. Exposed as a */
-/*  radiogroup: arrow keys move the selection, one tab stop.            */
+/*  A hairline box with the active option filled with the accent, so   */
+/*  the choice reads at a glance in light, dark, mono and color. Exposed */
+/*  as a radiogroup: arrow keys move the selection, one tab stop.       */
 /* ------------------------------------------------------------------ */
 
 function EditorialChoice<T extends string>({
@@ -276,7 +291,7 @@ function EditorialChoice<T extends string>({
     refs.current[n]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex border border-text-secondary">
+    <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-lg border border-border p-0.5">
       {options.map(({ id, label: optionLabel }, i) => {
         const active = value === id;
         return (
@@ -289,8 +304,8 @@ function EditorialChoice<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`font-mono-meta min-h-[36px] min-w-[4.5rem] px-3.5 transition-colors duration-150
-                        ${active ? 'bg-text font-semibold text-bg' : 'text-text-secondary hover:text-text'}`}
+            className={`min-h-[32px] min-w-[4.5rem] rounded-md px-3.5 text-ui font-medium transition-colors duration-150
+                        ${active ? 'bg-accent-fill text-on-accent' : 'text-text-secondary hover:bg-text/[0.06] hover:text-text'}`}
           >
             {optionLabel}
           </button>
@@ -311,38 +326,26 @@ function EditorialChoice<T extends string>({
 
 function LivePreview({
   mode,
-  accentColor,
   wallpaper,
   reduced,
 }: {
   mode: 'light' | 'dark';
-  accentColor: string;
   wallpaper: Wallpaper | null;
   reduced: boolean | null;
 }) {
   const mono = useIsMono();
 
-  const still = wallpaper?.imageUrl ?? wallpaper?.previewUrl;
-  const wallStyle: React.CSSProperties = still
-    ? { backgroundImage: `url(${still})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : wallpaper?.thumbnail
-      ? { background: wallpaper.thumbnail }
-      : wallpaper?.gradientConfig
-        ? {
-            background: `linear-gradient(${wallpaper.gradientConfig.angle}deg, ${wallpaper.gradientConfig.colors.join(',')})`,
-          }
-        : { background: mode === 'dark' ? '#0b0b0c' : '#f3f3f3' };
+  const wallStyle: React.CSSProperties = { background: wallpaperSwatch(wallpaper) };
 
-  // The mock window's surface tracks the chosen mode so the preview reads
-  // as the actual theme, not the current app chrome.
-  const surface = mode === 'dark' ? '#161617' : '#ffffff';
-  const surfaceLine = mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)';
+  // The mock window is the real window color of the chosen theme.
+  const surface = 'rgb(var(--color-window))';
+  const surfaceLine = 'rgb(var(--color-border))';
   const dot = mode === 'dark' ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';
 
   return (
     <div className="flex flex-col gap-2" aria-hidden>
       <div
-        className="relative aspect-[16/10] w-full overflow-hidden border border-border"
+        className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border"
         style={{ filter: mono ? 'grayscale(1)' : undefined }}
       >
         {/* Wallpaper plate. */}
@@ -375,11 +378,11 @@ function LivePreview({
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: dot }} />
             <span
               className="ml-auto h-2 w-2 rounded-full"
-              style={{ background: mono ? dot : accentColor }}
+              style={{ background: mono ? dot : 'rgb(var(--color-accent-fill))' }}
               aria-hidden
             />
           </div>
-          {/* Body: a couple of mono text-rule stand-ins. */}
+          {/* Body: a few text-rule stand-ins. */}
           <div className="flex flex-1 flex-col gap-1.5 p-2.5">
             <span className="h-1.5 w-3/4 rounded-full" style={{ background: surfaceLine }} />
             <span className="h-1.5 w-1/2 rounded-full" style={{ background: surfaceLine }} />
@@ -393,7 +396,8 @@ function LivePreview({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Wallpaper thumbnail - reframed with hairlines, monochrome chrome.  */
+/*  Wallpaper thumbnail: the picture, its name under it, an accent ring */
+/*  and check when selected.                                            */
 /* ------------------------------------------------------------------ */
 
 function WallpaperThumb({
@@ -406,51 +410,38 @@ function WallpaperThumb({
   onSelect: (wp: Wallpaper) => void;
 }) {
   const mono = useIsMono();
+  const still = wallpaperStill(wp);
   return (
     <button
       type="button"
       onClick={() => onSelect(wp)}
       aria-label={`Use ${wp.name} wallpaper`}
       aria-pressed={selected}
-      className={`group relative w-full overflow-hidden border transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]
-                  ${selected ? 'border-text ring-2 ring-text ring-offset-2 ring-offset-bg' : 'border-border [@media(hover:hover)and(pointer:fine)]:hover:border-text/50'}`}
-      style={{ aspectRatio: '16/9', filter: mono ? 'grayscale(1)' : undefined }}
+      className="group flex min-w-0 flex-col gap-1.5 rounded-lg text-left"
     >
-      {wp.imageUrl || wp.previewUrl ? (
-        <Image src={(wp.imageUrl ?? wp.previewUrl) as string} alt="" fill sizes="(min-width: 1200px) 320px, 240px" className="object-cover" />
-      ) : wp.thumbnail ? (
-        <div className="absolute inset-0" style={{ background: wp.thumbnail }} />
-      ) : wp.gradientConfig ? (
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `linear-gradient(${wp.gradientConfig.angle}deg, ${wp.gradientConfig.colors.join(',')})`,
-          }}
-        />
-      ) : (
-        <div className="absolute inset-0 bg-bg" />
-      )}
+      <span
+        className={`relative block w-full overflow-hidden rounded-lg transition-[box-shadow,transform] duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] group-active:scale-[0.98]
+                    ${selected ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'ring-1 ring-border [@media(hover:hover)and(pointer:fine)]:group-hover:ring-text-secondary'}`}
+        style={{ aspectRatio: '16/10', filter: mono ? 'grayscale(1)' : undefined }}
+      >
+        {still ? (
+          <Image src={still} alt="" fill sizes="(min-width: 1200px) 320px, 240px" className="object-cover" />
+        ) : (
+          <span className="absolute inset-0" style={{ background: wallpaperSwatch(wp) }} />
+        )}
 
-      {/* Live tag - mono, hairline-bordered, no color. */}
-      {wp.type === 'animated' && (
-        <span className="absolute left-1.5 top-1.5 border border-text/70 bg-bg/70 px-1.5 py-0.5 font-mono-meta text-text backdrop-blur-sm">
-          Live
-        </span>
-      )}
-
-      {/* Selected marker - an ink check badge in the corner. */}
-      {selected && (
-        <span
-          aria-hidden
-          className="absolute right-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center bg-text text-bg shadow-sm"
-        >
-          <Check size={13} strokeWidth={2.5} />
-        </span>
-      )}
-
-      {/* Name plate - mono label over a hairline-darkened base. */}
-      <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-6 text-left font-mono-meta text-white">
-        {wp.name}
+        {selected && (
+          <span
+            aria-hidden
+            className="absolute right-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full bg-accent-fill text-on-accent shadow-sm"
+          >
+            <Check size={13} strokeWidth={2.5} />
+          </span>
+        )}
+      </span>
+      <span className="flex items-baseline gap-1.5 truncate text-ui">
+        <span className={`truncate ${selected ? 'font-medium text-text' : 'text-text-secondary'}`}>{wp.name}</span>
+        {wp.type === 'animated' && <span className="text-text-secondary">, live</span>}
       </span>
     </button>
   );
@@ -463,7 +454,9 @@ function WallpaperThumb({
 function AppearanceBody({ reduced }: { reduced: boolean | null }) {
   const {
     mode,
+    followSystem,
     setMode,
+    setFollowSystem,
     palette,
     setPalette,
     accentColor,
@@ -473,14 +466,17 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
   } = useTheme();
   const { pinged, ping } = useAppliedPulse(reduced);
 
-  const available = getWallpapersForTheme(mode);
-  const animated = available.filter((w) => w.type === 'animated');
-  const staticWps = available.filter((w) => w.type === 'static');
+  const { signature, more } = groupWallpapersForTheme(mode);
+  // More starts open when the current wallpaper lives there, so the pick is
+  // never hidden.
+  const [moreOpen, setMoreOpen] = useState(() => !!wallpaper && !isSignatureWallpaper(wallpaper));
 
   // No toasts here: the whole screen changes, and the row says "Applied".
-  const handleMode = (next: 'light' | 'dark') => {
-    if (next === mode) return;
-    setMode(next);
+  const themeChoice: ThemeChoice = followSystem ? 'system' : mode;
+  const handleTheme = (next: ThemeChoice) => {
+    if (next === themeChoice) return;
+    if (next === 'system') setFollowSystem(true);
+    else setMode(next);
     ping('mode');
   };
 
@@ -496,7 +492,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
   };
 
   const accentName =
-    Object.entries(ACCENT_COLORS).find(([, c]) => c === accentColor)?.[0] ?? 'Custom';
+    Object.entries(ACCENT_COLORS).find(([, c]) => c === accentColor)?.[0] ?? 'custom';
 
   return (
     <div className="flex flex-col gap-10">
@@ -507,19 +503,20 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
           <Hairline />
           <SettingRow
             label="Theme"
-            hint="Light or dark, across every window."
+            hint={
+              followSystem
+                ? `Follows your system setting, ${mode} right now.`
+                : `Stays ${mode}, whatever your system says.`
+            }
             reduced={reduced}
             pulse={pinged === 'mode'}
             applied={pinged === 'mode'}
             control={
-              <EditorialChoice
+              <EditorialChoice<ThemeChoice>
                 label="Theme"
-                options={[
-                  { id: 'light', label: 'Light' },
-                  { id: 'dark', label: 'Dark' },
-                ]}
-                value={mode}
-                onChange={handleMode}
+                options={THEME_OPTIONS}
+                value={themeChoice}
+                onChange={handleTheme}
               />
             }
           />
@@ -528,7 +525,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
             hint={
               palette === 'mono'
                 ? 'Black and white.'
-                : 'Navy tiles, two-tone icons.'
+                : 'Slate tiles, two-tone icons, one accent.'
             }
             reduced={reduced}
             pulse={pinged === 'palette'}
@@ -578,20 +575,22 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
                           }}
                           aria-label={`Set accent ${name}`}
                           aria-pressed={isActive}
-                          className="relative grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)and(pointer:fine)]:hover:scale-110 active:scale-[0.97]"
+                          className="relative grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] [@media(hover:hover)and(pointer:fine)]:hover:scale-110 active:scale-[0.97]"
                           style={{
                             background: color,
                             boxShadow: isActive
-                              ? `0 0 0 2px rgb(var(--color-bg)), 0 0 0 4px rgb(var(--color-text))`
-                              : '0 1px 3px rgba(0,0,0,0.18)',
+                              ? '0 0 0 2px rgb(var(--color-bg)), 0 0 0 4px rgb(var(--color-accent))'
+                              : 'inset 0 0 0 0.5px rgb(0 0 0 / 0.2)',
                           }}
                         >
-                          {isActive && <Check size={15} strokeWidth={3} aria-hidden className="text-white" />}
+                          {isActive && (
+                            <Check size={15} strokeWidth={3} aria-hidden style={{ color: swatchInk(color) }} />
+                          )}
                         </button>
                       );
                     })}
                   </div>
-                  <p className="font-mono-meta capitalize text-text-secondary">{accentName}</p>
+                  <p className="text-ui capitalize text-text-secondary">{accentName}</p>
                 </div>
                 <Hairline />
               </motion.div>
@@ -602,59 +601,62 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
         <div className="hidden [@container(min-width:640px)]:block">
           <LivePreview
             mode={mode}
-            accentColor={accentColor}
             wallpaper={wallpaper}
             reduced={reduced}
           />
         </div>
       </div>
 
-      {/* Wallpaper - thumbnail grids that add columns as the window grows. */}
+      {/* Wallpaper: the three signature pictures, then everything else
+          behind More. Grids add columns as the window grows. */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <div className="flex items-baseline gap-3">
             <MetaLabel className="text-text">Wallpaper</MetaLabel>
             <AppliedTag show={pinged === 'wallpaper'} reduced={reduced} />
           </div>
-          <span className="font-mono-meta text-text-secondary">
+          <span className="text-ui text-text-secondary">
             {wallpaper?.name ?? 'None'}
-            {wallpaper?.type === 'animated' && <span className="ml-1">/ live</span>}
+            {wallpaper?.type === 'animated' && ', live'}
           </span>
         </div>
 
-        {animated.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <MetaLabel as="p" className="text-text-secondary">
-              Live
-            </MetaLabel>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3" data-testid="wallpaper-grid-live">
-              {animated.map((wp) => (
-                <WallpaperThumb
-                  key={wp.id}
-                  wp={wp}
-                  selected={wallpaper?.id === wp.id}
-                  onSelect={handleWallpaper}
-                />
-              ))}
-            </div>
+        <div className="grid grid-cols-2 gap-4 [@container(min-width:420px)]:grid-cols-3" data-testid="wallpaper-grid-signature">
+          {signature.map((wp) => (
+            <WallpaperThumb key={wp.id} wp={wp} selected={wallpaper?.id === wp.id} onSelect={handleWallpaper} />
+          ))}
+        </div>
+
+        {more.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              aria-expanded={moreOpen}
+              aria-controls="settings-more-wallpapers"
+              className="inline-flex min-h-[32px] items-center gap-1.5 self-start rounded-md text-ui font-medium text-text-secondary hover:text-text"
+            >
+              <ChevronRight
+                size={14}
+                strokeWidth={2.25}
+                aria-hidden
+                className={`transition-transform duration-150 ${moreOpen ? 'rotate-90' : ''}`}
+              />
+              More
+            </button>
+            {moreOpen && (
+              <div
+                id="settings-more-wallpapers"
+                className="grid grid-cols-2 gap-4 [@container(min-width:420px)]:grid-cols-3 [@container(min-width:720px)]:grid-cols-4"
+                data-testid="wallpaper-grid-more"
+              >
+                {more.map((wp) => (
+                  <WallpaperThumb key={wp.id} wp={wp} selected={wallpaper?.id === wp.id} onSelect={handleWallpaper} />
+                ))}
+              </div>
+            )}
           </div>
         )}
-
-        <div className="flex flex-col gap-2">
-          <MetaLabel as="p" className="text-text-secondary">
-            Static
-          </MetaLabel>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3" data-testid="wallpaper-grid-static">
-            {staticWps.map((wp) => (
-              <WallpaperThumb
-                key={wp.id}
-                wp={wp}
-                selected={wallpaper?.id === wp.id}
-                onSelect={handleWallpaper}
-              />
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -729,14 +731,14 @@ function PrivacyBody({ reduced }: { reduced: boolean | null }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
+      <p className="max-w-[60ch] text-body text-text-secondary">
         This portfolio records anonymous, session-only usage to understand which
         apps people open. No accounts, no personal data, no cross-site tracking.
       </p>
       <div className="flex flex-col">
         <Hairline />
         <SettingRow
-          label="Usage Analytics"
+          label="Usage analytics"
           hint={
             analyticsOn
               ? 'Anonymous, this session only. Shows me which apps people open.'
@@ -749,7 +751,7 @@ function PrivacyBody({ reduced }: { reduced: boolean | null }) {
             <MonoToggle
               on={analyticsOn}
               onChange={toggleAnalytics}
-              label="Usage Analytics"
+              label="Usage analytics"
               reduced={reduced}
             />
           }
@@ -774,17 +776,17 @@ function AboutBody() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <p className="font-display text-2xl leading-tight text-text">devOS {CURRENT_VERSION}</p>
-        <p className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
+        <p className="font-display text-title text-text">devOS {CURRENT_VERSION}</p>
+        <p className="max-w-[60ch] text-body text-text-secondary">
           Built by Devanshu Chicholikar with {STACK.slice(0, -1).join(', ')} and {STACK[STACK.length - 1]}.
         </p>
       </div>
       <button
         type="button"
         onClick={() => useOSStore.getState().openWindow('changelog')}
-        className="inline-flex self-start border border-text px-3.5 py-2 font-mono-meta text-text
-                   transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]
-                   hover:bg-text hover:text-bg active:scale-[0.97]"
+        className="inline-flex min-h-[32px] items-center self-start rounded-lg border border-border px-3.5 text-ui font-medium text-text
+                   transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.25,1,0.5,1)]
+                   hover:bg-text/[0.06] active:scale-[0.97]"
       >
         See what changed
       </button>
@@ -806,7 +808,8 @@ function SectionBody({ id, reduced }: { id: SectionId; reduced: boolean | null }
 }
 
 /* ------------------------------------------------------------------ */
-/*  Index rail (desktop) - numbered scroll-spy navigation, monochrome. */
+/*  Index rail (desktop) - scroll-spy navigation. The active row is a  */
+/*  filled row (8% ink, radius 8, inset 8px from the edge).            */
 /* ------------------------------------------------------------------ */
 
 const RAIL_MARKER_ID = 'settings-rail-active';
@@ -828,13 +831,13 @@ function RailRow({
       onClick={onClick}
       data-testid="rail-row"
       aria-current={active ? 'true' : undefined}
-      className="group relative flex w-full items-center gap-3 px-4 py-2 text-left"
+      className="group relative flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left"
     >
       {active && (
         <motion.span
           layoutId={RAIL_MARKER_ID}
           aria-hidden
-          className="absolute left-0 top-1/2 h-[1.1em] w-[2px] -translate-y-1/2 bg-text"
+          className="absolute inset-0 rounded-lg bg-text/[0.08]"
           transition={withReduced(
             { type: 'spring', stiffness: 520, damping: 40, mass: 0.6 },
             reduced,
@@ -842,9 +845,9 @@ function RailRow({
         />
       )}
       <span
-        className={`font-display min-w-0 flex-1 truncate transition-transform ${
-          active ? 'text-text font-medium' : 'text-text-secondary group-hover:text-text'
-        } ${reduced ? '' : '[@media(hover:hover)and(pointer:fine)]:group-hover:translate-x-0.5'}`}
+        className={`relative min-w-0 flex-1 truncate text-ui font-medium ${
+          active ? 'text-text' : 'text-text-secondary group-hover:text-text'
+        }`}
       >
         {label}
       </span>
@@ -948,7 +951,7 @@ function DesktopSettings() {
           <MetaLabel as="p">Preferences</MetaLabel>
         </div>
         <Hairline />
-        <div className="flex flex-col py-2">
+        <div className="flex flex-col gap-0.5 p-2">
           {SECTIONS.map(({ id, label }) => (
             <RailRow
               key={id}
@@ -981,7 +984,7 @@ function DesktopSettings() {
             >
               <h2
                 id={`${SECTION_DOM_ID(id)}-title`}
-                className="font-display text-[1.5rem] leading-tight text-text"
+                className="font-display text-title text-text"
               >
                 {label}
               </h2>
@@ -994,4 +997,10 @@ function DesktopSettings() {
       </div>
     </div>
   );
+}
+
+/** Check-mark ink on an accent swatch: dark on light colors, white on dark. */
+function swatchInk(hex: string): string {
+  const rgb = hexToRgb(hex);
+  return rgb ? `rgb(${triple(inkOn(rgb))})` : 'white';
 }

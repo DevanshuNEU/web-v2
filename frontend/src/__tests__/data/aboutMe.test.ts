@@ -17,7 +17,9 @@ import {
   building,
   buildingIntro,
   specs,
+  results,
 } from '../../data/aboutMe';
+import { projectMeta } from '../../data/projectMeta';
 
 describe('identity', () => {
   it('has non-empty name', () => expect(identity.name.trim()).not.toBe(''));
@@ -67,6 +69,50 @@ describe('masthead one-liner + chip', () => {
   });
 });
 
+describe('masthead copy', () => {
+  it('one-liner drops the "actually works" filler', () => {
+    expect(oneLiner).not.toMatch(/actually works/i);
+  });
+
+  it('role line has no middle dot (rendered joined with a comma)', () => {
+    expect(mastheadSpecLine.join(', ')).not.toMatch(/\u00B7/);
+  });
+});
+
+describe('results (the three numbers under the About masthead)', () => {
+  it('has exactly three results', () => {
+    expect(results).toHaveLength(3);
+  });
+
+  it.each(results)('$figure for $project comes from projectMeta.ts', (r) => {
+    const meta = projectMeta[r.source];
+    expect(meta, `no projectMeta entry "${r.source}"`).toBeDefined();
+    expect(meta.displayName).toBe(r.project);
+    // The figure must appear in that project's own measured text (an
+    // achievement metric or the story), never be invented or rounded here.
+    const measured = [
+      ...meta.achievements.map(a => a.metric),
+      ...meta.story,
+    ].join(' ');
+    expect(measured).toContain(r.figure);
+    // Every number in the caption must be in that project's text too.
+    const corpus = [
+      ...meta.achievements.flatMap(a => [a.metric, a.label, a.detail]),
+      ...meta.story,
+    ].join(' ');
+    for (const n of r.caption.match(/\d+(?:\.\d+)?/g) ?? []) {
+      expect(corpus, `caption number ${n}`).toContain(n);
+    }
+  });
+
+  it('a simulated result says so in its caption', () => {
+    for (const r of results) {
+      const a = projectMeta[r.source].achievements.find(x => x.metric === r.figure);
+      if (a && /simulated/i.test(a.label)) expect(r.caption).toMatch(/simulated/i);
+    }
+  });
+});
+
 describe('building', () => {
   it('describes each shipped project exactly once', () => {
     const names = building.map(b => b.name);
@@ -111,6 +157,8 @@ describe('persona guard: no student / seeking / visa framing in visitor copy', (
     identity.availability,
     ...mastheadSpecLine,
     ...specs.flatMap(s => [s.key, s.value]),
+    oneLiner,
+    ...results.flatMap(r => [r.figure, r.project, r.caption]),
   ];
 
   it.each(visitorStrings)('"%s" is persona-clean', (s) => {

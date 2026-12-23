@@ -12,16 +12,13 @@ import {
 } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useOSStore } from '@/store/osStore';
-import { useTheme, useThemeStore } from '@/store/themeStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
-import { useIsMono } from '@/hooks/usePalette';
 import { appRegistry, getPinnedApps, getAppLabel } from '@/lib/appRegistry';
 import { openAppWindow } from '@/lib/windowFocus';
 import { spring } from '@/lib/motion';
 import { registerDockIcon, registerLaunchpadButton, sortDockApps } from '@/lib/dockRegistry';
 import { Z } from '@/lib/zLayers';
 import AppIcon from './AppIcon';
-import { FLAVORS } from '@/lib/appTile';
 import { Launchpad } from './Launchpad';
 import { LayoutGrid } from 'lucide-react';
 import type { AppType } from '../../../../shared/types';
@@ -31,39 +28,21 @@ import FirstVisitHint from './FirstVisitHint';
 /*  Constants                                                          */
 /* ------------------------------------------------------------------ */
 
-// Dock glass. Color: tinted navy with Stripe's xl shadow geometry (research
-// note on Stripe icons and color, section 5.6). Mono: neutral glass.
-const COLOR_DOCK = {
-  dark: {
-    background: 'oklch(0.22 0.05 268 / 0.55)',
-    border: '1px solid oklch(1 0 0 / 0.10)',
-    boxShadow: '0 20px 80px -16px #0d173840, 0 10px 60px -16px #0d173833',
-  },
-  light: {
-    background: 'oklch(0.98 0.005 248 / 0.6)',
-    border: '1px solid oklch(1 0 0 / 0.10)',
-    boxShadow: '0 20px 80px -16px #0d173840, 0 10px 60px -16px #0d173833',
-  },
-} as const;
-const MONO_DOCK = {
-  dark: {
-    background: 'rgba(30, 30, 30, 0.5)',
-    border: '1px solid rgba(255, 255, 255, 0.18)',
-    boxShadow: '0 8px 32px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.05) inset',
-  },
-  light: {
-    background: 'rgba(243, 243, 243, 0.55)',
-    border: '1px solid rgba(0, 0, 0, 0.10)',
-    boxShadow: '0 8px 32px rgba(0,0,0,0.15), 0 1px 0 rgba(255,255,255,0.5) inset',
-  },
+// Dock glass: the one glass surface besides the identity card. Theme tokens
+// from globals.css, so both palettes and both themes share one recipe.
+const DOCK_STYLE = {
+  background: 'rgb(var(--glass) / 0.58)',
+  backdropFilter: 'blur(24px) saturate(150%)',
+  WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+  boxShadow: '0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 16px 40px -12px rgb(var(--shade) / 0.55)',
 } as const;
 
 const BASE_SIZE = 48;   // resting icon size in px
-const MAX_SIZE  = 72;   // max icon size at peak magnification
-const MAG_RANGE = 140;  // px radius of magnification effect
+const MAX_SIZE  = 60;   // max icon size at peak magnification
+const MAG_RANGE = 110;  // px radius of magnification effect
 
 /* ------------------------------------------------------------------ */
-/*  Magnification hook — returns a spring-smoothed scale MotionValue  */
+/*  Magnification hook: returns a spring-smoothed scale MotionValue  */
 /* ------------------------------------------------------------------ */
 
 function useDockMagnification(
@@ -104,9 +83,9 @@ function DockLabel({ show, reduced, children }: { show: boolean; reduced: boolea
           exit={reduced ? { opacity: 0, x: '-50%' } : { opacity: 0, x: '-50%', y: 4, scale: 0.96 }}
           transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
           style={{ transformOrigin: 'center bottom' }}
-          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-8
-                     whitespace-nowrap rounded-md border border-border bg-surface/90 px-2 py-1
-                     text-[12px] font-medium text-text shadow-lg backdrop-blur-md"
+          className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-6
+                     whitespace-nowrap rounded-md bg-window px-2 py-1
+                     text-caption font-medium text-text shadow-window"
         >
           {children}
         </motion.span>
@@ -119,8 +98,8 @@ function DockLabel({ show, reduced, children }: { show: boolean; reduced: boolea
 /*  Dock icon                                                          */
 /*                                                                     */
 /*  Two-layer approach so magnification actually pushes neighbors:     */
-/*    outer div  — animated WIDTH in the flex layout (pushes others)   */
-/*    inner btn  — visual SCALE (grows upward via origin-bottom)       */
+/*    outer div: animated WIDTH in the flex layout (pushes others)   */
+/*    inner btn: visual SCALE (grows upward via origin-bottom)       */
 /* ------------------------------------------------------------------ */
 
 interface DockIconProps {
@@ -149,8 +128,6 @@ function DockIcon({ appType, mouseX, onClick, isRunning, isMinimized, reduced }:
   const layoutWidth = useTransform(scale, (s) => Math.round(s * BASE_SIZE));
 
   const reg = appRegistry[appType];
-  const mono = useIsMono();
-  const dark = useThemeStore(s => s.mode === 'dark');
   if (!reg) return null;
 
   const label = getAppLabel(appType);
@@ -181,24 +158,17 @@ function DockIcon({ appType, mouseX, onClick, isRunning, isMinimized, reduced }:
         aria-label={`${label.title}${isMinimized ? ', minimized' : isRunning ? ', open' : ''}`}
       >
         <AppIcon appType={appType} size={BASE_SIZE} />
-
-        {isRunning && !isMinimized && (
-          <span
-            data-running-dot
-            className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${mono ? 'bg-text/80' : ''}`}
-            // Pale family colors vanish on the light dock glass, so light mode
-            // adds a hairline ring in the text color.
-            style={
-              mono
-                ? undefined
-                : {
-                    background: FLAVORS[reg.flavor].back,
-                    boxShadow: dark ? undefined : '0 0 0 1px rgb(var(--color-text) / 0.45)',
-                  }
-            }
-          />
-        )}
       </motion.button>
+
+      {/* Running dot: outside the scaled button so it stays 4px, centered in
+          the shelf's 8px bottom padding. */}
+      {isRunning && !isMinimized && (
+        <span
+          data-running-dot
+          aria-hidden
+          className="pointer-events-none absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-text"
+        />
+      )}
     </motion.div>
   );
 }
@@ -211,14 +181,13 @@ function DockDivider() {
   return (
     <div
       aria-hidden
-      className="w-px bg-text/20 mx-1 self-stretch flex-shrink-0"
-      style={{ minHeight: BASE_SIZE }}
+      className="h-8 w-px flex-shrink-0 self-center bg-text/15"
     />
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  Launchpad button — magnifies + tooltips exactly like a dock icon, */
+/*  Launchpad button: magnifies + tooltips exactly like a dock icon, */
 /*  so the whole dock responds uniformly as the cursor sweeps across.  */
 /* ------------------------------------------------------------------ */
 
@@ -262,8 +231,8 @@ function LaunchpadButton({ mouseX, reduced, open, onToggle }: LaunchpadButtonPro
         aria-label="Launchpad, explore all apps"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`relative flex items-center justify-center rounded-[12px] border border-text/10 cursor-pointer transition-colors duration-150 ${
-          open ? 'bg-text/[0.2]' : 'bg-text/[0.08] hover:bg-text/[0.14]'
+        className={`relative flex items-center justify-center rounded-[26%] cursor-pointer transition-colors duration-150 ${
+          open ? 'bg-text/20' : 'bg-text/10 hover:bg-text/15'
         }`}
       >
         <LayoutGrid size={22} strokeWidth={1.8} className="text-text" />
@@ -294,8 +263,6 @@ export default function Taskbar() {
     }),
     [openKeys]
   );
-  const { mode } = useTheme();
-  const mono = useIsMono();
 
   const launchpadOpen = useLaunchpadStore(s => s.isOpen);
   const setLaunchpadOpen = useLaunchpadStore(s => s.setOpen);
@@ -311,23 +278,18 @@ export default function Taskbar() {
       <Launchpad open={launchpadOpen} onClose={() => setLaunchpadOpen(false)} />
       <FirstVisitHint launchpadOpen={launchpadOpen} />
 
-      {/* Dock shelf — overflow-visible so scaled icons show above the shelf */}
+      {/* Dock shelf: overflow-visible so scaled icons show above the shelf */}
       <nav
         aria-label="Dock"
-        className="fixed bottom-2 left-1/2 -translate-x-1/2
-                   flex items-end gap-1 px-2.5 pb-2 pt-2
-                   rounded-2xl overflow-visible
+        className="fixed bottom-3 left-1/2 -translate-x-1/2
+                   flex items-end gap-2 p-2
+                   rounded-[22px] overflow-visible
                    max-w-[calc(100vw-2rem)]"
-        style={{
-          zIndex: Z.dock,
-          backdropFilter: 'blur(55px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(55px) saturate(180%)',
-          ...(mono ? MONO_DOCK[mode] : COLOR_DOCK[mode]),
-        }}
+        style={{ zIndex: Z.dock, ...DOCK_STYLE }}
         onMouseMove={(e) => mouseX.set(e.clientX)}
         onMouseLeave={() => mouseX.set(-1)}
       >
-        {/* Launchpad button — magnifies + tooltips like a dock icon */}
+        {/* Launchpad button: magnifies + tooltips like a dock icon */}
         <LaunchpadButton
           mouseX={mouseX}
           reduced={reduced}

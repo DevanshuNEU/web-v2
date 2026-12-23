@@ -73,7 +73,7 @@ export function SoundToggle({ className = '' }: { className?: string }) {
       aria-pressed={on}
       aria-label={on ? 'Sound on' : 'Sound off'}
       title={on ? 'Sound on' : 'Sound off'}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-sm text-text-secondary
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-ui text-text-secondary
                   transition-colors duration-150 hover:text-text ${className}`}
     >
       {on ? <Volume2 size={18} /> : <VolumeX size={18} />}

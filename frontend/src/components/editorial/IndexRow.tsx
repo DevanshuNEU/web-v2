@@ -48,12 +48,12 @@ export default function IndexRow({
   const interactive = href !== undefined || onClick !== undefined;
 
   const tint =
-    'hover:bg-black/[0.035] dark:hover:bg-white/[0.05] transition-colors';
+    'hover:bg-text/[0.05] transition-colors';
 
   const content = (
     <>
       <MetaLabel className="shrink-0 w-10 justify-start">{number}</MetaLabel>
-      <span className="flex-1 min-w-0 editorial-head text-text text-[clamp(1.25rem,3cqi,1.75rem)] leading-tight truncate">
+      <span className="flex-1 min-w-0 editorial-head text-title text-text truncate">
         {title}
       </span>
       {meta !== undefined && (
@@ -63,9 +63,9 @@ export default function IndexRow({
   );
 
   const rowClass = cn(
-    'w-full flex items-center gap-4 py-4 px-1 text-left',
+    'w-full flex items-center gap-4 py-4 px-2 rounded-lg text-left',
     interactive && tint,
-    active && 'bg-black/[0.045] dark:bg-white/[0.06]',
+    active && 'bg-text/[0.08]',
     className,
   );
 

@@ -25,7 +25,7 @@ function Beat({
 }
 
 function P({ children }: { children: React.ReactNode }) {
-  return <p className="text-lg text-text-secondary leading-relaxed">{children}</p>;
+  return <p className="text-body text-text-secondary">{children}</p>;
 }
 
 function LongPart({
@@ -40,8 +40,8 @@ function LongPart({
   return (
     <div className="flex flex-col gap-2">
       {date && <p className="font-mono-meta">{date}</p>}
-      <h4 className="font-display text-text text-xl leading-tight">{title}</h4>
-      <p className="text-base text-text-secondary leading-relaxed">{children}</p>
+      <h4 className="text-body font-medium text-text">{title}</h4>
+      <p className="text-body text-text-secondary">{children}</p>
     </div>
   );
 }
@@ -96,7 +96,7 @@ export function JourneySection() {
           title={
             <>
               10th standard.{" "}
-              <code className="font-mono text-[0.7em] text-text-secondary">
+              <code className="font-mono text-lead text-text-secondary">
                 printf(&quot;Hello World&quot;)
               </code>
             </>
@@ -155,7 +155,7 @@ export function JourneySection() {
         </Beat>
       </ol>
 
-      <p className="text-lg text-text leading-relaxed">
+      <p className="text-body text-text">
         Same kid, same curiosity. Now it&apos;s pointed at the MCP layer, the most
         interesting layer I&apos;ve found yet.
       </p>

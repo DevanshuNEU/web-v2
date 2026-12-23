@@ -22,8 +22,8 @@ function Row({
 }) {
   return (
     <div className="about-row py-4">
-      <Heading className="font-display text-text text-xl leading-tight">{name}</Heading>
-      <div className="flex flex-col gap-2 text-base text-text-secondary leading-relaxed">
+      <Heading className="text-lead font-medium text-text">{name}</Heading>
+      <div className="flex flex-col gap-2 text-body text-text-secondary">
         {children}
       </div>
     </div>
@@ -35,7 +35,7 @@ export function BuildingSection() {
     <div className="flex flex-col gap-10 max-w-[68ch]">
       <div className="flex flex-col gap-4">
         {buildingIntro.map((para) => (
-          <p key={para} className="text-lg text-text-secondary leading-relaxed">
+          <p key={para} className="text-body text-text-secondary">
             {para}
           </p>
         ))}
@@ -48,7 +48,7 @@ export function BuildingSection() {
             <Row name={item.name} level="h3">
               <p>{item.text}</p>
               {item.name === "Portfolio OS" && (
-                <SepList items={portfolioTechStack} className="font-mono text-sm text-text" />
+                <SepList items={portfolioTechStack} className="text-ui text-text" />
               )}
             </Row>
             <Hairline />
@@ -58,7 +58,7 @@ export function BuildingSection() {
 
       <section className="flex flex-col gap-4">
         <h3 className="editorial-head text-text">Learning</h3>
-        <p className="text-lg text-text-secondary leading-relaxed">
+        <p className="text-body text-text-secondary">
           Working with Claude and MCPs changed how I learn: it&apos;s a thinking
           partner for reviewing code, explaining concepts and debugging.
         </p>
@@ -73,7 +73,7 @@ export function BuildingSection() {
             </React.Fragment>
           ))}
         </div>
-        <p className="text-base text-text-secondary leading-relaxed">
+        <p className="text-body text-text-secondary">
           On the reading list: {readingList.join(", ")}.
         </p>
       </section>

@@ -11,12 +11,11 @@ import {
 import { X, Minus, Square } from 'lucide-react';
 import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
-import { useThemeStore } from '@/store/themeStore';
 import { spring, INSTANT, ease } from '@/lib/motion';
 import { getDockIconRect } from '@/lib/dockRegistry';
 import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
 import { DEFAULT_MIN_SIZE, type ResizeDir } from '@/lib/windowGeometry';
-import { appRegistry } from '@/lib/appRegistry';
+import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import { useWindowDrag } from '@/hooks/useWindowDrag';
 import { useWindowResize } from '@/hooks/useWindowResize';
 import type { WindowState } from '../../../../shared/types';
@@ -26,27 +25,22 @@ interface WindowProps {
   children: React.ReactNode;
 }
 
-// Invisible resize hit areas: 6px edges and 12px corners that straddle the
-// window border, like macOS. Corners come last so they sit above the edges.
-// Traffic lights in macOS order. `fill`, `ring` and `glyph` are the color
-// palette's values (research note on Stripe icons and color, section 5.5): a
-// fill with a hairline inset ring a shade darker, and a deeper glyph on hover.
+// Traffic lights in macOS order: a fill and a deeper glyph that shows on
+// hover. Every light gets the same dark hairline, so it holds its edge on
+// both window colors.
 const TRAFFIC_LIGHTS = [
-  { kind: 'close', Icon: X, size: 8, fill: 'oklch(0.68 0.20 27)', ring: 'oklch(0.55 0.18 27)', glyph: 'oklch(0.45 0.12 27)' },
-  { kind: 'minimize', Icon: Minus, size: 8, fill: 'oklch(0.84 0.16 84)', ring: 'oklch(0.68 0.15 80)', glyph: 'oklch(0.50 0.11 84)' },
-  { kind: 'maximize', Icon: Square, size: 6, fill: 'oklch(0.76 0.19 145)', ring: 'oklch(0.60 0.17 145)', glyph: 'oklch(0.45 0.12 145)' },
+  { kind: 'close', Icon: X, size: 8, fill: 'oklch(0.68 0.20 27)', glyph: 'oklch(0.45 0.12 27)' },
+  { kind: 'minimize', Icon: Minus, size: 8, fill: 'oklch(0.84 0.16 84)', glyph: 'oklch(0.50 0.11 84)' },
+  { kind: 'maximize', Icon: Square, size: 6, fill: 'oklch(0.76 0.19 145)', glyph: 'oklch(0.45 0.12 145)' },
 ] as const;
 
+const LIGHT_HAIRLINE = 'inset 0 0 0 0.5px rgb(0 0 0 / 0.18)';
+
 /** All three lights on a window that is not in front (color palette). */
-const INACTIVE_LIGHT = 'oklch(0.55 0.015 260 / 0.45)';
+const INACTIVE_LIGHT = 'rgb(var(--color-text) / 0.22)';
 
-// Stripe's layered, navy-tinted window shadows. Neutral in both palettes.
-const SHADOW_ACTIVE_DARK =
-  '0 0 0 1px oklch(1 0 0 / 0.06), 0 50px 100px -20px rgba(50,50,93,0.25), 0 30px 60px -30px rgba(0,0,0,0.5)';
-const SHADOW_ACTIVE_LIGHT =
-  '0 0 0 1px oklch(1 0 0 / 0.06), 0 50px 100px -20px rgba(50,50,93,0.25), 0 30px 60px -30px rgba(0,0,0,0.3)';
-const SHADOW_INACTIVE = '0 30px 45px -30px rgba(50,50,93,0.25), 0 18px 36px -18px rgba(0,0,0,0.1)';
-
+// Invisible resize hit areas: 6px edges and 12px corners that straddle the
+// window border, like macOS. Corners come last so they sit above the edges.
 const RESIZE_HANDLES: { dir: ResizeDir; className: string }[] = [
   { dir: 'n', className: '-top-[3px] left-3 right-3 h-1.5 cursor-ns-resize' },
   { dir: 's', className: '-bottom-[3px] left-3 right-3 h-1.5 cursor-ns-resize' },
@@ -87,8 +81,10 @@ export default function Window({ window, children }: WindowProps) {
   const elRef = React.useRef<HTMLDivElement>(null);
   const { isResizing, handleProps } = useWindowResize(window, elRef, minSize, { busyRef: genieRef });
   const mono = useIsMono();
-  const dark = useThemeStore(state => state.mode === 'dark');
   const titleId = React.useId();
+  // From the labels, not the stored window: a layout saved before a rename
+  // (say "About Me.app") still shows today's title.
+  const title = getAppLabel(window.appType).windowTitle || window.title;
 
   // Drive the open animation through the same controls the genie minimize
   // uses, so there is one animation owner per window. Runs on mount and on a
@@ -160,21 +156,20 @@ export default function Window({ window, children }: WindowProps) {
         <div
           aria-hidden
           data-snap-preview
-          className="fixed pointer-events-none rounded-xl border-2 z-[9998]"
+          className="fixed pointer-events-none rounded-[14px] border border-accent/60 bg-accent/10 z-[9998]"
           style={{
             left: snapPreview.x,
             top: snapPreview.y,
             width: snapPreview.width,
             height: snapPreview.height,
-            borderColor: 'rgb(var(--color-accent) / 0.7)',
-            background: 'rgb(var(--color-accent) / 0.12)',
-            backdropFilter: 'blur(2px)',
           }}
         />
       )}
     <motion.div
       ref={elRef}
       data-window={window.id}
+      data-active={isActive ? '' : undefined}
+      data-maximized={window.isMaximized ? '' : undefined}
       // Takes focus when the window opens (lib/windowFocus.ts).
       tabIndex={-1}
       role="region"
@@ -188,38 +183,39 @@ export default function Window({ window, children }: WindowProps) {
       variants={WINDOW_VARIANTS}
       exit={reduced ? { opacity: 0, transition: INSTANT } : 'windowExit'}
       transition={{ layout: reduced ? INSTANT : spring.windowLayout }}
+      // One opaque material. The edge line and the lit top come from the
+      // shadow tokens, so there is no border. The background sits here, under
+      // the inset lit line; the frame inside clips to the same radius.
       className={`
         absolute
         flex flex-col
-        glass-medium
-        border border-white/20 dark:border-white/10
+        bg-window
         will-change-transform
         transition-[border-radius,box-shadow] duration-300 ease-out
-        ${window.isMaximized ? 'rounded-none shadow-none' : 'rounded-xl'}
+        ${window.isMaximized
+          ? 'rounded-none shadow-none'
+          : `rounded-[14px] ${isActive ? 'shadow-window' : 'shadow-window-inactive'}`}
       `}
       style={{
         x,
         y,
         zIndex: window.zIndex,
-        boxShadow: window.isMaximized
-          ? 'none'
-          : isActive
-            ? dark ? SHADOW_ACTIVE_DARK : SHADOW_ACTIVE_LIGHT
-            : SHADOW_INACTIVE,
         ...windowStyle,
       }}
       onClick={() => focusWindow(window.id)}
     >
-      {/* Titlebar */}
+      {/* Frame: clips the title bar and the app to the window's radius, so an
+          app's own background cannot paint square corners. The resize handles
+          stay outside it because they straddle the edge. */}
       <div
-        className={`
-          flex items-center px-4 py-2.5
-          border-b border-white/10 dark:border-white/5
-          transition-[border-radius,opacity] duration-300 ease-out
-          cursor-move select-none touch-none
-          ${window.isMaximized ? 'rounded-none' : 'rounded-t-xl'}
-          ${isActive ? 'opacity-100' : 'opacity-60'}
-        `}
+        data-window-frame
+        className="flex min-h-0 flex-1 flex-col overflow-clip"
+        style={{ borderRadius: 'inherit' }}
+      >
+      {/* Titlebar: transparent over the opaque window, so it never shows what
+          is behind it. An inactive window dims only its title and lights. */}
+      <div
+        className="relative flex h-11 shrink-0 items-center px-4 cursor-move select-none touch-none"
         {...titlebarProps}
         onDoubleClick={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
@@ -232,7 +228,7 @@ export default function Window({ window, children }: WindowProps) {
             appear on hover or keyboard focus like macOS, and an inactive
             window's lights go grey with no glyph. */}
         <div className="group/lights -ml-1 flex items-center">
-          {TRAFFIC_LIGHTS.map(({ kind, Icon, size, fill, ring, glyph }) => {
+          {TRAFFIC_LIGHTS.map(({ kind, Icon, size, fill, glyph }) => {
             const label = kind === 'close'
               ? 'Close'
               : kind === 'minimize'
@@ -250,7 +246,7 @@ export default function Window({ window, children }: WindowProps) {
                   else maximizeWindow(window.id);
                 }}
                 title={label}
-                aria-label={`${label} ${window.title}`}
+                aria-label={`${label} ${title}`}
                 className="group/btn grid h-5 w-5 place-items-center rounded-full"
               >
                 <span
@@ -266,7 +262,7 @@ export default function Window({ window, children }: WindowProps) {
                       ? undefined
                       : {
                           background: isActive ? fill : INACTIVE_LIGHT,
-                          boxShadow: isActive ? `inset 0 0 0 0.5px ${ring}` : undefined,
+                          boxShadow: LIGHT_HAIRLINE,
                           transition: `background-color 150ms cubic-bezier(${ease.stripe.join(', ')})`,
                         }
                   }
@@ -291,8 +287,13 @@ export default function Window({ window, children }: WindowProps) {
 
         {/* Centered title */}
         <div className="absolute left-1/2 -translate-x-1/2">
-          <span id={titleId} className="text-sm font-medium text-text">
-            {window.title}
+          <span
+            id={titleId}
+            className={`text-ui font-[550] text-text-secondary transition-opacity duration-150 ${
+              isActive ? '' : 'opacity-60'
+            }`}
+          >
+            {title}
           </span>
         </div>
 
@@ -300,13 +301,14 @@ export default function Window({ window, children }: WindowProps) {
         <div className="w-[60px] ml-auto" />
       </div>
 
-      {/* Content — app-content makes every window a query container so app
-          typography scales with window width (see globals.css → in-window type) */}
+      {/* Content: app-content makes every window a query container so app
+          typography scales with window width (see globals.css, in-window type) */}
       <div
-        className={`flex-1 overflow-auto bg-surface/25 app-content ${isResizing ? 'pointer-events-none select-none' : ''}`}
+        className={`flex-1 overflow-auto app-content ${isResizing ? 'pointer-events-none select-none' : ''}`}
         style={{ minHeight: 0 }}
       >
         {children}
+      </div>
       </div>
 
       {/* Resize handles: hidden while maximized */}

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Spotlight — the devOS command layer.
+ * Spotlight: the devOS command layer.
  *
  * Trigger:  Cmd/Ctrl+K, /, the menu bar Search button or the right-click menu
  * Dismiss:  Escape (topmost layer only, lib/escapeStack.ts) / backdrop click
@@ -9,25 +9,27 @@
  * Keyboard model: focus stays in the input (a combobox); arrow keys move the
  * active option of the listbox via aria-activedescendant, Enter runs it.
  *
- * A monochrome, editorial-mono command surface. Searches apps / projects /
- * skills / writing / commands. Matches come first, so Enter opens the thing you
- * typed; the "Ask Devanshu" row, which hands the query to the floating
- * assistant, sits last and leads only when nothing matches (Cmd/Ctrl+Enter asks
+ * Searches apps / projects / skills / writing / commands. Matches come first,
+ * so Enter opens the thing you typed; the "Ask Devanshu" row, which hands the
+ * query to the DevAI window, sits last and leads only when nothing matches (Cmd/Ctrl+Enter asks
  * from anywhere). Three signature moves:
  *   1. A single sliding "lozenge" (shared `layoutId` element) glides between
- *      rows as the selection moves — the one motion moment.
+ *      rows as the selection moves, the one motion moment.
  *   2. Results group under section headers, the group with the best match first.
  *   3. The idle state offers a curated "Jump to" set so the panel is never an
  *      empty void.
  *
- * Fully ink-on-paper: category identity is carried by mono meta-labels, not
- * colour. Colours flip with the theme via the semantic tokens (text / surface /
- * border), so no per-mode branching is needed.
+ * Each row leads with the 24px tile of the app it opens (or a document glyph
+ * for writing), so an app, a skill and an essay read differently at a glance.
+ * Colours flip with the theme via the semantic tokens, so no per-mode
+ * branching is needed.
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Search } from 'lucide-react';
+import { FileText, Sparkle } from '@phosphor-icons/react';
+import AppTile from '@/components/shared/AppTile';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useTerminalStore } from '@/store/terminalStore';
 import { useHandoffStore } from '@/store/handoffStore';
@@ -44,8 +46,8 @@ import {
 } from '@/lib/spotlightIndex';
 import {
   CATEGORY_LABEL,
-  GLYPH,
   SUGGESTED_IDS,
+  leadingAppType,
 } from '@/lib/spotlightPresentation';
 import { isPaletteShortcut, isSlashShortcut, isTypingTarget } from '@/lib/shortcuts';
 
@@ -70,8 +72,7 @@ export default function Spotlight() {
   const rowId = (index: number) => `${listboxId}-row-${index}`;
   const openAssistant = useAssistantUiStore(state => state.openAssistant);
   const reduced = useReducedMotion();
-  // Fully monochrome by default; "fun" (colour) mode lets a single accent through
-  // on the moving selection and the Ask hero glyph — never the old per-category rainbow.
+  // In the color palette the Ask row's glyph and quote carry the one accent.
   const mono = useIsMono();
 
   // -- Build sections + a flat row list (the flat list drives keyboard nav). --
@@ -214,8 +215,9 @@ export default function Spotlight() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
             onClick={dismiss}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[3px]"
-            style={{ zIndex: Z.spotlight, backgroundImage: 'radial-gradient(ellipse at 50% 38%, transparent 28%, rgba(0,0,0,0.4) 100%)' }}
+            // One scrim, tinted from the wallpaper's shade, in both themes.
+            className="fixed inset-0 bg-[rgb(var(--shade)/0.35)] backdrop-blur-[3px]"
+            style={{ zIndex: Z.spotlight }}
           />
 
           <motion.div
@@ -228,8 +230,8 @@ export default function Spotlight() {
             exit={reduced ? { opacity: 0, x: '-50%', y: '-50%' } : { opacity: 0, x: '-50%', y: '-50%', scale: 0.985 }}
             transition={reduced ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }}
             style={{ transformOrigin: 'center top', zIndex: Z.spotlight + 1 }}
-            className="fixed left-1/2 top-[42%] w-[min(92vw,580px)] overflow-hidden rounded-[20px]
-                       border border-border/60 bg-surface/90 shadow-2xl backdrop-blur-2xl"
+            className="fixed left-1/2 top-[42%] w-[min(92vw,580px)] overflow-hidden rounded-[16px]
+                       bg-window shadow-window"
           >
             {/* Input: a combobox that owns focus for the whole session */}
             <div className="flex items-center gap-3 px-4 py-3">
@@ -246,7 +248,7 @@ export default function Spotlight() {
                 value={query}
                 onChange={e => handleQueryChange(e.target.value)}
                 placeholder="Search apps, projects and writing, or ask"
-                className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-secondary"
+                className="flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-secondary"
                 data-no-focus-ring
                 autoComplete="off"
                 spellCheck={false}
@@ -254,7 +256,7 @@ export default function Spotlight() {
               <Hint>esc</Hint>
             </div>
 
-            <div className="h-px bg-border/55" />
+            <div className="h-px bg-border" />
 
             {/* Results */}
             <div
@@ -267,7 +269,7 @@ export default function Spotlight() {
                 <div key={section.header} role="group" aria-labelledby={`${listboxId}-h-${si}`} className={si > 0 ? 'mt-1' : ''}>
                   <div
                     id={`${listboxId}-h-${si}`}
-                    className="select-none px-4 pb-1 pt-2 text-[11px] font-medium text-text-secondary"
+                    className="select-none px-4 pb-1 pt-2 text-caption font-medium text-text-secondary"
                   >
                     {section.header}
                   </div>
@@ -287,10 +289,10 @@ export default function Spotlight() {
               ))}
             </div>
 
-            <div className="h-px bg-border/55" />
+            <div className="h-px bg-border" />
 
             {/* Action bar */}
-            <div className="flex items-center gap-4 px-4 py-2.5 text-[12px] text-text-secondary">
+            <div className="flex items-center gap-4 px-4 py-2.5 text-caption text-text-secondary">
               <span className="flex items-center gap-1.5"><Hint>↑↓</Hint> navigate</span>
               <span className="flex items-center gap-1.5"><Hint>↵</Hint> open</span>
               {query.trim() && (
@@ -307,7 +309,7 @@ export default function Spotlight() {
 
 function Hint({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="shrink-0 rounded border border-border bg-text/[0.04] px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-secondary">
+    <kbd className="shrink-0 rounded border border-border bg-text/[0.04] px-1.5 py-0.5 font-sans text-caption leading-none text-text-secondary">
       {children}
     </kbd>
   );
@@ -317,10 +319,10 @@ function RowView({ id, row, selected, reduced, mono, onRun, onHover }: {
   id: string; row: Row; selected: boolean; reduced: boolean; mono: boolean; onRun: () => void; onHover: () => void;
 }) {
   const isAsk = row.kind === 'ask';
-  const glyph = isAsk ? '✦' : GLYPH[row.item.category];
+  const tileApp = isAsk ? null : leadingAppType(row.item.action);
   const title = isAsk ? 'Ask Devanshu' : row.item.title;
   const subtitle = isAsk ? 'AI answers as Devanshu' : row.item.subtitle;
-  // In fun mode the Ask hero carries the single accent; everything else stays ink.
+  // In the color palette the Ask row carries the single accent; everything else stays ink.
   const askAccent = isAsk && !mono;
 
   return (
@@ -332,33 +334,37 @@ function RowView({ id, row, selected, reduced, mono, onRun, onHover }: {
       // Keep focus in the input when a row is clicked.
       onMouseDown={e => e.preventDefault()}
       onMouseMove={() => { if (!selected) onHover(); }}
-      className="group relative flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left
+      className="group relative flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-left
                  transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.992]"
     >
       {selected && (
         <motion.div
           layoutId="cmd-selection"
           transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 560, damping: 44, mass: 0.6 }}
-          className={`absolute inset-x-2 inset-y-0 z-0 rounded-xl ${mono ? 'bg-text/[0.06]' : 'bg-accent/10'}`}
-        >
-          <span className={`absolute left-0 top-1/2 h-[56%] w-[2px] -translate-y-1/2 rounded-full ${mono ? 'bg-text/70' : 'bg-accent'}`} />
-        </motion.div>
+          className="absolute inset-x-2 inset-y-0 z-0 rounded-lg bg-text/[0.08]"
+        />
       )}
 
-      <span aria-hidden className={`relative z-10 w-3 shrink-0 text-center font-mono text-[13px] ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>
-        {glyph}
+      <span aria-hidden data-row-lead className="relative z-10 grid h-6 w-6 shrink-0 place-items-center">
+        {tileApp ? (
+          <AppTile appType={tileApp} size={24} />
+        ) : isAsk ? (
+          <Sparkle size={18} weight="fill" className={askAccent ? 'text-accent' : 'text-text-secondary'} />
+        ) : (
+          <FileText size={20} weight="duotone" className="text-text-secondary" />
+        )}
       </span>
 
       <span className="relative z-10 min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-medium text-text">
+        <span className="block truncate text-ui font-medium text-text">
           {title}
           {isAsk && <span className={askAccent ? 'text-accent' : 'text-text-secondary'}> “{row.query}”</span>}
         </span>
-        <span className="block truncate text-[12px] leading-snug text-text-secondary">{subtitle}</span>
+        <span className="block truncate text-caption text-text-secondary">{subtitle}</span>
       </span>
 
       {selected && (
-        <span aria-hidden className="relative z-10 shrink-0 font-mono text-[12px] text-text-secondary">↵</span>
+        <span aria-hidden className="relative z-10 shrink-0 text-caption text-text-secondary">↵</span>
       )}
     </div>
   );

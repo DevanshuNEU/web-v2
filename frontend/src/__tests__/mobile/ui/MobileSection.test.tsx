@@ -7,14 +7,15 @@ import MobileSection from '@/components/mobile/ui/MobileSection';
 import MobileListRow from '@/components/mobile/ui/MobileListRow';
 
 describe('MobileSection', () => {
-  it('renders header text uppercase', () => {
+  it('renders the header in sentence case, as written', () => {
     render(
       <MobileSection header="Appearance">
         <MobileListRow title="A" />
       </MobileSection>
     );
     expect(screen.getByTestId('section-header')).toHaveTextContent('Appearance');
-    expect(screen.getByTestId('section-header')).toHaveClass('uppercase');
+    expect(screen.getByTestId('section-header')).not.toHaveClass('uppercase');
+    expect(screen.getByTestId('section-header')).toHaveClass('text-ui');
   });
 
   it('renders footer text below the group', () => {

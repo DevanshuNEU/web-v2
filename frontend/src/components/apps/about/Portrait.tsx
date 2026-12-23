@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Portrait — the clean, recognizable masthead photo for About Me.
+ * Portrait: the clean, recognizable masthead photo for About Me.
  *
  * Replaces the Dither in the masthead with a deliberately framed editorial
  * portrait (the Dither component stays available for other apps). In the mono
@@ -9,9 +9,9 @@
  * palette it renders in natural color. A lightweight inline-SVG fractal-noise
  * overlay adds ~4% film grain for editorial texture without obscuring the face.
  *
- * Framed with a hairline border. Fixed square box (width === height) so it never
+ * No border: a 12px corner radius, nothing else. Fixed square box (width === height) so it never
  * layout-shifts; next/image fills the box. There is no animation here, so this
- * is reduced-motion neutral on its own — the masthead entrance stagger is
+ * is reduced-motion neutral on its own; the masthead entrance stagger is
  * handled by the parent and gates on useReducedMotion().
  */
 
@@ -44,7 +44,7 @@ export default function Portrait({ src, alt, size, priority, className }: Portra
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border border-border bg-surface ${className ?? ''}`}
+      className={`relative shrink-0 overflow-hidden rounded-[12px] bg-surface ${className ?? ''}`}
       style={className ? undefined : { width: size, height: size }}
     >
       <Image
@@ -58,7 +58,7 @@ export default function Portrait({ src, alt, size, priority, className }: Portra
         style={mono ? { filter: 'grayscale(1) contrast(1.05)' } : undefined}
       />
 
-      {/* Film-grain overlay — ~4% opacity, soft-light so it textures without
+      {/* Film-grain overlay: ~4% opacity, soft-light so it textures without
           darkening or hiding the face. Decorative only. */}
       <span
         aria-hidden
@@ -69,12 +69,6 @@ export default function Portrait({ src, alt, size, priority, className }: Portra
           opacity: 0.04,
           mixBlendMode: 'soft-light',
         }}
-      />
-
-      {/* Inner hairline frame — a thin inset ruling, monochrome via border color. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 border border-border/60"
       />
     </div>
   );

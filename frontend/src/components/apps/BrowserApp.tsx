@@ -159,14 +159,14 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
 
   if (variant === 'mobile') {
     return (
-      <div className="h-full w-full overflow-y-auto bg-bg">
+      <div className="h-full w-full overflow-y-auto">
         <StartPage reduced={reduced} onOpen={go} openSiteInNewTab />
       </div>
     );
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-bg">
+    <div className="flex h-full w-full flex-col">
       {/* ── Toolbar ── hairline-bounded editorial chrome. ── */}
       <div className="flex items-center gap-1 border-b border-border px-2.5 py-2">
         <NavButton label="Back" onClick={back} disabled={!canBack} reduced={reduced}>
@@ -200,7 +200,7 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
               spellCheck={false}
               autoComplete="off"
               aria-label="Address"
-              className="min-w-0 flex-1 bg-transparent font-mono text-[0.8125rem] text-text
+              className="min-w-0 flex-1 bg-transparent text-ui text-text
                          outline-none placeholder:text-text-tertiary"
             />
           </div>
@@ -292,7 +292,7 @@ function StartPage({
       animate="show"
       className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-6 [@container(min-width:640px)]:px-8 [@container(min-width:640px)]:py-8"
     >
-      <motion.p variants={reveal.item(reduced)} className="max-w-[60ch] text-sm leading-relaxed text-text-secondary">
+      <motion.p variants={reveal.item(reduced)} className="max-w-[60ch] text-ui leading-relaxed text-text-secondary">
         {openSiteInNewTab
           ? 'Pages from this site and my other sites. Each opens in a new tab.'
           : 'Pages from this site open here. Other sites open in a new tab.'}
@@ -331,12 +331,12 @@ function LinkGroup({ title, reduced, children }: { title: string; reduced: boole
 const ROW_CLASS =
   'group flex min-h-[56px] w-full items-center gap-4 border-b border-border py-3.5 text-left transition-colors';
 
-/** Serif name with a hairline that grows on hover, over a one-line note. */
+/** Name with a hairline that grows on hover, over a one-line note. */
 function RowText({ link, reduced }: { link: StartLink; reduced: boolean | null }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="relative inline-block max-w-full self-start">
-        <span className="block truncate font-display text-lg leading-tight text-text">{link.label}</span>
+        <span className="block truncate text-lead font-medium text-text">{link.label}</span>
         <span
           aria-hidden
           className={cn(
@@ -345,7 +345,7 @@ function RowText({ link, reduced }: { link: StartLink; reduced: boolean | null }
           )}
         />
       </span>
-      <span className="text-sm leading-snug text-text-secondary">{link.note}</span>
+      <span className="text-ui leading-snug text-text-secondary">{link.note}</span>
     </span>
   );
 }
@@ -362,7 +362,7 @@ function SiteRow({ link, reduced, onOpen }: { link: StartLink; reduced: boolean 
       className={ROW_CLASS}
     >
       <RowText link={link} reduced={reduced} />
-      <span className="hidden shrink-0 font-mono text-xs text-text-secondary [@container(min-width:480px)]:block">
+      <span className="hidden shrink-0 text-caption text-text-secondary [@container(min-width:480px)]:block">
         {link.url}
       </span>
     </motion.button>
@@ -385,7 +385,7 @@ function ExternalRow({ link, reduced }: { link: StartLink; reduced: boolean | nu
     >
       <RowText link={link} reduced={reduced} />
       <span className="flex shrink-0 items-center gap-1.5 text-text-secondary transition-colors group-hover:text-text">
-        <span className="hidden font-mono text-xs [@container(min-width:480px)]:inline">{host}</span>
+        <span className="hidden text-caption [@container(min-width:480px)]:inline">{host}</span>
         <ExternalLink size={13} aria-hidden />
         <span className="sr-only">(opens in a new tab)</span>
       </span>
@@ -404,9 +404,9 @@ function CardShell({ reduced, children }: { reduced: boolean | null; children: R
       initial={reduced ? false : { opacity: 0, transform: 'translateY(8px)' }}
       animate={{ opacity: 1, transform: 'translateY(0px)' }}
       transition={{ duration: 0.25, ease: EASE_OUT }}
-      className="relative w-full max-w-sm border border-border bg-bg/80 p-7 text-center backdrop-blur-sm"
+      className="relative w-full max-w-sm rounded-xl border border-border bg-surface p-7 text-center"
     >
-      <div className="mb-4 inline-grid h-11 w-11 place-items-center border border-border">
+      <div className="mb-4 inline-grid h-11 w-11 place-items-center rounded-lg border border-border">
         <Globe size={20} className="text-text-secondary" aria-hidden />
       </div>
       {children}
@@ -415,9 +415,9 @@ function CardShell({ reduced, children }: { reduced: boolean | null; children: R
 }
 
 const CARD_BUTTON =
-  'mt-5 inline-flex items-center gap-1.5 border border-text px-3.5 py-2 font-mono text-xs uppercase tracking-wider text-text ' +
-  'transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
-  'hover:bg-text hover:text-bg motion-safe:active:scale-[0.97]';
+  'mt-5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-accent-fill px-3.5 py-2 text-ui font-medium text-on-accent ' +
+  'transition-[transform,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+  'hover:brightness-105 motion-safe:active:scale-[0.97]';
 
 function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduced: boolean | null }) {
   const host = hostOf(url) ?? url;
@@ -437,8 +437,8 @@ function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduc
       )}
 
       <CardShell reduced={reduced}>
-        <h2 className="font-display text-lg text-text [overflow-wrap:anywhere]">{host} opens in a new tab</h2>
-        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+        <h2 className="text-lead font-medium text-text [overflow-wrap:anywhere]">{host} opens in a new tab</h2>
+        <p className="mt-2 text-ui leading-relaxed text-text-secondary">
           This site does not allow being shown inside another page.
         </p>
         <a href={url} target="_blank" rel="noopener noreferrer" className={CARD_BUTTON}>
@@ -453,8 +453,8 @@ function NotAnAddressCard({ query, reduced }: { query: string; reduced: boolean 
   return (
     <div className="relative grid h-full w-full place-items-center overflow-hidden p-8">
       <CardShell reduced={reduced}>
-        <h2 className="font-display text-lg text-text">That is not a site address</h2>
-        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+        <h2 className="text-lead font-medium text-text">That is not a site address</h2>
+        <p className="mt-2 text-ui leading-relaxed text-text-secondary">
           Enter one like opencodeintel.com, or a page on this site like /writing.
         </p>
         <a

@@ -79,20 +79,20 @@ function ReleaseEntry({
           className="dapp-row group flex w-full items-start gap-4 px-1 pt-5 pb-2 text-left"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="font-display text-text text-[clamp(1.375rem,3.5cqi,1.75rem)] leading-tight">
+            <span className="font-display text-title text-text">
               {release.codename}
             </span>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary">
-              <span className="font-[family-name:var(--font-geist-mono)] text-text">v{release.version}</span>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui text-text-secondary">
+              <span className="text-text tabular-nums">v{release.version}</span>
               <span>{release.date}</span>
               <span>
                 {count} {count === 1 ? 'change' : 'changes'}
               </span>
               {isLatest && (
-                <span className="rounded-full border border-border px-2 py-px text-xs text-text">Latest</span>
+                <span className="rounded-full border border-border px-2 py-px text-caption text-text">Latest</span>
               )}
               {!isLatest && isMajor(release.version) && (
-                <span className="rounded-full border border-border px-2 py-px text-xs">Major</span>
+                <span className="rounded-full border border-border px-2 py-px text-caption">Major</span>
               )}
             </span>
           </span>
@@ -106,7 +106,7 @@ function ReleaseEntry({
         </button>
       </h2>
 
-      <p className="px-1 pb-5 max-w-[62ch] text-[0.9375rem] leading-relaxed text-text-secondary">
+      <p className="px-1 pb-5 max-w-[62ch] text-body text-text-secondary">
         {release.summary}
       </p>
 
@@ -130,12 +130,12 @@ function ReleaseEntry({
         <div className="flex flex-col gap-5 px-1 pb-6">
           {groups.map((g) => (
             <div key={g.type} className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-medium text-text">{GROUP_LABEL[g.type]}</h3>
+              <h3 className="text-ui font-medium text-text">{GROUP_LABEL[g.type]}</h3>
               <ul className="flex flex-col">
                 {g.items.map((change, i) => (
                   <li
                     key={i}
-                    className="relative py-1.5 pl-4 text-[0.9375rem] leading-relaxed text-text-secondary
+                    className="relative py-1.5 pl-4 text-body text-text-secondary
                                before:absolute before:left-0 before:top-[1.05em] before:h-1 before:w-1
                                before:rounded-full before:bg-text-secondary before:content-['']"
                   >

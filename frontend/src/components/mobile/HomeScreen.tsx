@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * HomeScreen — paged home screen with sticky dock.
+ * HomeScreen - paged home screen with sticky dock.
  *
  * No fake status bar: the phone already draws a real one above the browser,
  * so a second clock cost 44px and repeated it. pt-safe clears the notch when
@@ -51,13 +51,24 @@ export default function HomeScreen({ onOpenApp, inert = false }: HomeScreenProps
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The search glyph by the dots goes to the App Library. It does not focus
+  // the field: that would raise the keyboard over the grid.
+  const showLibrary = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: pages.length * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
+  };
+
   return (
-    <div inert={inert} className="absolute inset-0 flex flex-col text-white touch-pan-x">
+    <div inert={inert} className="absolute inset-0 flex flex-col text-on-wall touch-pan-x">
       <div className="pt-safe flex-shrink-0" />
 
       {/* Pages */}
       <div
         ref={scrollerRef}
+        // A labelled region, so the home grid is a landmark for screen readers.
+        role="region"
         aria-label={`Home screen, page ${Math.min(currentPage, pages.length) + 1} of ${pages.length + 1}`}
         className="flex-1 min-h-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory hide-scrollbar"
       >
@@ -69,16 +80,16 @@ export default function HomeScreen({ onOpenApp, inert = false }: HomeScreenProps
             header={i === 0 ? <IdentityWidget onOpen={onOpenApp} /> : undefined}
           />
         ))}
-        {/* App Library — the last page. Swipe past the final home page to reach
+        {/* App Library - the last page. Swipe past the final home page to reach
             the flat all-apps grid + consolidated search. Reports its index as
             pages.length to the scroll listener above. */}
         <AppLibraryPage />
       </div>
 
-      {/* Page dots — one per home page, plus a trailing search glyph standing in
-          for the App Library page (active when currentPage === pages.length). */}
-      <div className="flex-shrink-0 py-2" aria-hidden>
-        <PageDots count={pages.length} active={currentPage} showLibrary />
+      {/* Page dots: one per home page, plus a trailing search button that
+          stands for the App Library page and scrolls to it. */}
+      <div className="flex-shrink-0 py-2">
+        <PageDots count={pages.length} active={currentPage} onLibrary={showLibrary} />
       </div>
 
       {/* Dock */}

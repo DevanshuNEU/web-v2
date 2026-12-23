@@ -68,43 +68,43 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         <Link href="/projects"><MetaLabel className="text-text-secondary hover:text-text">Projects</MetaLabel></Link>
         <MetaLabel className="text-text-secondary">{STATUS_LABEL[meta.status]}</MetaLabel>
       </p>
-      <h1 className="mt-4 font-display font-normal leading-[1.02] tracking-[-0.01em] text-text text-[clamp(2.5rem,8vw,4.5rem)] [overflow-wrap:normal] text-balance">
+      <h1 className="mt-4 font-display text-name text-text [overflow-wrap:normal] text-balance">
         {meta.displayName}
       </h1>
-      <p className="mt-4 text-[20px] leading-snug text-text-secondary">{meta.tagline}</p>
+      <p className="mt-4 text-lead text-text-secondary">{meta.tagline}</p>
 
       {meta.achievements.length > 0 && (
         <ul aria-label="Key results" className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5">
           {meta.achievements.map(a => (
             <li key={a.label} className="flex flex-col gap-1 border-t border-border pt-3">
-              <span className="font-display text-[30px] leading-tight tabular-nums">{a.metric}</span>
-              <span className="font-medium text-[15px]">{a.label}</span>
-              <span className="text-[14px] text-text-secondary">{a.detail}</span>
+              <span className="font-display text-head tabular-nums">{a.metric}</span>
+              <span className="font-medium text-body">{a.label}</span>
+              <span className="text-ui text-text-secondary">{a.detail}</span>
             </li>
           ))}
         </ul>
       )}
 
-      <p className="mt-8 text-[15px] text-text-secondary">
+      <p className="mt-8 text-body text-text-secondary">
         Built by <Link href="/about" className="text-text underline underline-offset-4">{PERSON_NAME}</Link>
         {meta.role
           ? `, ${meta.role.toLowerCase()}.`
           : `, ${ROLE_LINE} in Boston, MA.`}
       </p>
 
-      <p className="mt-4 flex flex-wrap items-center gap-3 text-[15px]">
+      <p className="mt-4 flex flex-wrap items-center gap-3 text-body">
         {meta.liveUrl && (
-          <a href={meta.liveUrl} className="px-3 py-1.5 bg-text text-bg font-medium">
+          <a href={meta.liveUrl} className="rounded-lg px-3 py-1.5 bg-accent-fill text-on-accent font-medium">
             {meta.liveLabel ?? 'Live site'}
           </a>
         )}
         {meta.repoUrl && (
-          <a href={meta.repoUrl} className="px-3 py-1.5 border border-border font-medium">
+          <a href={meta.repoUrl} className="rounded-lg px-3 py-1.5 border border-border font-medium">
             Source on GitHub
           </a>
         )}
         {meta.researchUrl && (
-          <a href={meta.researchUrl} className="px-3 py-1.5 border border-border font-medium">
+          <a href={meta.researchUrl} className="rounded-lg px-3 py-1.5 border border-border font-medium">
             Research data
           </a>
         )}
@@ -113,19 +113,19 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
       {meta.descriptionOverride && (
         <Section label="Overview">
-          <p className="text-[17px] leading-relaxed">{meta.descriptionOverride}</p>
+          <p className="text-lead leading-relaxed">{meta.descriptionOverride}</p>
         </Section>
       )}
 
       <Section label="How it works">
-        <div className="flex flex-col gap-4 text-[16px] leading-relaxed text-text-secondary">
+        <div className="flex flex-col gap-4 text-body leading-relaxed text-text-secondary">
           {meta.story.map(p => <p key={p}>{p}</p>)}
         </div>
       </Section>
 
       {writing.length > 0 && (
         <Section label="Writing">
-          <ul className="flex flex-col gap-3 text-[16px]">
+          <ul className="flex flex-col gap-3 text-body">
             {writing.map(post => (
               <li key={post.slug}>
                 <Link href={writingPath(post.slug)} className="font-medium underline underline-offset-4">
@@ -141,13 +141,13 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         <Section label="Stack">
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {meta.extraTech.map(t => (
-              <li key={t} className="font-mono text-[14px]">{t}</li>
+              <li key={t} className="text-ui">{t}</li>
             ))}
           </ul>
         </Section>
       )}
 
-      <nav aria-label="More projects" className="mt-16 pt-6 border-t border-border flex justify-between gap-6 text-[15px]">
+      <nav aria-label="More projects" className="mt-16 pt-6 border-t border-border flex justify-between gap-6 text-body">
         {prev ? (
           <Link href={projectPath(prev.slug)} className="underline underline-offset-4">Previous: {prev.displayName}</Link>
         ) : <span />}

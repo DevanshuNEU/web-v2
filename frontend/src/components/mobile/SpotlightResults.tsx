@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SpotlightResults — the inline search results for the App Library page.
+ * SpotlightResults - the inline search results for the App Library page.
  *
  * Extracted verbatim from the old MobileSpotlight bottom sheet: the same shared
  * index (searchSpotlight / getSpotlightIndex), the same grouped section builder
@@ -49,12 +49,12 @@ interface SpotlightResultsProps {
 
 export default function SpotlightResults({ query, onRan }: SpotlightResultsProps) {
   // Monochrome by default; "fun" (colour) mode lets a single accent through on
-  // the Ask hero only — never the old per-category rainbow.
+  // the Ask hero only - never the old per-category rainbow.
   const mono = useIsMono();
   const openApp = useMobileStore((s) => s.openApp);
   const openAssistant = useAssistantUiStore((s) => s.openAssistant);
 
-  // -- Build grouped sections (no flat row list — touch has no keyboard nav). --
+  // -- Build grouped sections (no flat row list - touch has no keyboard nav). --
   const sections = useMemo<Section[]>(() => {
     const built: Section[] = [];
     const push = (header: string, rows: Row[]) => {
@@ -79,7 +79,7 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
 
   // -- Action dispatch (maps the shared action union onto the phone store). --
   // The command case seeds terminalStore FIRST so the Terminal auto-runs it on
-  // mount — this is the bug fix over the old MobileSpotlight, which only opened
+  // mount - this is the bug fix over the old MobileSpotlight, which only opened
   // a blank Terminal.
   const handleSelect = (item: SpotlightItem) => {
     switch (item.action.type) {
@@ -116,7 +116,7 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
     <div className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain py-2">
       {sections.map((section, si) => (
         <div key={section.header} className={si > 0 ? 'mt-1' : ''}>
-          <div className="select-none px-4 pb-1 pt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">
+          <div className="select-none px-4 pb-1 pt-2 text-ui font-medium text-text-secondary">
             {section.header}
           </div>
           {section.rows.map((row) => (
@@ -134,7 +134,9 @@ function MobileRowView({ row, mono, onRun }: {
   const isAsk = row.kind === 'ask';
   const glyph = isAsk ? '✦' : GLYPH[row.item.category];
   const title = isAsk ? 'Ask AI' : row.item.title;
-  const tag = isAsk ? 'ASK' : CATEGORY_TAG[row.item.category];
+  // The shared tags are written in caps for the desktop surface; the phone
+  // shows them in sentence case.
+  const tag = sentenceCase(isAsk ? 'Ask' : CATEGORY_TAG[row.item.category]);
   // It is an AI answering from his work, not Devanshu live.
   const subtitle = isAsk ? "An AI answers from Devanshu's work" : row.item.subtitle;
   // In fun mode the Ask hero carries the single accent; everything else stays ink.
@@ -148,21 +150,25 @@ function MobileRowView({ row, mono, onRun }: {
                   rounded-xl transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.99]
                   ${mono ? 'active:bg-text/[0.06]' : 'active:bg-accent/10'}`}
     >
-      <span aria-hidden className={`w-3 shrink-0 text-center font-mono text-[14px] ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>
+      <span aria-hidden className={`w-3 shrink-0 text-center text-ui ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>
         {glyph}
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium text-text">
+        <span className="block truncate text-body font-medium text-text">
           {title}
           {isAsk && <span className={askAccent ? 'text-accent' : 'text-text-secondary'}> “{row.query}”</span>}
         </span>
-        <span className="block truncate text-[13px] leading-snug text-text-secondary">{subtitle}</span>
+        <span className="block truncate text-ui text-text-secondary">{subtitle}</span>
       </span>
 
-      <span className={`shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>
+      <span className={`shrink-0 text-caption ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>
         {tag}
       </span>
     </button>
   );
+}
+
+function sentenceCase(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 }

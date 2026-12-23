@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * LockScreen — iOS-style lock screen.
+ * LockScreen - iOS-style lock screen.
  *
  * Big time on top, date below, "tap or swipe up" hint at the bottom.
  * A tap anywhere or an upward swipe reveals the home screen.
- * Mirrors the dramatic feel of BootSequence — the user's first impression.
+ * Mirrors the dramatic feel of BootSequence - the user's first impression.
  */
 
 import { useEffect, useState } from 'react';
@@ -17,6 +17,7 @@ import { useHaptics } from '@/hooks/useHaptics';
 import { useIsMono } from '@/hooks/usePalette';
 import { identity } from '@/data/aboutMe';
 import StatusBar from './StatusBar';
+import PhoneWallpaper from './PhoneWallpaper';
 
 export default function LockScreen() {
   const unlock = useMobileStore((s) => s.unlock);
@@ -63,46 +64,39 @@ export default function LockScreen() {
         unlock();
       }}
       // pan-x + pinch-zoom: blocks the vertical pan the swipe needs, keeps zoom.
-      className="absolute inset-0 z-40 flex flex-col text-white touch-pan-x touch-pinch-zoom cursor-pointer"
-      style={{
-        background: mono
-          ? 'radial-gradient(120% 80% at 50% 0%, #2a2a2c 0%, #161618 55%, #050505 100%)'
-          : 'radial-gradient(120% 80% at 50% 0%, #1a0f2e 0%, #0f1923 55%, #050813 100%)',
-      }}
+      className="absolute inset-0 z-40 flex flex-col bg-bg text-on-wall on-wall-shadow touch-pan-x touch-pinch-zoom cursor-pointer"
     >
-      <div className="pt-safe">
+      {/* The same phone wallpaper as the home screen, so unlocking reads as
+          the clock lifting off the picture rather than a change of scene. */}
+      <PhoneWallpaper />
+
+      <div className="relative pt-safe">
         <StatusBar />
       </div>
 
       {/* Time / date */}
-      <div className="flex-1 flex flex-col items-center justify-start pt-10">
-        <p className="text-sm font-medium text-white/70 tracking-wide">{date}</p>
-        <p
-          className="mt-1 text-[82px] leading-none tracking-tight"
-          style={{ fontWeight: 200 }}
-        >
-          {time}
-        </p>
+      <div className="relative flex-1 flex flex-col items-center justify-start pt-10">
+        <p className="text-lead font-medium">{date}</p>
+        {/* The clock is the one size outside the scale: 82px, display face. */}
+        <p className="font-display mt-1 text-[82px] leading-none tabular-nums">{time}</p>
 
-        {/* Identity — the one useful thing a recruiter sees before unlocking */}
-        <div className="mt-8 flex flex-col items-center gap-1.5">
-          <p className="text-lg font-semibold text-white/90 tracking-tight">{identity.name}</p>
-          <p className="text-sm text-white/55">{identity.title}</p>
-          <div className="flex items-center gap-3 mt-1">
-            <span className="flex items-center gap-1 text-[12px] text-white/60">
-              <MapPin size={11} />{identity.location}
+        {/* Identity: the one useful thing a recruiter sees before unlocking */}
+        <div className="mt-12 flex flex-col items-center gap-2">
+          <p className="text-lead font-semibold">{identity.name}</p>
+          <p className="text-body">{identity.title}</p>
+          <div className="mt-1 flex items-center gap-5 text-ui">
+            <span className="flex items-center gap-1.5">
+              <MapPin size={14} strokeWidth={2} aria-hidden />
+              {identity.location}
             </span>
-            <span
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                mono
-                  ? 'bg-white/12 border border-white/25 text-white/85'
-                  : 'bg-accent/15 border border-accent/25 text-accent'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${reduced ? '' : 'animate-pulse'} ${
-                  mono ? 'bg-white/90' : 'bg-accent'
-                }`}
+            <span className="flex items-center gap-2">
+              <motion.span
+                aria-hidden
+                className={`h-2 w-2 rounded-full ${mono ? 'bg-on-wall' : 'bg-success'}`}
+                // One soft pulse when the screen appears, then it rests.
+                initial={reduced ? false : { scale: 0.4, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.42, delay: 0.3, ease: [0.25, 1, 0.5, 1] }}
               />
               {identity.availabilityShort}
             </span>
@@ -115,20 +109,21 @@ export default function LockScreen() {
           against the bottom edge under the home indicator. The click bubbles
           to the root handler, so Enter / Space on it unlock as well. */}
       <div
-        className="flex flex-col items-center gap-2"
+        className="relative flex flex-col items-center gap-2"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 40px)' }}
       >
         <button
           type="button"
-          className="touch-target flex flex-col items-center justify-center gap-2 px-4 py-2 text-white/60 active:text-white transition-colors"
+          className="touch-target flex flex-col items-center justify-center gap-2 px-4 py-2 active:opacity-60 transition-opacity"
         >
+          {/* Nudges up twice to show the gesture, then rests. */}
           <motion.div
-            animate={reduced ? undefined : { y: [0, -6, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            animate={reduced ? undefined : { y: [0, -6, 0, -6, 0] }}
+            transition={{ duration: 1.8, delay: 0.6, ease: 'easeInOut' }}
           >
             <ChevronUp size={26} strokeWidth={2} aria-hidden />
           </motion.div>
-          <span className="text-[13px] tracking-wide">Tap or swipe up to open</span>
+          <span className="text-ui">Tap or swipe up to open</span>
         </button>
       </div>
     </motion.div>

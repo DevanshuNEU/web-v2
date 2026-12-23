@@ -16,7 +16,7 @@ interface LaunchpadProps {
   onClose: () => void;
 }
 
-/** The four apps a recruiter came for get their own first row. */
+/** The four apps a recruiter came for lead the grid. */
 const START_HERE: AppType[] = ['about-me', 'projects', 'resume', 'contact'];
 
 export function Launchpad({ open, onClose }: LaunchpadProps) {
@@ -34,8 +34,13 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
         return label.title.toLowerCase().includes(q) || app.appType.includes(q);
       })
     : allApps;
-  const startHere = q ? [] : START_HERE.filter(t => allApps.some(a => a.appType === t));
-  const rest = q ? filtered : filtered.filter(a => !START_HERE.includes(a.appType));
+  // One grid, so every row has the same column count; the recruiter four first.
+  const ordered: AppType[] = q
+    ? filtered.map(a => a.appType)
+    : [
+        ...START_HERE.filter(t => allApps.some(a => a.appType === t)),
+        ...allApps.map(a => a.appType).filter(t => !START_HERE.includes(t)),
+      ];
 
   const handleSelect = (appType: AppType) => {
     // The tile is about to unmount. Focus the element that opened the
@@ -90,15 +95,11 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
         <div className="transition-transform duration-150 ease-out group-hover:scale-110">
           <AppIcon appType={appType} size={72} />
         </div>
-        <span
-          className="text-[12px] font-medium text-center leading-tight text-white
-                     max-w-[96px] truncate select-none"
-          style={{ textShadow: '0 1px 3px rgba(0, 0, 0, 0.6)' }}
-        >
+        <span className="max-w-[96px] truncate select-none text-center text-ui font-medium text-on-wall [text-shadow:var(--on-wall-shadow)]">
           {label.title}
         </span>
         {q && (
-          <span className="-mt-1.5 max-w-[120px] text-center text-[11px] leading-snug text-white/75">
+          <span className="-mt-1.5 max-w-[120px] text-center text-caption text-on-wall/80 [text-shadow:var(--on-wall-shadow)]">
             {label.description}
           </span>
         )}
@@ -120,14 +121,8 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.15 } }}
           transition={{ duration: 0.25 }}
-          className="fixed inset-0 flex flex-col items-center overflow-y-auto"
-          style={{
-            zIndex: Z.launchpad,
-            // Dark enough in both themes for white labels to pass 4.5:1.
-            background: 'rgba(0, 0, 0, 0.58)',
-            backdropFilter: 'blur(70px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(70px) saturate(160%)',
-          }}
+          className="launchpad-scrim fixed inset-0 flex flex-col items-center overflow-y-auto"
+          style={{ zIndex: Z.launchpad }}
           onClick={dismiss}
           onKeyDown={onKeyDown}
         >
@@ -144,7 +139,7 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
                 size={14}
                 strokeWidth={1.75}
                 aria-hidden
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-white/70"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
               />
               <input
                 ref={inputRef}
@@ -153,14 +148,15 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search apps"
                 aria-label="Search apps"
-                className="w-full rounded-xl border border-white/20 bg-white/[0.08]
-                           py-2 pl-9 pr-12 text-[14px] text-white outline-none
-                           transition-colors duration-150 placeholder:text-white/70
-                           focus:border-white/60 focus:bg-white/[0.12]"
+                // One accent ring on focus, drawn here instead of the global outline.
+                data-no-focus-ring
+                className="w-full rounded-[10px] bg-window/85 py-2 pl-9 pr-12 text-ui text-text
+                           shadow-[0_0_0_0.5px_var(--edge)] outline-none placeholder:text-text-secondary
+                           focus-visible:shadow-[0_0_0_2px_rgb(var(--color-accent))]"
               />
               <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded
-                             border border-white/25 bg-white/[0.06] px-1.5 py-0.5 font-mono
-                             text-[11px] text-white/75">
+                             border border-border px-1.5 py-0.5 font-sans
+                             text-caption leading-none text-text-secondary">
                 esc
               </kbd>
             </div>
@@ -175,22 +171,15 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
             className="flex flex-col items-center gap-8 px-6 sm:px-8 pb-28 max-w-[900px]"
             onClick={(e) => e.stopPropagation()}
           >
-            {startHere.length > 0 && (
-              <section aria-label="Start here" className="flex flex-col items-center gap-4">
-                <h2 className="text-[12px] font-medium text-white/80 select-none">Start here</h2>
-                <div className="grid grid-cols-4 gap-x-10 sm:gap-x-12">{startHere.map(tile)}</div>
-              </section>
-            )}
-            {rest.length > 0 && (
-              <section aria-label={q ? 'Results' : 'More apps'} className="flex flex-col items-center gap-4">
-                {!q && <h2 className="text-[12px] font-medium text-white/80 select-none">More</h2>}
-                <div className={grid}>{rest.map(a => tile(a.appType))}</div>
-              </section>
+            {ordered.length > 0 && (
+              <div role="group" aria-label={q ? 'Results' : 'Apps'} className={grid}>
+                {ordered.map(tile)}
+              </div>
             )}
           </motion.div>
 
           {filtered.length === 0 && (
-            <p role="status" className="-mt-16 max-w-[320px] text-center text-[13px] leading-relaxed text-white/80 font-medium select-none">
+            <p role="status" className="-mt-16 max-w-[320px] text-center text-ui font-medium text-on-wall [text-shadow:var(--on-wall-shadow)] select-none">
               No apps match &ldquo;{query.trim()}&rdquo;. Press ⌘K to search projects and skills, or ask Devanshu.
             </p>
           )}

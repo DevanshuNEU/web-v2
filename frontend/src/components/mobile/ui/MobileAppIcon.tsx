@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileAppIcon — an iOS Home-screen-style squircle icon with optional
+ * MobileAppIcon - an iOS Home-screen-style squircle icon with optional
  * notification badge and label.
  *
  * Visual:
@@ -16,7 +16,7 @@
  *
  * iOS uses a true superellipse for its app icon mask (|x|^5.5 + |y|^5.5 = 1).
  * Pure CSS can't express that, so we approximate with border-radius at
- * ~22.5% of the icon's side length — visually indistinguishable at 60px,
+ * ~22.5% of the icon's side length - visually indistinguishable at 60px,
  * a tiny bit less rounded at the very corners at large sizes.
  */
 
@@ -92,7 +92,7 @@ export default function MobileAppIcon({
                 ? `${badge} unread`
                 : 'has notifications'
             }
-            className={`absolute -top-1 -right-1.5 min-w-[20px] h-5 px-[5px] flex items-center justify-center rounded-full text-[11px] font-semibold leading-none ring-2 ring-bg pointer-events-none ${
+            className={`absolute -top-1 -right-1.5 min-w-[20px] h-5 px-[5px] flex items-center justify-center rounded-full text-caption font-semibold leading-none ring-2 ring-bg pointer-events-none ${
               mono
                 ? 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-900'
                 : 'bg-[#ff3b30] text-white'
@@ -105,7 +105,7 @@ export default function MobileAppIcon({
       {label && (
         <span
           data-testid="app-icon-label"
-          className="text-label leading-tight text-text text-center max-w-[68px] truncate"
+          className="text-caption text-text text-center max-w-[68px] truncate"
         >
           {label}
         </span>

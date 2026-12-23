@@ -1,28 +1,27 @@
 'use client';
 
 /**
- * MobileSettings - iOS-style Settings app in the Instrument monochrome
- * register, mounted as the mobile variant of SettingsApp. Keeps the iOS
- * grouped-list / push-navigation feel but drops the colored iOS chrome:
- * in Mono the icon tiles, switches, selection markers, and accent checks are
- * graphite; the original color is opt-in via the Color palette (useIsMono()).
+ * MobileSettings - the iOS-style Settings app, mounted as the mobile variant
+ * of SettingsApp. Grouped lists and push navigation; selected states and
+ * switches take the one accent (its tokens, so mono and a visitor's own
+ * accent follow). In Mono the icon tiles are graphite too.
  *
- * Wires real controls (light/dark mode, palette, accent, wallpaper, sound
- * effects, usage analytics) to themeStore + the sound + analytics stores, so
- * tapping a setting here is functionally equivalent to the desktop Preferences
- * document.
+ * Wires real controls (theme: System, Light or Dark; palette, accent,
+ * wallpaper, sound effects, usage analytics) to themeStore and the sound and
+ * analytics stores, so a setting here does what the desktop Preferences
+ * document does.
  *
  * View tree (every row does something real; the fake Airplane Mode, Wi-Fi,
  * Bluetooth, Notifications and placeholder screens were removed):
  *   Root
  *   ├── About            (Profile row at top -> version and stack)
- *   ├── Sounds & Haptics (sound effects toggle)
- *   ├── Display & Bright (light/dark + palette + accent picker)
- *   ├── Wallpaper        (wallpaper picker, mobile-sized grid)
+ *   ├── Sounds & haptics (sound effects toggle)
+ *   ├── Display & Bright (System / Light / Dark, palette, accent picker)
+ *   ├── Wallpaper        (three signature wallpapers, then More)
  *   └── Privacy          (usage analytics opt-out)
  *
- * Switches are the monochrome MonoSwitch (no green "on"): the track fills
- * graphite when on, hairline-bordered when off. Mono-safe by construction.
+ * Switches are MonoSwitch: the track fills with the accent when on (ink in
+ * mono) and is a faint track when off.
  */
 
 import { useEffect, useState } from 'react';
@@ -40,7 +39,12 @@ import { useTheme, ACCENT_COLORS } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import type { Wallpaper } from '@/store/themeStore';
-import { getWallpapersForTheme } from '@/data/wallpapers';
+import {
+  groupWallpapersForTheme,
+  isSignatureWallpaper,
+  wallpaperSwatch,
+} from '@/data/wallpapers';
+import { hexToRgb, inkOn, triple } from '@/lib/accent';
 import { CURRENT_VERSION } from '@/data/changelog';
 import { ROLE_LINE } from '@/lib/site';
 import {
@@ -59,14 +63,14 @@ import MobileSegmented from '@/components/mobile/ui/MobileSegmented';
 import IconTile from '@/components/mobile/ui/IconTile';
 
 /* ────────────────────────────────────────────────────────────────────
- * Monochrome primitives - palette-gated chrome reused across the views.
+ * Primitives - palette-gated chrome reused across the views.
  * ────────────────────────────────────────────────────────────────── */
 
 /**
- * MonoSwitch - the restrained switch used everywhere in mobile Settings.
+ * MonoSwitch - the switch used everywhere in mobile Settings.
  *
- * No colored "on": filled graphite track (bg-text) when on, hairline border
- * when off; knob springs across. role="switch" + aria-checked so the existing
+ * Accent-fill track when on (ink in mono), a faint track when off; the knob
+ * springs across. role="switch" + aria-checked so the existing
  * tests (and screen readers) read it exactly like the iOS switch it replaces.
  */
 function MonoSwitch({
@@ -87,7 +91,7 @@ function MonoSwitch({
       aria-label={label}
       onClick={() => onChange?.(!on)}
       className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200
-                  ${on ? 'bg-text' : 'bg-text/15'}`}
+                  ${on ? 'bg-accent-fill' : 'bg-text/15'}`}
     >
       <motion.span
         aria-hidden
@@ -110,17 +114,11 @@ function switchAccessory(
 }
 
 /**
- * MonoIconTile - the leading squircle. In Mono it is graphite-on-bg with a
- * hairline; in Color it keeps the original iOS color. The `color` prop stays the
- * source of truth for the Color palette so nothing about that path changes.
+ * MonoIconTile - the leading squircle. In Color it is the app tile (slate,
+ * with the accent glyph), so Settings matches the home screen icons; in Mono
+ * it is graphite on the window with a hairline.
  */
-function MonoIconTile({
-  color,
-  icon,
-}: {
-  color: string;
-  icon: React.ReactNode;
-}) {
+function MonoIconTile({ icon }: { icon: React.ReactNode }) {
   const mono = useIsMono();
   if (mono) {
     return (
@@ -132,7 +130,13 @@ function MonoIconTile({
       </span>
     );
   }
-  return <IconTile color={color} icon={icon} />;
+  return (
+    <IconTile
+      color="linear-gradient(rgb(var(--tile-top)), rgb(var(--tile-bottom)))"
+      iconColor="rgb(var(--tile-glyph-back))"
+      icon={icon}
+    />
+  );
 }
 
 /* ────────────────────────────────────────────────────────────────────
@@ -160,26 +164,26 @@ function SettingsRoot() {
 
       <MobileSection inset>
         <MobileListRow
-          icon={<MonoIconTile color="#007AFF" icon={<Sun size={16} strokeWidth={2.2} />} />}
-          title="Display & Brightness"
+          icon={<MonoIconTile icon={<Sun size={16} strokeWidth={2.2} />} />}
+          title="Display & brightness"
           onClick={() => nav.push(DISPLAY_VIEW)}
         />
         <MobileListRow
-          icon={<MonoIconTile color="#34c759" icon={<ImageIcon size={16} strokeWidth={2.2} />} />}
+          icon={<MonoIconTile icon={<ImageIcon size={16} strokeWidth={2.2} />} />}
           title="Wallpaper"
           onClick={() => nav.push(WALLPAPER_VIEW)}
         />
         <MobileListRow
-          icon={<MonoIconTile color="#ff2d55" icon={<Volume2 size={16} strokeWidth={2.2} />} />}
-          title="Sounds & Haptics"
+          icon={<MonoIconTile icon={<Volume2 size={16} strokeWidth={2.2} />} />}
+          title="Sounds & haptics"
           onClick={() => nav.push(SOUNDS_VIEW)}
         />
       </MobileSection>
 
       <MobileSection inset>
         <MobileListRow
-          icon={<MonoIconTile color="#007AFF" icon={<ShieldCheck size={16} strokeWidth={2.2} />} />}
-          title="Privacy & Security"
+          icon={<MonoIconTile icon={<ShieldCheck size={16} strokeWidth={2.2} />} />}
+          title="Privacy & security"
           onClick={() => nav.push(PRIVACY_VIEW)}
         />
       </MobileSection>
@@ -191,20 +195,20 @@ function ProfileRow({ onOpen }: { onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
-      className="mx-3 flex items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3 transition-opacity active:opacity-70 dark:bg-white/[0.04]"
+      className="mx-3 flex items-center gap-4 rounded-xl bg-surface px-4 py-3 transition-opacity active:opacity-70"
     >
       <span
-        className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-text font-display text-[24px] text-bg"
+        className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-accent-fill font-display text-title text-on-accent"
         aria-hidden
       >
         DC
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-display text-[19px] leading-tight text-text">
+        <span className="block truncate text-lead font-semibold text-text">
           Devanshu Chicholikar
         </span>
-        <span className="mt-0.5 block truncate font-mono-meta text-text-secondary">
-          {ROLE_LINE} · Portfolio Build
+        <span className="mt-0.5 block truncate text-ui text-text-secondary">
+          {ROLE_LINE}
         </span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-text-secondary" />
@@ -217,20 +221,38 @@ function ProfileRow({ onOpen }: { onOpen: () => void }) {
  * ────────────────────────────────────────────────────────────────── */
 
 function DisplayBrightnessView() {
-  const { mode, setMode, palette, setPalette, accentColor, setAccent } =
-    useTheme();
+  const {
+    mode,
+    followSystem,
+    setMode,
+    setFollowSystem,
+    palette,
+    setPalette,
+    accentColor,
+    setAccent,
+  } = useTheme();
+  const theme: 'system' | 'light' | 'dark' = followSystem ? 'system' : mode;
 
   return (
     <div className="py-4 flex flex-col gap-6">
-      <MobileSection inset header="Appearance">
+      <MobileSection
+        inset
+        header="Appearance"
+        footer={
+          followSystem
+            ? `Follows your phone's setting, ${mode} right now.`
+            : `Stays ${mode}, whatever your phone says.`
+        }
+      >
         <div className="px-4 py-3">
-          <MobileSegmented<'light' | 'dark'>
+          <MobileSegmented<'system' | 'light' | 'dark'>
             options={[
+              { value: 'system', label: 'System' },
               { value: 'light', label: 'Light' },
               { value: 'dark', label: 'Dark' },
             ]}
-            value={mode}
-            onChange={(next) => setMode(next)}
+            value={theme}
+            onChange={(next) => (next === 'system' ? setFollowSystem(true) : setMode(next))}
           />
         </div>
       </MobileSection>
@@ -238,7 +260,7 @@ function DisplayBrightnessView() {
       <MobileSection
         inset
         header="Palette"
-        footer="Color is navy tiles with two-tone icons and an accent you pick. Mono is black and white."
+        footer="Color is slate tiles with two-tone icons and an accent you pick. Mono is black and white."
       >
         <div className="px-4 py-3">
           <MobileSegmented<'mono' | 'color'>
@@ -257,7 +279,7 @@ function DisplayBrightnessView() {
         <MobileSection
           inset
           header="Accent"
-          footer="Used for buttons, switches, and highlights across devOS."
+          footer={`${accentLabel(accentColor)}. Used for buttons, switches and highlights across devOS.`}
         >
           <div className="px-4 py-4 flex gap-3 flex-wrap" data-testid="accent-swatches">
             {Object.entries(ACCENT_COLORS).map(([name, color]) => {
@@ -272,11 +294,11 @@ function DisplayBrightnessView() {
                   style={{
                     background: color,
                     boxShadow: isActive
-                      ? '0 0 0 3px rgb(var(--color-bg)), 0 0 0 5px rgb(var(--color-text))'
-                      : 'var(--shadow-sm)',
+                      ? '0 0 0 3px rgb(var(--color-surface)), 0 0 0 5px rgb(var(--color-accent))'
+                      : 'inset 0 0 0 0.5px rgb(0 0 0 / 0.2)',
                   }}
                 >
-                  {isActive && <Check size={18} strokeWidth={3} aria-hidden className="text-white" />}
+                  {isActive && <Check size={18} strokeWidth={3} aria-hidden style={{ color: swatchInk(color) }} />}
                 </button>
               );
             })}
@@ -290,66 +312,58 @@ function DisplayBrightnessView() {
 function WallpaperView() {
   const { mode, wallpaper, setWallpaper } = useTheme();
   const mono = useIsMono();
-  const available = getWallpapersForTheme(mode);
-  const animated = available.filter((w) => w.type === 'animated');
-  const staticWps = available.filter((w) => w.type === 'static');
+  const { signature, more } = groupWallpapersForTheme(mode);
+  // More starts open when the current wallpaper lives there.
+  const [moreOpen, setMoreOpen] = useState(() => !!wallpaper && !isSignatureWallpaper(wallpaper));
 
   // The tile's check mark and the Current row confirm the pick; no toast.
   const choose = (wp: Wallpaper) => setWallpaper(wp);
 
   return (
     <div className="py-4 flex flex-col gap-6 pb-12">
-      <MobileSection
-        inset
-        header="Current"
-        footer="Live wallpapers animate behind the home screen and lock screen."
-      >
+      <MobileSection inset header="Current">
         <div className="px-4 py-3 flex items-center gap-3">
           <span
-            className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border ${mono ? 'grayscale' : ''}`}
-            style={
-              wallpaper?.imageUrl || wallpaper?.previewUrl
-                ? { background: `url(${wallpaper.imageUrl ?? wallpaper.previewUrl}) center/cover` }
-                : wallpaper?.thumbnail
-                ? { background: wallpaper.thumbnail }
-                : wallpaper?.gradientConfig
-                ? {
-                    background: `linear-gradient(${wallpaper.gradientConfig.angle}deg, ${wallpaper.gradientConfig.colors.join(',')})`,
-                  }
-                : { background: 'var(--surface)' }
-            }
+            className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1 ring-border ${mono ? 'grayscale' : ''}`}
+            style={{ background: wallpaperSwatch(wallpaper) }}
             aria-hidden
           />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium text-text">
+            <span className="block truncate text-body font-medium text-text">
               {wallpaper?.name ?? 'None'}
             </span>
-            <span className="mt-0.5 block font-mono-meta text-text-secondary">
-              {wallpaper?.type === 'animated' ? 'Live wallpaper' : 'Static wallpaper'}
+            <span className="mt-0.5 block text-ui text-text-secondary">
+              {wallpaper?.type === 'animated'
+                ? 'Live on the desktop, a still here'
+                : 'On the home and lock screens'}
             </span>
           </span>
         </div>
       </MobileSection>
 
-      {animated.length > 0 && (
-        <MobileSection inset header="Live Wallpapers">
-          <WallpaperGrid
-            wps={animated}
-            selectedId={wallpaper?.id}
-            onSelect={choose}
-            variant="live"
+      <MobileSection inset header="Wallpapers">
+        <WallpaperGrid wps={signature} selectedId={wallpaper?.id} onSelect={choose} variant="signature" />
+      </MobileSection>
+
+      {more.length > 0 && (
+        <MobileSection inset>
+          <MobileListRow
+            title="More wallpapers"
+            onClick={() => setMoreOpen((open) => !open)}
+            accessory={
+              <ChevronRight
+                aria-hidden
+                size={18}
+                strokeWidth={2.2}
+                className={`text-text-secondary/60 transition-transform duration-150 ${moreOpen ? 'rotate-90' : ''}`}
+              />
+            }
           />
+          {moreOpen && (
+            <WallpaperGrid wps={more} selectedId={wallpaper?.id} onSelect={choose} variant="more" />
+          )}
         </MobileSection>
       )}
-
-      <MobileSection inset header="Static Wallpapers">
-        <WallpaperGrid
-          wps={staticWps}
-          selectedId={wallpaper?.id}
-          onSelect={choose}
-          variant="static"
-        />
-      </MobileSection>
     </div>
   );
 }
@@ -364,50 +378,42 @@ function WallpaperGrid({
   selectedId?: string;
   onSelect: (wp: Wallpaper) => void;
   /** Discriminator for tests (and screen readers). */
-  variant: 'live' | 'static';
+  variant: 'signature' | 'more';
 }) {
   const mono = useIsMono();
   return (
     <div
-      className="grid grid-cols-2 gap-3 px-3 py-3"
+      className="grid grid-cols-3 gap-3 px-3 py-3"
       data-testid={`wallpaper-grid-${variant}`}
     >
       {wps.map((wp) => {
         const selected = selectedId === wp.id;
-        const still = wp.imageUrl ?? wp.previewUrl;
-        const bg = still
-          ? `url(${still}) center/cover`
-          : wp.thumbnail
-          ? wp.thumbnail
-          : wp.gradientConfig
-          ? `linear-gradient(${wp.gradientConfig.angle}deg, ${wp.gradientConfig.colors.join(',')})`
-          : 'var(--surface)';
         return (
           <button
             key={wp.id}
             onClick={() => onSelect(wp)}
             aria-label={`Use ${wp.name} wallpaper`}
             aria-pressed={selected}
-            className={`relative aspect-[3/4] overflow-hidden rounded-2xl border transition-transform active:scale-[0.97] ${
-              selected ? 'border-text ring-2 ring-text ring-offset-2 ring-offset-bg' : 'border-border'
-            } ${mono ? 'grayscale' : ''}`}
-            style={{ background: bg }}
+            className="flex min-w-0 flex-col gap-1.5 text-left transition-transform active:scale-[0.97]"
           >
-            {wp.type === 'animated' && (
-              <span className="absolute left-1.5 top-1.5 border border-text/70 bg-bg/70 px-1.5 py-0.5 font-mono-meta text-text backdrop-blur">
-                Live
-              </span>
-            )}
-            {selected && (
-              <span
-                aria-hidden
-                className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-text text-bg shadow-sm"
-              >
-                <Check size={14} strokeWidth={3} />
-              </span>
-            )}
-            <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2.5 py-1.5 font-mono-meta text-white">
+            <span
+              className={`relative block aspect-[3/4] w-full overflow-hidden rounded-xl ${
+                selected ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : 'ring-1 ring-border'
+              } ${mono ? 'grayscale' : ''}`}
+              style={{ background: wallpaperSwatch(wp) }}
+            >
+              {selected && (
+                <span
+                  aria-hidden
+                  className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent-fill text-on-accent shadow-sm"
+                >
+                  <Check size={14} strokeWidth={3} />
+                </span>
+              )}
+            </span>
+            <span className={`truncate text-ui ${selected ? 'font-medium text-text' : 'text-text-secondary'}`}>
               {wp.name}
+              {wp.type === 'animated' && ', live'}
             </span>
           </button>
         );
@@ -437,7 +443,6 @@ function SoundsView() {
     <div className="py-4 flex flex-col gap-6">
       <MobileSection
         inset
-        header="Sound Effects"
         footer="When on, devOS plays a soft chime when apps open and close, and on notifications."
       >
         <MobileListRow
@@ -467,12 +472,12 @@ function PrivacyView() {
     <div className="py-4 flex flex-col gap-6 pb-12">
       <MobileSection
         inset
-        header="Usage Analytics"
+        header="Usage analytics"
         footer="Anonymous, session-only. No accounts, no personal data, no cross-site tracking. Turn it off to stop PostHog. Vercel still counts anonymous page views."
       >
         <MobileListRow
-          title="Usage Analytics"
-          accessory={switchAccessory(analyticsOn, toggle, 'Usage Analytics')}
+          title="Usage analytics"
+          accessory={switchAccessory(analyticsOn, toggle, 'Usage analytics')}
         />
       </MobileSection>
     </div>
@@ -483,8 +488,8 @@ function AboutView() {
   return (
     <div className="py-4 flex flex-col gap-6 pb-12">
       <div className="px-5 pt-2">
-        <h2 className="font-display text-[28px] text-text">devOS {CURRENT_VERSION}</h2>
-        <p className="mt-1 text-[15px] leading-snug text-text-secondary">
+        <h2 className="font-display text-title text-text">devOS {CURRENT_VERSION}</h2>
+        <p className="mt-1 text-body text-text-secondary">
           Built by Devanshu Chicholikar.
         </p>
       </div>
@@ -496,7 +501,7 @@ function AboutView() {
       >
         <ul className="px-4 py-3 flex flex-wrap gap-x-4 gap-y-1.5" data-testid="stack-chips">
           {STACK.map((tech) => (
-            <li key={tech} className="font-mono text-[13px] leading-snug text-text">
+            <li key={tech} className="text-ui text-text">
               {tech}
             </li>
           ))}
@@ -529,13 +534,13 @@ const SETTINGS_ROOT: PushViewEntry = {
 
 const SOUNDS_VIEW: PushViewEntry = {
   id: 'sounds',
-  title: 'Sounds & Haptics',
+  title: 'Sounds & haptics',
   element: <SoundsView />,
 };
 
 const DISPLAY_VIEW: PushViewEntry = {
   id: 'display',
-  title: 'Display & Brightness',
+  title: 'Display & brightness',
   element: <DisplayBrightnessView />,
 };
 
@@ -547,7 +552,7 @@ const WALLPAPER_VIEW: PushViewEntry = {
 
 const PRIVACY_VIEW: PushViewEntry = {
   id: 'privacy',
-  title: 'Privacy & Security',
+  title: 'Privacy & security',
   element: <PrivacyView />,
 };
 
@@ -556,3 +561,15 @@ const ABOUT_VIEW: PushViewEntry = {
   title: 'About',
   element: <AboutView />,
 };
+
+/** The accent's preset name, sentence case, or "Custom". */
+function accentLabel(color: string): string {
+  const name = Object.entries(ACCENT_COLORS).find(([, c]) => c === color)?.[0];
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Custom';
+}
+
+/** Check-mark ink on an accent swatch: dark on light colors, white on dark. */
+function swatchInk(hex: string): string {
+  const rgb = hexToRgb(hex);
+  return rgb ? `rgb(${triple(inkOn(rgb))})` : 'white';
+}

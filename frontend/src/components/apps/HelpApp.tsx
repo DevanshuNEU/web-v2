@@ -201,7 +201,7 @@ const SECTION_DOM_ID = (id: SectionId) => `help-section-${id}`;
 
 function KeyCap({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="shrink-0 whitespace-nowrap border border-border px-2 py-0.5 font-mono text-[0.8125rem] text-text">
+    <kbd className="shrink-0 whitespace-nowrap rounded-md border border-border px-2 py-0.5 font-sans text-ui font-medium text-text">
       {children}
     </kbd>
   );
@@ -211,7 +211,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function KeyOrGesture({ row }: { row: Shortcut }) {
   if (row.gesture) {
-    return <span className="text-sm text-text">{sentence(row.keys.join(' '))}</span>;
+    return <span className="text-ui text-text">{sentence(row.keys.join(' '))}</span>;
   }
   return (
     <span className="flex flex-wrap items-center gap-1.5">
@@ -224,14 +224,15 @@ function KeyOrGesture({ row }: { row: Shortcut }) {
 
 // Text-link control used by Back / Skip: 44px tall so it is thumb-sized.
 const TEXT_CTRL =
-  'inline-flex min-h-[44px] items-center px-3 text-sm text-text-secondary transition-[color,transform] duration-150 ' +
+  'inline-flex min-h-[44px] items-center px-3 text-ui text-text-secondary transition-[color,transform] duration-150 ' +
   'ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-text active:scale-[0.97] motion-reduce:active:scale-100';
 
-// Bordered primary control (Next / Done / Start the walkthrough).
+// Filled primary control (Next / Done / Start the walkthrough): the accent
+// fill with its own ink.
 const PRIMARY_CTRL =
-  'inline-flex min-h-[44px] items-center gap-2 border border-text px-4 text-sm font-medium text-text ' +
-  'transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
-  'hover:bg-text hover:text-bg active:scale-[0.97] motion-reduce:active:scale-100';
+  'inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent-fill px-4 text-ui font-medium text-on-accent ' +
+  'transition-[filter,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+  'hover:brightness-105 active:scale-[0.97] motion-reduce:active:scale-100';
 
 // ===========================================================================
 // Walkthrough view
@@ -282,7 +283,7 @@ function TourView({ steps, onExit }: { steps: TourStep[]; onExit: () => void }) 
       role="region"
       aria-label={`Walkthrough, step ${step + 1} of ${total}`}
       onKeyDown={onKeyDown}
-      className="help-tour h-full flex flex-col bg-bg text-text"
+      className="help-tour h-full flex flex-col text-text"
     >
       {/* Header: kicker + Skip. */}
       <div className="help-tour-bar flex items-center justify-between shrink-0">
@@ -312,7 +313,7 @@ function TourView({ steps, onExit }: { steps: TourStep[]; onExit: () => void }) 
               ref={headingRef}
               tabIndex={-1}
               variants={reveal.item(reduced)}
-              className="font-display text-[clamp(1.75rem,6cqi,3rem)] leading-tight text-text outline-none [text-wrap:balance]"
+              className="font-display text-head text-text outline-none [text-wrap:balance]"
             >
               {current.title}
             </motion.h2>
@@ -323,7 +324,7 @@ function TourView({ steps, onExit }: { steps: TourStep[]; onExit: () => void }) 
 
             <motion.p
               variants={reveal.item(reduced)}
-              className="max-w-[60ch] text-lg leading-relaxed text-text-secondary"
+              className="max-w-[60ch] text-lead leading-relaxed text-text-secondary"
             >
               {current.body}
             </motion.p>
@@ -386,13 +387,13 @@ function OverviewBody({
 }) {
   return (
     <div className="flex max-w-[68ch] flex-col gap-6">
-      <p className="text-lg leading-relaxed text-text-secondary">
+      <p className="text-lead leading-relaxed text-text-secondary">
         {variant === 'mobile'
           ? 'This portfolio is built like a phone: a home screen, a dock, an App Library and a set of apps you can tap around in.'
           : 'This portfolio is built as a desktop OS: windows, a dock, a launchpad and a set of apps you can click around in.'}{' '}
         Everything worth knowing lives inside one of those apps.
       </p>
-      <p className="leading-relaxed text-text-secondary">
+      <p className="text-body text-text-secondary">
         Start with <span className="text-text">{label('about-me')}</span> for the story,
         then <span className="text-text">{label('projects')}</span> for the things I
         shipped. The rest is optional.
@@ -408,7 +409,7 @@ function AppsBody({ variant }: { variant: 'desktop' | 'mobile' }) {
   const apps: AppType[] = variant === 'mobile' ? [...APPS_IN_HELP, 'dev-ai'] : APPS_IN_HELP;
   return (
     <div className="flex flex-col">
-      <p className="mb-6 max-w-[68ch] leading-relaxed text-text-secondary">
+      <p className="mb-6 max-w-[68ch] text-body text-text-secondary">
         {variant === 'mobile'
           ? 'Every app and what it is for. Tap a tile on the home screen, or find it in the App Library.'
           : 'Every app and what it is for. The dock holds the main ones; the launchpad (the grid icon in the dock) has them all.'}
@@ -421,8 +422,8 @@ function AppsBody({ variant }: { variant: 'desktop' | 'mobile' }) {
           return (
             <React.Fragment key={appType}>
               <div className="help-gloss-row py-3.5">
-                <dt className="font-display text-[1.0625rem] leading-snug text-text">{l.title}</dt>
-                <dd className="text-sm leading-snug text-text-secondary">{l.description}</dd>
+                <dt className="text-body font-medium text-text">{l.title}</dt>
+                <dd className="text-ui leading-snug text-text-secondary">{l.description}</dd>
               </div>
               <Hairline />
             </React.Fragment>
@@ -431,9 +432,9 @@ function AppsBody({ variant }: { variant: 'desktop' | 'mobile' }) {
         {variant === 'desktop' && (
           <>
             <div className="help-gloss-row py-3.5">
-              <dt className="font-display text-[1.0625rem] leading-snug text-text">Chat with my AI</dt>
-              <dd className="text-sm leading-snug text-text-secondary">
-                The round chat button at the bottom right. It answers from my resume and project notes.
+              <dt className="text-body font-medium text-text">Chat with my AI</dt>
+              <dd className="text-ui leading-snug text-text-secondary">
+                DevAI, in the dock. It answers from my resume and project notes.
               </dd>
             </div>
             <Hairline />
@@ -452,21 +453,21 @@ function ShortcutsBody({ variant }: { variant: 'desktop' | 'mobile' }) {
       : '⌘K and right-click do most of the work. Windows behave like macOS.';
   return (
     <div className="flex max-w-[60ch] flex-col">
-      <p className="mb-6 leading-relaxed text-text-secondary">{intro}</p>
+      <p className="mb-6 text-body text-text-secondary">{intro}</p>
       <Hairline />
       <dl className="flex flex-col">
         {rows.map((row) => (
           <React.Fragment key={row.description}>
             <div className="help-key-row py-3">
               <dt><KeyOrGesture row={row} /></dt>
-              <dd className="text-sm leading-snug text-text-secondary">{row.description}</dd>
+              <dd className="text-ui leading-snug text-text-secondary">{row.description}</dd>
             </div>
             <Hairline />
           </React.Fragment>
         ))}
       </dl>
       {variant === 'desktop' && (
-        <p className="mt-4 text-sm leading-relaxed text-text-secondary">{OPTION_SHORTCUT_NOTE}</p>
+        <p className="mt-4 text-ui leading-relaxed text-text-secondary">{OPTION_SHORTCUT_NOTE}</p>
       )}
     </div>
   );
@@ -475,12 +476,12 @@ function ShortcutsBody({ variant }: { variant: 'desktop' | 'mobile' }) {
 function MobileBody() {
   return (
     <div className="flex max-w-[68ch] flex-col gap-4">
-      <p className="leading-relaxed text-text-secondary">
+      <p className="text-body text-text-secondary">
         On a phone the desktop becomes a home screen of app tiles with a dock at the
         bottom. Tap an app to open it full screen; pull
         down or tap Done to close it.
       </p>
-      <p className="leading-relaxed text-text-secondary">
+      <p className="text-body text-text-secondary">
         Same content, sized for thumbs. Try it on your phone, or make your browser
         window narrower than 768px.
       </p>
@@ -491,11 +492,11 @@ function MobileBody() {
 function CreditsBody() {
   return (
     <div className="flex max-w-[68ch] flex-col gap-4">
-      <p className="leading-relaxed text-text-secondary">
+      <p className="text-body text-text-secondary">
         Next.js 15, React 19, TypeScript, Tailwind CSS, Framer Motion and
         Zustand. Icons from Lucide and Phosphor. Deployed on Vercel.
       </p>
-      <p className="leading-relaxed text-text-secondary">
+      <p className="text-body text-text-secondary">
         Made by Devanshu Chicholikar in Boston. The source is on{' '}
         <a
           href="https://github.com/DevanshuNEU"
@@ -507,7 +508,7 @@ function CreditsBody() {
         </a>
         . Fork it, break it, learn from it.
       </p>
-      <p className="border-l border-border pl-4 leading-relaxed text-text-secondary italic">
+      <p className="border-l border-border pl-4 text-body text-text-secondary italic">
         &ldquo;I made a portfolio that runs an OS so I could justify spending six
         months on a portfolio.&rdquo;
       </p>
@@ -589,7 +590,7 @@ function ReferenceView({
   }, []);
 
   return (
-    <div ref={scrollRef} className="help-app h-full overflow-y-auto bg-bg text-text">
+    <div ref={scrollRef} className="help-app h-full overflow-y-auto text-text">
       <div className="help-shell mx-auto w-full max-w-6xl">
         {/* Index rail (wide windows only): sticky, marks the section in view. */}
         <nav aria-label="Help sections" className="help-rail">
@@ -601,10 +602,10 @@ function ReferenceView({
                 onClick={() => scrollTo(id)}
                 aria-current={active === id ? 'true' : undefined}
                 data-testid="index-row"
-                className={`flex w-full items-center border-l py-2 pl-3 pr-2 text-left font-display transition-colors ${
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-ui font-medium transition-colors ${
                   active === id
-                    ? 'border-text text-text'
-                    : 'border-transparent text-text-secondary hover:text-text'
+                    ? 'bg-text/[0.08] text-text'
+                    : 'text-text-secondary hover:bg-text/[0.05] hover:text-text'
                 }`}
               >
                 {l}
@@ -629,13 +630,13 @@ function ReferenceView({
           >
             <motion.h1
               variants={reveal.item(reduced)}
-              className="font-display text-[clamp(2.25rem,8cqi,4.5rem)] leading-[1.02] text-text"
+              className="font-display text-name text-text"
             >
               New here?
             </motion.h1>
             <motion.p
               variants={reveal.item(reduced)}
-              className="max-w-[60ch] text-lg leading-relaxed text-text-secondary"
+              className="max-w-[60ch] text-lead leading-relaxed text-text-secondary"
             >
               Start with {label('about-me')}, then {label('projects')}. Everything else is optional.
             </motion.p>
@@ -648,7 +649,7 @@ function ReferenceView({
                 key={id}
                 type="button"
                 onClick={() => scrollTo(id)}
-                className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-sm text-text-secondary underline decoration-border underline-offset-4 hover:text-text"
+                className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-ui text-text-secondary underline decoration-border underline-offset-4 hover:text-text"
               >
                 {l}
               </button>

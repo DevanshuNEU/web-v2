@@ -18,8 +18,8 @@
  * tiles reflow by width, and the heatmap sizes its cells from its own column
  * (`.gh-heat`), showing 26 weeks instead of 53 when the column is narrow.
  *
- * Palettes: mono inks the heatmap by dot size and opacity; Fun uses GitHub's
- * green ramp and language colors. Color branches only through useIsMono().
+ * Palettes: mono inks the heatmap by dot size and opacity; Fun uses a
+ * five-step ramp of the accent and language colors. Color branches only through useIsMono().
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -158,7 +158,7 @@ function ActivityLayout({
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="dapp-link inline-flex w-fit items-center gap-1.5 text-sm text-text"
+            className="dapp-link inline-flex w-fit items-center gap-1.5 text-ui text-text"
           >
             github.com/{user}
             <ExternalLink size={13} aria-hidden className="text-text-secondary" />
@@ -241,7 +241,7 @@ function Section({
     <section className="flex flex-col">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-4">
         <h2 className="dapp-h2">{title}</h2>
-        {note && <p className="text-sm text-text-secondary">{note}</p>}
+        {note && <p className="text-ui text-text-secondary">{note}</p>}
       </header>
       <Hairline />
       <div className="pt-5">{children}</div>
@@ -287,9 +287,9 @@ function StatStrip({ data, reposFailed }: { data: ActivePayload; reposFailed: bo
       {tiles.map((t) => (
         <div key={t.label} className="flex flex-col gap-1.5">
           <Hairline />
-          <p className="pt-3 font-display text-text leading-none text-[clamp(2rem,6cqi,3rem)]">{t.value}</p>
-          <p className="pt-1 text-sm font-medium text-text">{t.label}</p>
-          <p className="text-sm text-text-secondary leading-snug">{t.sub}</p>
+          <p className="pt-3 font-display text-head text-text tabular-nums">{t.value}</p>
+          <p className="pt-1 text-ui font-medium text-text">{t.label}</p>
+          <p className="text-ui text-text-secondary leading-snug">{t.sub}</p>
         </div>
       ))}
     </div>
@@ -427,15 +427,17 @@ function dotStyle(level: number, mode: 'light' | 'dark', mono: boolean): React.C
     const op = [0.14, 0.45, 0.62, 0.8, 0.95][idx];
     return { width: size, height: size, background: `rgba(${ink},${op})` };
   }
-  // Fun palette: GitHub's greens. Level 0 stays a visible neutral speck.
-  const dark = ['#2d333b', '#0e4429', '#006d32', '#26a641', '#39d353'];
-  const light = ['#d8dce1', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
-  return { width: size, height: size, background: (mode === 'dark' ? dark : light)[idx] };
+  // Color palette: a five-step ramp of the accent. --color-accent (not the
+  // fill) so light mode ramps the dark amber, which holds contrast on the
+  // pale window; in dark mode the two are the same lamp amber. A visitor's
+  // custom accent rewrites the var, so the ramp follows it.
+  const op = [0.16, 0.38, 0.58, 0.78, 1][idx];
+  return { width: size, height: size, background: `rgb(var(--color-accent) / ${op})` };
 }
 
 function FieldLegend({ mode, mono }: { mode: 'light' | 'dark'; mono: boolean }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-text-secondary">
+    <div className="flex items-center gap-2 text-caption text-text-secondary">
       <span>Less</span>
       <span className="flex items-center gap-1 [--cell:14px]" aria-hidden>
         {[0, 1, 2, 3, 4].map((lvl) => (
@@ -550,7 +552,7 @@ function ActivityFeed({ events, reduced }: { events: ActivityEvent[]; reduced: b
 }
 
 const ROW_HOVER =
-  '[@media(hover:hover)and(pointer:fine)]:hover:bg-black/[0.03] dark:[@media(hover:hover)and(pointer:fine)]:hover:bg-white/[0.05]';
+  'rounded-lg [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.04]';
 
 function FeedRow({ item, reduced }: { item: FeedItem; reduced: boolean | null }) {
   return (
@@ -559,12 +561,12 @@ function FeedRow({ item, reduced }: { item: FeedItem; reduced: boolean | null })
       target="_blank"
       rel="noopener noreferrer"
       whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: { duration: 0.13, ease: EASE_OUT } }}
-      className={`dapp-row group flex items-start gap-3 px-1 py-3 transition-colors duration-150 ${ROW_HOVER}`}
+      className={`dapp-row group flex items-start gap-3 px-2 py-3 transition-colors duration-150 ${ROW_HOVER}`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-text leading-snug [overflow-wrap:anywhere]">{item.summary}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-text-secondary">
-          <span className="font-[family-name:var(--font-geist-mono)]">{item.repo}</span>
+        <span className="block text-ui text-text leading-snug [overflow-wrap:anywhere]">{item.summary}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-text-secondary">
+          <span>{item.repo}</span>
           <span>{item.when}</span>
         </span>
       </span>
@@ -585,18 +587,18 @@ function RepoRow({ repo, reduced }: { repo: ActiveRepo; reduced: boolean | null 
       target="_blank"
       rel="noopener noreferrer"
       whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: { duration: 0.13, ease: EASE_OUT } }}
-      className={`dapp-row group flex items-start gap-4 px-1 py-4 transition-colors duration-150 ${ROW_HOVER}`}
+      className={`dapp-row group flex items-start gap-4 px-2 py-4 transition-colors duration-150 ${ROW_HOVER}`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-text text-[1.25rem] leading-tight [overflow-wrap:anywhere]">
+        <span className="block text-lead font-medium text-text [overflow-wrap:anywhere]">
           {repo.name}
         </span>
         {repo.description && (
-          <span className="mt-1 block max-w-[60ch] text-sm text-text-secondary leading-snug">
+          <span className="mt-1 block max-w-[60ch] text-ui text-text-secondary leading-snug">
             {repo.description}
           </span>
         )}
-        <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
+        <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-text-secondary">
           {repo.language && (
             <span className="inline-flex items-center gap-1.5">
               {/* Mono drops the language hue; the name carries the meaning. */}
@@ -650,8 +652,8 @@ function languageColor(lang: string): string {
 function EmptyNote({ line, hint }: { line: string; hint: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-sm text-text">{line}</p>
-      <p className="text-sm text-text-secondary">{hint}</p>
+      <p className="text-ui text-text">{line}</p>
+      <p className="text-ui text-text-secondary">{hint}</p>
     </div>
   );
 }
@@ -693,7 +695,7 @@ function UnavailableState({ onRetry }: { onRetry: () => void }) {
       <div className="dapp-col dapp-col--read flex flex-col gap-4">
         <h1 className="dapp-title">Activity</h1>
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-base text-text">Activity is unavailable right now.</p>
+          <p className="text-body text-text">Activity is unavailable right now.</p>
           <p className="dapp-lede">
             GitHub is not answering, usually because of its hourly rate limit. The
             live data comes back on its own. Everything is on my GitHub profile in
