@@ -207,7 +207,7 @@ const SCOPED_CSS = `
   padding: 0.75rem 0;
   border-top: 1px solid rgb(var(--color-border));
 }
-[data-pj-stat] > :first-child { grid-row: span 2; font-size: 1.5rem; }
+[data-pj-stat] > :first-child { grid-row: span 2; font-size: var(--text-title); line-height: var(--leading-title); }
 
 @container (min-width: 640px) {
   [data-projects-root] { flex-direction: row; }
@@ -241,7 +241,7 @@ const SCOPED_CSS = `
     gap: 1.25rem 1.5rem;
   }
   [data-pj-stat] { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0 0; }
-  [data-pj-stat] > :first-child { font-size: clamp(1.6rem, 4.5cqi, 2.25rem); }
+  [data-pj-stat] > :first-child { font-size: var(--text-head); line-height: var(--leading-head); }
 }
 @container pjstage (min-width: 560px) {
   [data-projects-stage] { padding: 2rem 2.25rem 3rem; }
@@ -268,7 +268,7 @@ function StatusLabel({ status }: { status: Project['status'] }) {
       }[status];
 
   return (
-    <span className={`inline-flex items-center gap-2 border border-border px-2 py-0.5 ${tint}`}>
+    <span className={`inline-flex items-center gap-2 rounded border border-border px-2 py-0.5 ${tint}`}>
       <span aria-hidden className={`h-1.5 w-1.5 ${mono ? 'bg-text' : 'bg-current'}`} />
       <MetaLabel className="[color:inherit]">{label}</MetaLabel>
     </span>
@@ -281,13 +281,14 @@ function LangLabel({ lang }: { lang: string }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span aria-hidden className="h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-      <span className="font-mono text-[13px] text-text">{lang}</span>
+      <span className="text-ui text-text">{lang}</span>
     </span>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Index row. A sliding graphite bar marks the active row; hover is a graphite
+// Index row. The active row is filled (8px radius, 8% ink, inset 8px from
+// the column edge) and the fill slides between rows; hover is a lighter ink
 // tint. In the narrow strip only the name shows.
 // ---------------------------------------------------------------------------
 
@@ -311,39 +312,39 @@ function IndexEntry({
       onClick={onSelect}
       data-testid="index-row"
       aria-current={active ? 'true' : undefined}
-      className={`group relative flex w-full flex-col px-4 py-3 text-left
+      className={`group relative isolate flex w-full flex-col rounded-lg px-3 py-3 text-left
                   transition-[transform,background-color] duration-150 ease-out
-                  hover:bg-black/[0.035] dark:hover:bg-white/[0.05]
-                  active:scale-[0.985] focus-visible:-outline-offset-2
-                  ${active ? 'bg-black/[0.05] dark:bg-white/[0.07]' : ''}`}
+                  ${active ? '' : 'hover:bg-text/[0.05]'}
+                  active:scale-[0.985] focus-visible:-outline-offset-2`}
     >
       {active && (
         <motion.span
           layoutId={INDEX_MARKER_ID}
           aria-hidden
-          className="absolute left-0 top-3 h-[1.3em] w-[2px] bg-text"
+          data-pj-active-fill
+          className="absolute inset-0 -z-10 rounded-lg bg-text/[0.08]"
           transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
         />
       )}
 
       <span
         data-pj-name
-        className={`block font-display leading-tight [overflow-wrap:normal] text-[clamp(1rem,2cqi,1.25rem)]
+        className={`block text-lead font-medium [overflow-wrap:normal]
                     transition-colors
                     ${active ? 'text-text' : 'text-text-secondary group-hover:text-text'}`}
       >
         {project.displayName}
       </span>
       {project.tagline && (
-        <span data-pj-tagline className="mt-1 line-clamp-2 text-[13px] leading-snug text-text-secondary">
+        <span data-pj-tagline className="mt-1 line-clamp-2 text-ui text-text-secondary">
           {project.tagline}
         </span>
       )}
       {(live || project.stars > 0) && (
-        <span data-pj-row-extra className="mt-1.5 items-center gap-3 text-[12px] leading-none">
+        <span data-pj-row-extra className="mt-1.5 items-center gap-3 text-caption">
           {live && <span className="font-medium text-text">{live}</span>}
           {project.stars > 0 && (
-            <span className="inline-flex items-center gap-1 font-mono text-text-secondary tabular-nums">
+            <span className="inline-flex items-center gap-1 text-text-secondary tabular-nums">
               <Star size={10} aria-hidden /> {project.stars}
               <span className="sr-only"> GitHub stars</span>
             </span>
@@ -363,7 +364,7 @@ function FilterTabs({
   onFilter: (f: Filter) => void;
   size?: 'desktop' | 'mobile';
 }) {
-  const pad = size === 'mobile' ? 'min-h-[44px] px-1 text-[15px]' : 'py-1.5 text-[13px]';
+  const pad = size === 'mobile' ? 'min-h-[44px] px-1 text-body' : 'py-1.5 text-ui';
   return (
     <div role="group" aria-label="Filter projects" className="flex items-center gap-5">
       {FILTERS.map(f => {
@@ -411,9 +412,9 @@ function IndexColumn({
     <nav
       data-projects-index
       aria-label="Projects"
-      className="shrink-0 flex flex-col overflow-hidden bg-black/[0.025] dark:bg-white/[0.03]"
+      className="shrink-0 flex flex-col overflow-hidden bg-surface"
     >
-      <div className="px-4 pt-2.5 pb-1.5">
+      <div className="px-5 pt-2.5 pb-1.5">
         <FilterTabs filter={filter} onFilter={onFilter} />
       </div>
 
@@ -425,14 +426,14 @@ function IndexColumn({
         animate="show"
       >
         {filtered.map(p => (
-          <motion.div key={p.name} variants={reveal.item(reduced)}>
+          <motion.div key={p.name} variants={reveal.item(reduced)} className="px-2">
             <IndexEntry
               project={p}
               active={selected === p.name}
               reduced={reduced}
               onSelect={() => onSelect(p.name)}
             />
-            <div data-pj-row-rule><Hairline /></div>
+            <div data-pj-row-rule className="px-3 py-0.5"><Hairline /></div>
           </motion.div>
         ))}
         <a
@@ -440,7 +441,7 @@ function IndexColumn({
           href={GITHUB_REPOS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-4 py-4 text-[13px] text-text-secondary underline underline-offset-4 hover:text-text focus-visible:-outline-offset-2"
+          className="px-5 py-4 text-ui text-text-secondary underline underline-offset-4 hover:text-text focus-visible:-outline-offset-2"
         >
           More on GitHub
         </a>
@@ -454,8 +455,8 @@ function IndexColumn({
 // ---------------------------------------------------------------------------
 
 function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 'desktop' | 'mobile' }) {
-  const pad = size === 'mobile' ? 'min-h-[44px] px-4 text-[15px]' : 'min-h-[36px] px-3 text-[14px]';
-  const outline = `inline-flex items-center gap-2 border border-border text-text font-medium
+  const pad = size === 'mobile' ? 'min-h-[44px] px-4 text-body' : 'min-h-[36px] px-3 text-ui';
+  const outline = `inline-flex items-center gap-2 rounded-lg border border-border text-text font-medium
                    transition-[transform,border-color] duration-150 ease-out
                    hover:border-text/40 active:scale-[0.98] ${pad}`;
   return (
@@ -465,7 +466,7 @@ function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 
           href={project.liveUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`inline-flex items-center gap-2 bg-text text-bg font-medium
+          className={`inline-flex items-center gap-2 rounded-lg bg-accent-fill text-on-accent font-medium
                       transition-transform duration-150 ease-out active:scale-[0.98] ${pad}`}
         >
           <ExternalLink size={14} aria-hidden /> {project.liveLabel ?? 'Live site'}
@@ -484,7 +485,7 @@ function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 
       <a href={`/projects/${project.slug}`} target="_blank" rel="noopener" className={outline}>
         <FileText size={14} aria-hidden /> Open as page
       </a>
-      {!project.repoUrl && <span className="px-1 text-[14px] text-text-secondary">Code not public</span>}
+      {!project.repoUrl && <span className="px-1 text-ui text-text-secondary">Code not public</span>}
     </div>
   );
 }
@@ -496,7 +497,7 @@ function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 
 function SectionHead({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-[15px] font-medium leading-snug text-text">{children}</h3>
+      <h3 className="text-body font-medium text-text">{children}</h3>
       <Hairline />
     </div>
   );
@@ -507,9 +508,9 @@ function StatRow({ results }: { results: Achievement[] }) {
     <ul data-pj-stats aria-label="Key results">
       {results.map(a => (
         <li key={a.label} data-pj-stat>
-          <span className="font-display text-text leading-[1.05] tabular-nums">{a.metric}</span>
-          <span className="text-[14px] font-medium leading-snug text-text text-balance">{a.label}</span>
-          <span className="text-[13px] leading-snug text-text-secondary text-pretty">{a.detail}</span>
+          <span className="font-display text-text tabular-nums">{a.metric}</span>
+          <span className="text-body font-medium text-text text-balance">{a.label}</span>
+          <span className="text-ui text-text-secondary text-pretty">{a.detail}</span>
         </li>
       ))}
     </ul>
@@ -528,19 +529,19 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
     <div data-projects-stage>
       <header className="flex flex-col gap-4 max-w-[60rem]">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {project.role && <span className="text-[14px] font-medium text-text">{project.role}</span>}
+          {project.role && <span className="text-body font-medium text-text">{project.role}</span>}
           <StatusLabel status={project.status} />
         </p>
 
         <h2
-          className="font-display font-normal text-text leading-[1.02] tracking-[-0.01em]
-                     [overflow-wrap:normal] [hyphens:none] text-balance text-[clamp(1.75rem,8.5cqi,4.5rem)]"
+          className="font-display text-name text-text
+                     [overflow-wrap:normal] [hyphens:none] text-balance"
         >
           {project.displayName}
         </h2>
 
         {project.tagline && (
-          <p className="text-text-secondary leading-snug text-pretty text-[clamp(1.0625rem,2.6cqi,1.35rem)] max-w-[46ch]">
+          <p className="text-lead text-text-secondary text-pretty max-w-[46ch]">
             {project.tagline}
           </p>
         )}
@@ -559,30 +560,30 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
           <dl className="mt-1 flex flex-wrap gap-x-8 gap-y-3">
             {project.language && (
               <div className="flex flex-col gap-1">
-                <dt className="text-[13px] text-text-secondary">Language</dt>
+                <dt className="text-ui text-text-secondary">Language</dt>
                 <dd><LangLabel lang={project.language} /></dd>
               </div>
             )}
             {project.stars > 0 && (
               <div className="flex flex-col gap-1">
-                <dt className="text-[13px] text-text-secondary">GitHub stars</dt>
-                <dd className="inline-flex items-center gap-1.5 font-mono text-[13px] text-text tabular-nums">
+                <dt className="text-ui text-text-secondary">GitHub stars</dt>
+                <dd className="inline-flex items-center gap-1.5 text-ui text-text tabular-nums">
                   <Star size={12} aria-hidden /> {project.stars}
                 </dd>
               </div>
             )}
             {project.forks > 0 && (
               <div className="flex flex-col gap-1">
-                <dt className="text-[13px] text-text-secondary">Forks</dt>
-                <dd className="inline-flex items-center gap-1.5 font-mono text-[13px] text-text tabular-nums">
+                <dt className="text-ui text-text-secondary">Forks</dt>
+                <dd className="inline-flex items-center gap-1.5 text-ui text-text tabular-nums">
                   <GitFork size={12} aria-hidden /> {project.forks}
                 </dd>
               </div>
             )}
             {updated && (
               <div className="flex flex-col gap-1">
-                <dt className="text-[13px] text-text-secondary">Updated</dt>
-                <dd className="font-mono text-[13px] text-text tabular-nums">{updated}</dd>
+                <dt className="text-ui text-text-secondary">Updated</dt>
+                <dd className="text-ui text-text tabular-nums">{updated}</dd>
               </div>
             )}
           </dl>
@@ -596,12 +597,12 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
             <ul className="flex flex-col">
               {more.map((a, i) => (
                 <li key={a.label} className={`flex items-baseline gap-x-5 py-3 ${i > 0 ? 'border-t border-border' : ''}`}>
-                  <span className="shrink-0 w-[6.5rem] font-display text-text leading-[1.05] tabular-nums text-[clamp(1.35rem,3.4cqi,1.75rem)]">
+                  <span className="shrink-0 w-[6.5rem] font-display text-title text-text tabular-nums">
                     {a.metric}
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
-                    <span className="text-[15px] font-medium leading-snug text-text">{a.label}</span>
-                    <span className="text-[14px] leading-snug text-text-secondary text-pretty">{a.detail}</span>
+                    <span className="text-body font-medium text-text">{a.label}</span>
+                    <span className="text-ui text-text-secondary text-pretty">{a.detail}</span>
                   </span>
                 </li>
               ))}
@@ -612,14 +613,14 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
         {project.description && (
           <section className="flex flex-col gap-4">
             <SectionHead>Overview</SectionHead>
-            <p className="text-text-secondary leading-relaxed text-pretty text-[16px]">{project.description}</p>
+            <p className="text-body text-text-secondary text-pretty">{project.description}</p>
           </section>
         )}
 
         {project.story.length > 0 && (
           <section className="flex flex-col gap-4">
             <SectionHead>How it works</SectionHead>
-            <div className="flex flex-col gap-4 text-text-secondary leading-relaxed text-pretty text-[16px]">
+            <div className="flex flex-col gap-4 text-body text-text-secondary text-pretty">
               {project.story.map((para, i) => <p key={i}>{para}</p>)}
             </div>
           </section>
@@ -630,7 +631,7 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
             <SectionHead>Stack</SectionHead>
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {project.tech.map(t => (
-                <li key={t} className="font-mono text-[13px] text-text">{t}</li>
+                <li key={t} className="text-ui text-text">{t}</li>
               ))}
             </ul>
           </section>
@@ -668,7 +669,7 @@ function DetailStage({ project, reduced }: { project: Project; reduced: boolean 
 function EmptyStage() {
   return (
     <div className="flex-1 flex items-center justify-center p-10">
-      <p className="text-[15px] text-text-secondary">Pick a project from the list.</p>
+      <p className="text-body text-text-secondary">Pick a project from the list.</p>
     </div>
   );
 }
@@ -696,7 +697,6 @@ function ProjectDetailMobile({ name }: { name: string }) {
 function ProjectListMobile() {
   const projects = useContext(ProjectsContext);
   const nav = useMobileNavigation();
-  const mono = useIsMono();
   const [filter, setFilter] = useState<Filter>('featured');
   const filtered = applyFilter(projects, filter);
 
@@ -731,16 +731,16 @@ function ProjectListMobile() {
               type="button"
               onClick={() => openDetail(p)}
               className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors
-                          ${mono ? 'active:bg-text/[0.06]' : 'active:bg-accent/10'}`}
+                          active:bg-text/[0.06]`}
             >
               <span className="flex-1 min-w-0">
-                <span className="block font-display text-text text-[18px] leading-tight">{p.displayName}</span>
-                <span className="mt-0.5 line-clamp-2 text-text-secondary text-[14px] leading-snug">{p.tagline}</span>
+                <span className="block text-lead font-medium text-text">{p.displayName}</span>
+                <span className="mt-0.5 line-clamp-2 text-ui text-text-secondary">{p.tagline}</span>
                 {(live || p.stars > 0) && (
-                  <span className="mt-1.5 flex items-center gap-3 text-[12px] leading-none">
+                  <span className="mt-1.5 flex items-center gap-3 text-caption">
                     {live && <span className="font-medium text-text">{live}</span>}
                     {p.stars > 0 && (
-                      <span className="inline-flex items-center gap-1 font-mono text-text-secondary tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-text-secondary tabular-nums">
                         <Star size={10} aria-hidden /> {p.stars}
                         <span className="sr-only"> GitHub stars</span>
                       </span>
@@ -755,7 +755,7 @@ function ProjectListMobile() {
       </MobileSection>
 
       <p className="px-4 pt-4">
-        <a href={GITHUB_REPOS_URL} target="_blank" rel="noopener noreferrer" className="text-[14px] text-text-secondary underline underline-offset-4">
+        <a href={GITHUB_REPOS_URL} target="_blank" rel="noopener noreferrer" className="text-body text-text-secondary underline underline-offset-4">
           More on GitHub
         </a>
       </p>
@@ -830,7 +830,7 @@ export default function ProjectsApp({ variant }: { variant?: 'desktop' | 'mobile
   const selectedProject = projects.find(p => p.name === selected) ?? null;
 
   return (
-    <div data-projects-root className="h-full overflow-hidden bg-bg">
+    <div data-projects-root className="h-full overflow-hidden">
       <style>{SCOPED_CSS}</style>
 
       <IndexColumn

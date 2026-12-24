@@ -9,7 +9,7 @@
  */
 
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Mona_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { PostHogProvider } from "@/components/providers/PostHogProvider";
@@ -18,27 +18,24 @@ import { Analytics } from "@vercel/analytics/react";
 import { SITE_URL, SITE_DESCRIPTION, HOME_TITLE, ROLE_LINE } from "@/lib/site";
 import { THEME_BOOT_SCRIPT } from "@/lib/themeBoot";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// One family for everything: Mona Sans, self-hosted by next/font. The variable
+// file carries the width axis, so the display face (.font-display, the
+// editorial heads) is the same file drawn wide at 112% and weight 560. It is
+// the only font preloaded on every page.
+const monaSans = Mona_Sans({
+  variable: "--font-ui",
   subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+  preload: true,
 });
 
+// Monospace appears only in Terminal and code, so it is not preloaded.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-// Editorial display face for headings/hero (opt-in via the .font-display
-// utility). Newsreader is a real multi-weight serif: default heads paint at
-// 400-500, with 600 reserved for restrained emphasis. Italic carries the
-// editorial accent. Bound to --font-serif so it drives every .font-display
-// / .editorial-* site across the OS.
-const newsreader = Newsreader({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
   display: "swap",
+  preload: false,
 });
 
 // viewport-fit=cover lets env(safe-area-inset-*) resolve on phones, so the
@@ -49,8 +46,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    // The top edge of the Zakim wallpaper in each theme (phone crop), so the
+    // browser chrome runs into the sky without a seam.
+    { media: '(prefers-color-scheme: dark)', color: '#0f1a1d' },
+    { media: '(prefers-color-scheme: light)', color: '#bccad0' },
   ],
 };
 
@@ -125,14 +124,12 @@ export default function RootLayout({
   return (
     // suppressHydrationWarning: the boot script sets class and data-palette
     // on <html> before React hydrates.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${monaSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <meta name="google-site-verification" content="F3zO-86yLvebJBNNSRX5vrSEOmQrQVsvZ3Dx5NEJXkI" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}>
+      <body className="antialiased">
         <PostHogProvider>
           <ThemeProvider>
             {children}

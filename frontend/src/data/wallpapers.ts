@@ -1,12 +1,74 @@
-import type { Wallpaper } from '@/store/themeStore';
+import { ZAKIM_WALLPAPERS, type Wallpaper } from '@/store/themeStore';
+
+/**
+ * The three signature wallpapers, drawn in code for the Zakim pass and baked
+ * to WebP: 2880x1800 for the desktop and a 1170x2532 crop for phones (the
+ * phone shell reads phoneImageUrl). Thumbnails are 640x400 stills in
+ * public/wallpapers/previews, so Preferences never pulls the full files.
+ */
+function signature(
+  key: 'disc' | 'threads',
+  name: string,
+  theme: 'light' | 'dark'
+): Wallpaper {
+  return {
+    id: `${key}-${theme}`,
+    name,
+    type: 'static',
+    theme,
+    imageUrl: `/wallpapers/${key}-${theme}-desktop.webp`,
+    phoneImageUrl: `/wallpapers/${key}-${theme}-phone.webp`,
+    thumbnail: `/wallpapers/previews/${key}-${theme}.webp`,
+  };
+}
+
+/** Zakim with a small thumbnail; the store's copy keeps the full file as its own. */
+function zakim(theme: 'light' | 'dark'): Wallpaper {
+  return { ...ZAKIM_WALLPAPERS[theme], thumbnail: `/wallpapers/previews/zakim-${theme}.webp` };
+}
+
+/** Signature ids, in the order Preferences shows them. */
+export const SIGNATURE_IDS = [
+  'zakim-dark',
+  'zakim-light',
+  'disc-dark',
+  'disc-light',
+  'threads-dark',
+  'threads-light',
+] as const;
+
+/**
+ * The flat colors under each signature wallpaper, top, middle and bottom,
+ * sampled from the baked files. Painted while the image decodes so the first
+ * frame already has the picture's tones instead of a flash of the window
+ * color.
+ */
+export const WALLPAPER_BASE: Record<string, { desktop: string; phone: string }> = {
+  'zakim-dark': { desktop: 'linear-gradient(#161f22, #4e4944 50%, #9c6940)', phone: 'linear-gradient(#0e1a1d, #373a3d 50%, #986c47)' },
+  'zakim-light': { desktop: 'linear-gradient(#b9c6cb, #c9bfb1 50%, #ddbb98)', phone: 'linear-gradient(#bbcad1, #ceccc5 50%, #c9ac8d)' },
+  'disc-dark': { desktop: 'linear-gradient(#131416, #192724 50%, #0c100e)', phone: 'linear-gradient(#131215, #1f322d 50%, #3a2d20)' },
+  'disc-light': { desktop: 'linear-gradient(#d6d8d7, #cad7d3 50%, #a9adac)', phone: 'linear-gradient(#ececec, #c6d8d3 50%, #d5ccc0)' },
+  'threads-dark': { desktop: 'linear-gradient(#0e1716, #292a2b 50%, #141919)', phone: 'linear-gradient(#1a2220, #1f2323 50%, #261f23)' },
+  'threads-light': { desktop: 'linear-gradient(#dee4e0, #c9c7c7 50%, #d0d7d3)', phone: 'linear-gradient(#d3dbd6, #d2d4d2 50%, #d1c8ca)' },
+};
 
 export const wallpapers: Wallpaper[] = [
+  // -------------------------------------------------------------------------
+  // Signature: Zakim (the default in both themes), Pressed disc, 665 queries
+  // -------------------------------------------------------------------------
+  zakim('dark'),
+  zakim('light'),
+  signature('disc', 'Pressed disc', 'dark'),
+  signature('disc', 'Pressed disc', 'light'),
+  signature('threads', '665 queries', 'dark'),
+  signature('threads', '665 queries', 'light'),
+
   // -------------------------------------------------------------------------
   // DARK, static
   // -------------------------------------------------------------------------
   {
     id: 'dark-mountain',
-    name: 'Mountain Night',
+    name: 'Mountain night',
     type: 'static',
     theme: 'dark',
     imageUrl: '/wallpapers/dark-mountainNight.webp',
@@ -14,7 +76,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'dark-abstract',
-    name: 'Dark Abstract',
+    name: 'Dark abstract',
     type: 'static',
     theme: 'dark',
     imageUrl: '/wallpapers/dark-abstract.webp',
@@ -22,7 +84,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'dark-minimalist',
-    name: 'Dark Minimalist',
+    name: 'Dark minimalist',
     type: 'static',
     theme: 'dark',
     imageUrl: '/wallpapers/dark-minimilist.webp',
@@ -35,7 +97,7 @@ export const wallpapers: Wallpaper[] = [
   // -------------------------------------------------------------------------
   {
     id: 'dark-signal-grid',
-    name: 'Signal Grid',
+    name: 'Signal grid',
     type: 'animated',
     theme: 'dark',
     thumbnail: 'linear-gradient(135deg,#07091a 0%,#1a0a2e 50%,#0a1a1f 100%)',
@@ -44,7 +106,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'dark-particles',
-    name: 'Neural Network',
+    name: 'Neural network',
     type: 'animated',
     theme: 'dark',
     thumbnail: 'linear-gradient(135deg,#0a0a1a 0%,#1a1a3a 50%,#0a1a2a 100%)',
@@ -53,7 +115,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'dark-starfield',
-    name: 'Deep Space',
+    name: 'Deep space',
     type: 'animated',
     theme: 'dark',
     thumbnail: 'radial-gradient(circle at center,#1a1a3a 0%,#04040f 100%)',
@@ -75,7 +137,7 @@ export const wallpapers: Wallpaper[] = [
   // -------------------------------------------------------------------------
   {
     id: 'light-desert',
-    name: 'Desert Dunes',
+    name: 'Desert dunes',
     type: 'static',
     theme: 'light',
     imageUrl: '/wallpapers/light-dessert.webp',
@@ -83,7 +145,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'light-abstract',
-    name: 'Light Abstract',
+    name: 'Light abstract',
     type: 'static',
     theme: 'light',
     imageUrl: '/wallpapers/light-abstract.webp',
@@ -91,7 +153,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'light-mountains',
-    name: 'Mountain Vista',
+    name: 'Mountain vista',
     type: 'static',
     theme: 'light',
     imageUrl: '/wallpapers/light-mountainVista.webp',
@@ -103,7 +165,7 @@ export const wallpapers: Wallpaper[] = [
   // -------------------------------------------------------------------------
   {
     id: 'light-gradient',
-    name: 'Pastel Dream',
+    name: 'Pastel dream',
     type: 'animated',
     theme: 'light',
     thumbnail: 'linear-gradient(135deg,#ffecd2 0%,#fcb69f 30%,#a1c4fd 70%,#c2e9fb 100%)',
@@ -112,7 +174,7 @@ export const wallpapers: Wallpaper[] = [
   },
   {
     id: 'light-particles',
-    name: 'Floating Dots',
+    name: 'Floating dots',
     type: 'animated',
     theme: 'light',
     thumbnail: 'linear-gradient(135deg,#f8f9fa 0%,#e9ecef 100%)',
@@ -125,8 +187,67 @@ export function getWallpapersForTheme(theme: 'light' | 'dark'): Wallpaper[] {
   return wallpapers.filter(w => w.theme === theme);
 }
 
+const SIGNATURE = new Set<string>(SIGNATURE_IDS);
+
+export function isSignatureWallpaper(wallpaper: Pick<Wallpaper, 'id'> | null | undefined): boolean {
+  return !!wallpaper && SIGNATURE.has(wallpaper.id);
+}
+
+/** Preferences: the three signature wallpapers first, everything else under "More". */
+export function groupWallpapersForTheme(theme: 'light' | 'dark'): {
+  signature: Wallpaper[];
+  more: Wallpaper[];
+} {
+  const all = getWallpapersForTheme(theme);
+  return {
+    signature: all.filter(isSignatureWallpaper),
+    more: all.filter(w => !isSignatureWallpaper(w)),
+  };
+}
+
+/**
+ * The still to show for a wallpaper in a thumbnail: its small preview file
+ * when it has one, else the photo itself. Null for gradient-only wallpapers.
+ */
+export function wallpaperStill(wallpaper: Wallpaper | null | undefined): string | null {
+  if (!wallpaper) return null;
+  if (wallpaper.thumbnail?.startsWith('/')) return wallpaper.thumbnail;
+  return wallpaper.previewUrl ?? wallpaper.imageUrl ?? null;
+}
+
+/** A CSS background for a wallpaper thumbnail: the still, or its gradient. */
+export function wallpaperSwatch(wallpaper: Wallpaper | null | undefined): string {
+  const still = wallpaperStill(wallpaper);
+  if (still) return `url(${still}) center/cover`;
+  if (wallpaper?.thumbnail) return wallpaper.thumbnail;
+  if (wallpaper?.gradientConfig) {
+    const { angle, colors } = wallpaper.gradientConfig;
+    return `linear-gradient(${angle}deg, ${colors.join(',')})`;
+  }
+  if (wallpaper?.animatedConfig) {
+    return `linear-gradient(135deg, ${wallpaper.animatedConfig.colors.join(', ')})`;
+  }
+  return 'rgb(var(--color-surface))';
+}
+
+/**
+ * The image the phone shell paints: the phone crop when the wallpaper has
+ * one, else the desktop file (center-cropped by the caller).
+ */
+export function phoneWallpaperUrl(wallpaper: Wallpaper | null | undefined): string | null {
+  return wallpaper?.phoneImageUrl ?? wallpaper?.imageUrl ?? null;
+}
+
+/** The flat color painted under a wallpaper while its image decodes. */
+export function wallpaperBase(
+  wallpaper: Wallpaper | null | undefined,
+  shape: 'desktop' | 'phone'
+): string | undefined {
+  return wallpaper ? WALLPAPER_BASE[wallpaper.id]?.[shape] : undefined;
+}
+
 /** The wallpaper a theme shows until the visitor picks one (matches themeStore). */
-const DEFAULT_ID = { dark: 'dark-signal-grid', light: 'light-mountains' } as const;
+const DEFAULT_ID = { dark: ZAKIM_WALLPAPERS.dark.id, light: ZAKIM_WALLPAPERS.light.id } as const;
 
 export function getDefaultWallpaper(theme: 'light' | 'dark'): Wallpaper {
   return wallpapers.find(w => w.id === DEFAULT_ID[theme]) ?? getWallpapersForTheme(theme)[0];

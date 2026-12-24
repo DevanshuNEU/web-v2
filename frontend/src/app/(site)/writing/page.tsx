@@ -42,22 +42,22 @@ export default function WritingPage() {
           breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Writing', path: '/writing' }]),
         )}
       />
-      <h1 className="editorial-hero text-text text-[clamp(2.5rem,8vw,4.5rem)]">Writing</h1>
-      <p className="mt-4 text-[18px] text-text-secondary">Write-ups of real findings from my projects, mistakes included.</p>
+      <h1 className="editorial-hero text-text">Writing</h1>
+      <p className="mt-4 text-lead text-text-secondary">Write-ups of real findings from my projects, mistakes included.</p>
 
       <ol className="mt-12 flex flex-col">
         {all.map(post => (
           <li key={post.slug} className="py-8 border-t border-border flex flex-col gap-3">
-            <p className="flex flex-wrap gap-x-4 text-[14px] text-text-secondary">
+            <p className="flex flex-wrap gap-x-4 text-ui text-text-secondary">
               <time dateTime={post.datePublished}>{formatPostDate(post.datePublished)}</time>
               <span>{readingMinutes(readPostBody(post.slug))} min read</span>
             </p>
-            <h2 className="font-display text-[clamp(1.5rem,1.1rem+1vw,1.75rem)] leading-tight text-balance">
+            <h2 className="font-display text-title text-balance">
               <Link href={writingPath(post.slug)} className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-text">
                 {post.title}
               </Link>
             </h2>
-            <p className="text-[17px] leading-relaxed text-text-secondary">{post.description}</p>
+            <p className="text-lead leading-relaxed text-text-secondary">{post.description}</p>
           </li>
         ))}
       </ol>

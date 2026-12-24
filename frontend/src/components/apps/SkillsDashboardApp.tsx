@@ -79,16 +79,16 @@ function SkillCard({
       }}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className={`font-display text-text text-[1.1875rem] leading-tight ${mode === 'active' ? 'font-medium' : ''}`}>
+        <h3 className={`text-lead text-text ${mode === 'active' ? 'font-semibold' : 'font-medium'}`}>
           {skill.name}
         </h3>
-        <span className="shrink-0 text-sm text-text-secondary">{LEVEL_LABEL[skill.level]}</span>
+        <span className="shrink-0 text-ui text-text-secondary">{LEVEL_LABEL[skill.level]}</span>
       </div>
 
-      <p className="text-[0.9375rem] leading-relaxed text-text-secondary">{skill.description}</p>
+      <p className="text-body text-text-secondary">{skill.description}</p>
 
       {buildsOn.length > 0 && (
-        <p className="text-sm text-text-secondary">
+        <p className="text-ui text-text-secondary">
           Builds on <span className="text-text">{buildsOn.join(', ')}</span>
         </p>
       )}
@@ -96,7 +96,7 @@ function SkillCard({
       {/* Hover trace: name the relation on the skills the hovered one builds
           on. Skills it unlocks already say "Builds on <it>" above. */}
       {relation === 'builds-on' && hoveredName && (
-        <p className="text-sm font-medium text-text">{hoveredName} builds on this</p>
+        <p className="text-ui font-medium text-text">{hoveredName} builds on this</p>
       )}
     </motion.article>
   );
@@ -226,7 +226,7 @@ export default function SkillsDashboardApp() {
                   style={mono ? undefined : { background: CAT_COLOR[area] }}
                 />
                 {CAT_LABEL[area]}
-                <span className="font-sans text-sm text-text-secondary">{skills.length}</span>
+                <span className="font-sans text-ui text-text-secondary">{skills.length}</span>
               </h2>
             )}
             {filter !== 'all' && (

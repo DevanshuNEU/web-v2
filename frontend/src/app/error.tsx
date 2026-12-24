@@ -12,21 +12,21 @@ export default function Error({
   return (
     <main className="min-h-screen w-full bg-bg text-text flex items-center px-6 py-16">
       <div className="mx-auto w-full max-w-xl">
-        <p className="font-mono text-[12px] text-text-secondary">Error</p>
-        <h1 className="mt-3 font-serif text-[clamp(2.25rem,7vw,3.5rem)] leading-[1.05] tracking-[-0.01em]">
+        <p className="text-ui font-medium text-text-secondary">Error</p>
+        <h1 className="mt-3 font-display text-name">
           Something broke.
         </h1>
-        <p className="mt-4 text-[16px] leading-relaxed text-text-secondary">
+        <p className="mt-4 text-body text-text-secondary">
           devOS hit an error. Try again, or go back to the desktop.
         </p>
 
         <div className="mt-8 h-px bg-border" />
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px]">
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-body">
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-md bg-text px-4 py-2 font-medium text-bg transition-opacity hover:opacity-90"
+            className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-on-accent transition-[filter] hover:brightness-105"
           >
             Try again
           </button>
@@ -39,7 +39,7 @@ export default function Error({
         </div>
 
         {error.digest && (
-          <p className="mt-8 font-mono text-[12px] text-text-secondary">Reference: {error.digest}</p>
+          <p className="mt-8 text-caption text-text-secondary tabular-nums">Reference: {error.digest}</p>
         )}
       </div>
     </main>

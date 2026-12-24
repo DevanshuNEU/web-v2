@@ -2,7 +2,7 @@
  * About Me data: single source of truth for all About Me section content.
  *
  * Consumed by:
- *   - AboutMeApp.tsx (masthead, link row, spec sheet)
+ *   - AboutMeApp.tsx (masthead, link row, results row)
  *   - about/OpinionsSection.tsx
  *   - about/BuildingSection.tsx
  *   - about/OutsideSection.tsx
@@ -36,8 +36,8 @@ export const identity = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Masthead: role + place under the name, then the one-liner. The work itself
-// (MCP / OpenCodeIntel / Saar) lives in the spec sheet right below, so the
+// Masthead: role + place under the name (joined with a comma), then the
+// one-liner. The proof (three measured results) sits right below, so the
 // masthead doesn't repeat it. No student/visa framing.
 // ---------------------------------------------------------------------------
 
@@ -47,12 +47,45 @@ export const mastheadSpecLine = [
 ] as const;
 
 export const oneLiner =
-  'I ship AI to production end to end: MCP servers, retrieval that actually works, evals that catch real failures, and voice agents.';
+  'I ship AI to production end to end: MCP servers, retrieval, evals that catch real failures, and voice agents.';
 
 // ---------------------------------------------------------------------------
-// Overview spec sheet - "About This Machine" definition list. Mono values,
-// MetaLabel keys. Identity leaks from the work (MCP / OCI / Saar), never from
-// a degree, a graduation date, or an availability label.
+// Overview results: three measured numbers under the masthead. Every figure
+// is copied from data/projectMeta.ts (the Projects app), never rounded or
+// invented; `source` is the projectMeta key it comes from, and
+// __tests__/data/aboutMe.test.ts fails if the figure drifts from it.
+// ---------------------------------------------------------------------------
+
+export interface ResultItem {
+  /** The number, as projectMeta.ts states it. */
+  figure:  string;
+  /** Project display name (matches projectMeta[source].displayName). */
+  project: string;
+  /** What the number measures, with its caveat. */
+  caption: string;
+  /** projectMeta.ts key the figure comes from. */
+  source:  string;
+}
+
+export const results: ResultItem[] = [
+  // Each caption names how honest the number is: an average, a planted set,
+  // a simulation. projectMeta, resume and skills use the same framing.
+  // projectMeta.ts opencodeintel achievements: '94%', 'Average Hit@1, research eval',
+  // '14 open-source codebases, 665 queries'. resume.ts calls it the average
+  // Hit@1 across the 14 codebases, so the caption says "average".
+  { figure: '94%',      project: 'OpenCodeIntel', caption: 'Average Hit@1, 665 queries',      source: 'opencodeintel' },
+  // projectMeta.ts overhear story: "On a 39-call golden dataset, mostly
+  // synthetic, ... caught 23 of 23 planted failures".
+  { figure: '23 of 23', project: 'Overhear',      caption: 'Planted failures caught, 39 mostly synthetic calls', source: 'overhear' },
+  // projectMeta.ts callbudget achievements: '47%', 'Fewer calls to find,
+  // simulated' (4.3 to 2.3 expected calls on a 19-pharmacy simulation).
+  { figure: '47%',      project: 'CallBudget',    caption: 'Fewer calls to find, simulated',  source: 'callbudget' },
+];
+
+// ---------------------------------------------------------------------------
+// Spec sheet: key / value facts. The About window shows `results` instead;
+// the /about page still lists these. Identity leaks from the work (MCP / OCI /
+// Saar), never from a degree, a graduation date, or an availability label.
 // ---------------------------------------------------------------------------
 
 export interface SpecItem {
@@ -202,7 +235,7 @@ export const buildingIntro = [
 
 export const building: BuildingItem[] = [
   { name: 'OpenCodeIntel', text: 'Code search for AI coding agents: a web app, a REST API and a 12-tool MCP server. Tree-sitter chunks, vector search fused with BM25 keyword scoring, then reranking, so the agent stops guessing about your codebase.' },
-  { name: 'Overhear',      text: "A QA analyst for voice agents that grades every call. Code checks what the call log proves; an LLM judge checks what the agent said against the clinic's real open slots. Evaluated on a 39-call golden dataset." },
+  { name: 'Overhear',      text: "A QA analyst for voice agents that grades every call. Code checks what the call log proves; an LLM judge checks what the agent said against the clinic's real open slots. Evaluated on a 39-call golden dataset, mostly synthetic." },
   { name: 'CallBudget',    text: 'Teach a pharmacy-finder to call less and find more: predict which pharmacy most likely has a hard-to-find drug, call that one first, and learn from every answer.' },
   { name: 'Saar',          text: 'A Chrome extension on the Web Store that meters Claude.ai tokens and cost in real time, entirely in the browser.' },
   { name: 'Portfolio OS',  text: "The site you're inside. Started as a weekend project, turned into an ongoing experiment. The OS idea came from PostHog's website, which I found on Hacker News." },

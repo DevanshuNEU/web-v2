@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileListRow — iOS-style list row.
+ * MobileListRow - iOS-style list row.
  *
  * Covers the four standard iOS row shapes by composition:
  *   • Navigation row: icon + title + (optional value) + chevron
@@ -67,7 +67,7 @@ export default function MobileListRow({
   const resolvedAccessory: MobileListRowAccessory =
     accessory ?? (onClick ? 'chevron' : 'none');
 
-  // A row is rendered as a <button> whenever it has a tap handler — even
+  // A row is rendered as a <button> whenever it has a tap handler - even
   // when disabled. This preserves keyboard/SR semantics; `disabled` just
   // stops the click from firing. Switch rows render as <div> because the
   // switch owns the interaction.
@@ -99,9 +99,9 @@ export default function MobileListRow({
       )}
 
       <span className="flex-1 min-w-0 flex flex-col">
-        <span className={`text-title leading-tight truncate ${titleColor}`}>{title}</span>
+        <span className={`text-body truncate ${titleColor}`}>{title}</span>
         {subtitle && (
-          <span className="text-meta text-text-secondary leading-tight truncate mt-0.5">
+          <span className="text-ui text-text-secondary truncate mt-0.5">
             {subtitle}
           </span>
         )}

@@ -28,10 +28,6 @@ import {
   type VisitorBattery,
 } from '@/lib/easterEggs';
 
-interface TrayProps {
-  isDark: boolean;
-}
-
 function useTray(egg: string) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +67,7 @@ function useTray(egg: string) {
   return { open, setOpen, toggle, ref, buttonRef };
 }
 
-function Panel({ open, isDark, label, children }: { open: boolean; isDark: boolean; label: string; children: ReactNode }) {
+function Panel({ open, label, children }: { open: boolean; label: string; children: ReactNode }) {
   const reduced = useReducedMotion();
   return (
     <AnimatePresence>
@@ -85,14 +81,7 @@ function Panel({ open, isDark, label, children }: { open: boolean; isDark: boole
           animate={{ opacity: 1, y: 0 }}
           exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4 }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
-          className="absolute right-0 top-7 w-72 rounded-lg py-1.5 text-[12px] shadow-2xl outline-none"
-          style={{
-            background: isDark ? 'rgba(28, 28, 28, 0.985)' : 'rgba(250, 250, 250, 0.985)',
-            backdropFilter: 'blur(40px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-            border: isDark ? '1px solid rgba(255,255,255,0.10)' : '1px solid rgba(0,0,0,0.10)',
-            color: isDark ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.82)',
-          }}
+          className="absolute right-0 top-7 w-72 rounded-[10px] bg-window p-1.5 text-ui text-text shadow-window outline-none"
         >
           {children}
         </motion.div>
@@ -101,19 +90,19 @@ function Panel({ open, isDark, label, children }: { open: boolean; isDark: boole
   );
 }
 
-function Heading({ children, className = 'px-3' }: { children: ReactNode; className?: string }) {
+function Heading({ children, className = 'px-1.5' }: { children: ReactNode; className?: string }) {
   return (
-    <p className={`${className} pt-1 pb-1.5 text-[11px] font-medium text-text-secondary`}>
+    <p className={`${className} pt-1 pb-1.5 text-caption font-medium text-text-secondary`}>
       {children}
     </p>
   );
 }
 
-function Hairline({ isDark }: { isDark: boolean }) {
-  return <div className="my-1.5 h-px mx-3" style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />;
+function Hairline() {
+  return <div className="my-1.5 h-px mx-1.5 bg-border" />;
 }
 
-function TrayButton({ isDark, label, onClick, expanded, buttonRef, children }: { isDark: boolean; label: string; onClick: () => void; expanded: boolean; buttonRef: RefObject<HTMLButtonElement | null>; children: ReactNode }) {
+function TrayButton({ label, onClick, expanded, buttonRef, children }: { label: string; onClick: () => void; expanded: boolean; buttonRef: RefObject<HTMLButtonElement | null>; children: ReactNode }) {
   return (
     <button
       ref={buttonRef}
@@ -123,19 +112,15 @@ function TrayButton({ isDark, label, onClick, expanded, buttonRef, children }: {
       aria-haspopup="dialog"
       aria-expanded={expanded}
       title={label}
-      className="flex items-center justify-center w-7 h-6 rounded-md cursor-pointer
-                 hover:bg-text/10 transition-colors duration-100"
-      style={{
-        color: isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.65)',
-        background: expanded ? (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)') : undefined,
-      }}
+      className={`flex items-center justify-center w-7 h-6 rounded-md cursor-pointer text-on-wall
+                 transition-colors duration-150 ${expanded ? 'bg-on-wall/15' : 'hover:bg-on-wall/10'}`}
     >
       {children}
     </button>
   );
 }
 
-export function WifiTray({ isDark }: TrayProps) {
+export function WifiTray() {
   const { open, setOpen, toggle, ref, buttonRef } = useTray('wifi');
   const [ping, setPing] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -166,10 +151,10 @@ export function WifiTray({ isDark }: TrayProps) {
 
   return (
     <div ref={ref} className="relative">
-      <TrayButton isDark={isDark} label="Wi-Fi" onClick={toggle} expanded={open} buttonRef={buttonRef}>
+      <TrayButton label="Wi-Fi" onClick={toggle} expanded={open} buttonRef={buttonRef}>
         <Wifi size={13} strokeWidth={2} />
       </TrayButton>
-      <Panel open={open} isDark={isDark} label="Wi-Fi networks">
+      <Panel open={open} label="Wi-Fi networks">
         <Heading>Wi-Fi</Heading>
         <ul>
           {WIFI_NETWORKS.map(n => (
@@ -178,14 +163,14 @@ export function WifiTray({ isDark }: TrayProps) {
                 type="button"
                 onClick={() => join(n.ssid)}
                 disabled={n.connected}
-                className="w-full flex items-center gap-2.5 px-3 py-1.5 text-left rounded-md
-                           hover:bg-black/[0.05] dark:hover:bg-white/[0.07] disabled:cursor-default disabled:hover:bg-transparent"
+                className="w-full flex items-center gap-2.5 px-1.5 py-1.5 text-left rounded-md
+                           hover:bg-text/[0.08] disabled:cursor-default disabled:hover:bg-transparent"
               >
                 <Wifi size={12} strokeWidth={2} className={n.connected ? '' : 'opacity-50'} />
                 <span className="flex-1 min-w-0">
                   <span className="block truncate font-medium">{n.ssid}</span>
                   {n.connected && (
-                    <span className="block font-mono text-[11px] text-text-secondary">{formatPing(ping)}</span>
+                    <span className="block text-caption tabular-nums text-text-secondary">{formatPing(ping)}</span>
                   )}
                 </span>
                 {n.connected && <Check size={12} strokeWidth={2.2} aria-label="Connected" />}
@@ -196,8 +181,8 @@ export function WifiTray({ isDark }: TrayProps) {
         </ul>
         {hint && (
           <>
-            <Hairline isDark={isDark} />
-            <p role="status" className="px-3 py-1 opacity-75">{hint}</p>
+            <Hairline />
+            <p role="status" className="px-1.5 py-1 text-text-secondary">{hint}</p>
           </>
         )}
       </Panel>
@@ -205,7 +190,7 @@ export function WifiTray({ isDark }: TrayProps) {
   );
 }
 
-export function BatteryTray({ isDark }: TrayProps) {
+export function BatteryTray() {
   const { open, setOpen, toggle, ref, buttonRef } = useTray('battery');
   const [visitor, setVisitor] = useState<VisitorBattery | null>(null);
   const openWindow = useOSStore(s => s.openWindow);
@@ -225,15 +210,15 @@ export function BatteryTray({ isDark }: TrayProps) {
 
   return (
     <div ref={ref} className="relative">
-      <TrayButton isDark={isDark} label="Battery" onClick={toggle} expanded={open} buttonRef={buttonRef}>
+      <TrayButton label="Battery" onClick={toggle} expanded={open} buttonRef={buttonRef}>
         <BatteryMedium size={14} strokeWidth={1.8} />
       </TrayButton>
-      <Panel open={open} isDark={isDark} label="Battery">
-        <div className="flex items-baseline justify-between px-3 pb-1">
+      <Panel open={open} label="Battery">
+        <div className="flex items-baseline justify-between px-1.5 pb-1">
           <Heading className="px-0">Battery</Heading>
-          <span className="font-mono text-[12px] font-medium">{BATTERY_MINE.level}</span>
+          <span className="font-medium tabular-nums">{BATTERY_MINE.level}</span>
         </div>
-        <dl className="px-3">
+        <dl className="px-1.5">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 py-0.5">
               <dt className="text-text-secondary">{k}</dt>
@@ -243,13 +228,13 @@ export function BatteryTray({ isDark }: TrayProps) {
         </dl>
         {theirs && (
           <>
-            <Hairline isDark={isDark} />
-            <p role="status" className="px-3 py-0.5 opacity-80">{theirs}</p>
+            <Hairline />
+            <p role="status" className="px-1.5 py-0.5 text-text-secondary">{theirs}</p>
             {isLowBattery(visitor) && (
               <button
                 type="button"
                 onClick={() => { openWindow('resume'); setOpen(false); }}
-                className="mx-3 mt-1.5 mb-0.5 text-[12px] underline underline-offset-4 opacity-80 hover:opacity-100"
+                className="mx-1.5 mt-1.5 mb-0.5 text-accent underline underline-offset-4 hover:no-underline"
               >
                 Open the resume
               </button>

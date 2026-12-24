@@ -1,37 +1,11 @@
 /**
- * devOS Personality Copy System
+ * devOS interface copy: app names, window titles and the 404 page.
  *
- * Centralized witty, self-aware developer humor.
- * Every string a visitor reads should sound like the same person wrote it.
- * Rules: no em dashes, no corporate speak, no hedging.
+ * Chrome text is plain and specific: say what a thing is or does. Humor
+ * belongs in the terminal and the games, where a visitor goes looking for it.
+ * Window titles carry no ".app" or file extension, like macOS.
+ * Rules: sentence case, no em or en dashes, no exclamation marks.
  */
-
-// ---------------------------------------------------------------------------
-// Toast Messages
-// ---------------------------------------------------------------------------
-
-export const toastMessages = {
-  themeDark: 'Dark mode. Very mysterious.',
-  themeLight: 'Light mode. Welcome back to the light side.',
-  accentChanged: 'New accent color. Same great developer.',
-  wallpaperChanged: 'Fresh wallpaper. Fresh perspective.',
-  contactSent: "Message sent! I'll get back to you faster than a hot reload.",
-  contactError: 'Something went wrong. Even my code has bad days.',
-  copiedToClipboard: 'Copied. Ctrl+C is my cardio.',
-  appAlreadyOpen: 'Already open. I admire the enthusiasm.',
-};
-
-// ---------------------------------------------------------------------------
-// Empty States
-// ---------------------------------------------------------------------------
-
-export const emptyStates = {
-  noAppsRunning: "Desktop's looking clean. Too clean.",
-  noProjectSelected: "Pick a project. They're all my favorites. Don't tell the others.",
-  noSearchResults: 'Nothing found. Try a different search, or blame the algorithm.',
-  noNotifications: 'All clear. Suspiciously quiet.',
-  terminalWelcome: "devOS terminal. Type 'help' if lost. No judgment.",
-};
 
 // ---------------------------------------------------------------------------
 // App Labels
@@ -40,78 +14,73 @@ export const emptyStates = {
 export const appLabels: Record<string, { title: string; windowTitle: string; description: string }> = {
   'about-me': {
     title: 'About Me',
-    windowTitle: 'About Me.app',
-    description: 'The person behind the pixels',
+    windowTitle: 'About Me',
+    description: 'Who I am and what I build',
   },
   'projects': {
     title: 'Projects',
-    windowTitle: 'Projects.app',
+    windowTitle: 'Projects',
     description: 'Things I shipped',
   },
   'skills-dashboard': {
     title: 'Skills',
-    windowTitle: 'Skills.app',
-    description: 'What I build with, and how deep it goes',
+    windowTitle: 'Skills',
+    description: 'The tools I use and the work behind each one',
   },
   'analytics': {
     title: 'Analytics',
-    windowTitle: 'Analytics.app',
-    description: "What you did here. Transparent, I promise.",
+    windowTitle: 'Analytics',
+    description: 'Live visitor stats for this site',
   },
   'contact': {
     title: 'Contact',
-    windowTitle: 'Contact.app',
-    description: "Let's talk",
+    windowTitle: 'Contact',
+    description: 'Send me a message',
   },
   'terminal': {
     title: 'Terminal',
-    windowTitle: 'Terminal.app',
-    description: 'For the CLI-curious',
+    windowTitle: 'Terminal',
+    description: 'Explore the site from a shell',
   },
   'games': {
     title: 'Arcade',
-    windowTitle: 'Arcade.app',
-    description: 'Procrastination station',
+    windowTitle: 'Arcade',
+    description: 'Small games built for this site',
   },
   'display-options': {
     title: 'Preferences',
-    windowTitle: 'Preferences.app',
-    description: 'Make it yours',
-  },
-  'file-explorer': {
-    title: 'Finder',
-    windowTitle: 'Finder.app',
-    description: 'Browse my repos',
+    windowTitle: 'Preferences',
+    description: 'Theme, accent and wallpaper',
   },
   'resume': {
     title: 'Resume',
-    windowTitle: 'Resume.pdf - Preview',
-    description: 'The formal version of me',
+    windowTitle: 'Resume',
+    description: 'My resume, with a PDF download',
   },
   'changelog': {
     title: 'Changelog',
-    windowTitle: 'Changelog.app',
+    windowTitle: 'Changelog',
     description: 'What changed and when',
   },
   'github-activity': {
     title: 'Activity',
-    windowTitle: 'GitHub Activity.app',
-    description: 'Live commits, contributions, and current streak',
+    windowTitle: 'Activity',
+    description: 'Live commits, contributions and current streak',
   },
   'browser': {
     title: 'Browser',
-    windowTitle: 'Browser.app',
-    description: 'My work, live on the open web',
+    windowTitle: 'Browser',
+    description: 'Live versions of my projects',
   },
   'help': {
     title: 'Help',
-    windowTitle: 'Help.app',
-    description: 'New here? Start the tour',
+    windowTitle: 'Help',
+    description: 'A tour of the site and its shortcuts',
   },
   'dev-ai': {
     title: 'DevAI',
     windowTitle: 'DevAI',
-    description: 'Chat with my AI',
+    description: 'Ask questions about my work',
   },
 };
 
@@ -124,30 +93,4 @@ export const bsodCopy = {
   errorCode: '404',
   description: 'The link may be old. Everything is still on the desktop.',
   buttonText: 'Go to the desktop',
-};
-
-// ---------------------------------------------------------------------------
-// Skills Quips
-// ---------------------------------------------------------------------------
-
-export const skillQuips: Record<string, string> = {
-  'TypeScript': 'Types are just trust issues with your code.',
-  'Python': 'Indentation as syntax? Bold move. I respect it.',
-  'Java': 'AbstractSingletonProxyFactoryBean.java',
-  'SQL': "SELECT confidence FROM skills WHERE name = 'SQL';",
-  'React': 'useState(happy)',
-  'Next.js': 'The framework that does everything. Literally.',
-  'Tailwind CSS': 'className="text-sm font-medium text-actually-readable"',
-  'Framer Motion': 'Making things move so you know the site is alive.',
-  'Node.js': 'JavaScript on the server. What could go wrong?',
-  'Express': "app.get('/job', (req, res) => res.send('hired'))",
-  'Flask': 'Micro framework. Macro results.',
-  'PostgreSQL': 'The database that does what you actually mean.',
-  'AWS': "Someone else's computer. Professionally.",
-  'Docker': 'Works on my machine. Now it works on yours too.',
-  'Terraform': 'Infrastructure as code. Destroy with one command.',
-  'Kubernetes': 'Container orchestration. Over-engineering, elegantly.',
-  'CI/CD': 'Push and pray. But automatically.',
-  'Git': 'git commit -m "fixed it for real this time"',
-  'Go': 'if err != nil { return err } // repeat 47 times',
 };

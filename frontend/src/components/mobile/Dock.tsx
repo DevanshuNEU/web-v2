@@ -12,8 +12,8 @@ interface DockProps {
 /**
  * iOS-style dock. Sticky to the bottom of the home screen above the safe area.
  * 4 labeled app icons: these are the apps that matter most, so a first-time
- * visitor should not have to guess what a contact-card glyph opens. Shares the SearchPill's frosted register: ink-on-paper
- * frosted surface in mono, glass over the wallpaper in colour mode.
+ * visitor should not have to guess what a contact-card glyph opens. Glass over
+ * the wallpaper (phone-glass, globals.css slice C); a plain frosted surface in mono.
  */
 export default function Dock({ onOpen }: DockProps) {
   const apps = getDockApps();
@@ -22,9 +22,7 @@ export default function Dock({ onOpen }: DockProps) {
   return (
     <div
       className={`mx-3 mb-3 rounded-[28px] px-3 pt-2.5 pb-2 flex items-start justify-around ${
-        mono
-          ? 'border border-border bg-surface/70 backdrop-blur'
-          : 'glass-medium border border-white/20 shadow-lg'
+        mono ? 'border border-border bg-surface/70 backdrop-blur' : 'phone-glass'
       }`}
     >
       {apps.map((app) => (

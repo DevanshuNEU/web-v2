@@ -34,7 +34,7 @@ const MOBILE_LABEL_OVERRIDES: Partial<Record<AppType, string>> = {
  * should be able to reach with zero scrolling. About-Me to establish identity,
  * Projects for the work, Resume for the credentials, Contact to reach out.
  *
- * Terminal/Games/FileExplorer were here before but they're easter eggs for
+ * Terminal and Games were here before but they're easter eggs for
  * other engineers — they belong on a deeper page, not at the bottom-of-thumb
  * reach where every visitor lands.
  */
@@ -54,7 +54,7 @@ export const HOME_PAGES: AppType[][] = [
   // sits here too: it shows the shipped products running on the open web.
   ['dev-ai', 'github-activity', 'skills-dashboard', 'analytics', 'changelog', 'browser'],
   // Page 2 — utilities, settings, easter eggs
-  ['terminal', 'games', 'file-explorer', 'display-options'],
+  ['terminal', 'games', 'display-options'],
 ];
 
 /** Resolve full mobile metadata for an app. */

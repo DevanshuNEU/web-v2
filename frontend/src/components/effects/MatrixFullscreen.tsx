@@ -127,7 +127,7 @@ export default function MatrixFullscreen({ mono, onExit }: { mono: boolean; onEx
         {MATRIX_LINES.slice(0, shown).map(l => (
           <p
             key={l.text}
-            className="font-mono text-[15px] sm:text-lg tracking-wide px-3 py-1"
+            className="font-mono text-body sm:text-lead tracking-wide px-3 py-1"
             style={{
               color: mono ? '#ffffff' : '#00ff41',
               background: 'rgba(0,0,0,0.78)',
@@ -139,10 +139,10 @@ export default function MatrixFullscreen({ mono, onExit }: { mono: boolean; onEx
         ))}
       </div>
       <p
-        className="absolute bottom-6 inset-x-0 text-center font-mono text-[11px] uppercase tracking-[0.18em] pointer-events-none"
+        className="absolute bottom-6 inset-x-0 text-center font-mono text-caption pointer-events-none"
         style={{ color: 'rgba(255,255,255,0.45)' }}
       >
-        press any key to exit
+        Press any key to exit
       </p>
     </div>,
     document.body,

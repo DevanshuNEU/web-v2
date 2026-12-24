@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Square, X } from 'lucide-react';
+import { ArrowUp, Square, X } from 'lucide-react';
 import { CONCIERGE_COPY, clampMessages, sanitizeVoice } from '@/lib/conciergeContext';
 import { contactLinks } from '@/data/aboutMe';
 import { useChatStore } from '@/store/chatStore';
@@ -157,13 +157,13 @@ export default function ChatPanel({
     [addUser, runCompletion],
   );
 
-  // Consume a question handed off from Spotlight / Terminal on mount. The panel
-  // mounts fresh each time the assistant opens, so this stays a mount effect.
+  // Consume a question handed off from Spotlight or Terminal, on mount and
+  // whenever a new one arrives while the DevAI window is already open.
+  const pendingSeed = useChatStore((s) => s.seed);
   useEffect(() => {
-    const { seed } = useChatStore.getState();
-    if (seed) { setSeed(null); send(seed); }
+    if (pendingSeed) { setSeed(null); send(pendingSeed); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pendingSeed]);
 
   // Focus the composer on mount when requested.
   useEffect(() => {
@@ -194,20 +194,20 @@ export default function ChatPanel({
     // empty-state rhythm scales off the panel's OWN height (cqh) — roomy on the
     // full-screen DevAI app, compact in the 380×560 desktop orb — with no
     // breakpoints and no coupling to the host.
-    <div className="flex flex-col h-full w-full overflow-hidden bg-surface text-text [container-type:size]">
+    <div className="flex flex-col h-full w-full overflow-hidden text-text [container-type:size]">
       {/* Presence header */}
       {showHeader && (
         <header className="flex items-center gap-3 px-5 py-4 border-b border-border flex-shrink-0">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-[15px] font-semibold tracking-[-0.01em] text-text leading-none">
+              <span className="text-body font-semibold text-text leading-none">
                 Devanshu
               </span>
-              <span className="text-[11px] font-medium text-text-secondary border border-border rounded-[5px] px-1.5 py-1 leading-none">
+              <span className="text-caption font-medium text-text-secondary border border-border rounded-[5px] px-1.5 py-0.5">
                 AI
               </span>
             </div>
-            <div className="text-[12px] text-text-secondary mt-1.5 leading-none transition-colors">
+            <div className="text-caption text-text-secondary mt-1.5 transition-colors">
               {busy ? CONCIERGE_COPY.busy : CONCIERGE_COPY.subtitle}
             </div>
           </div>
@@ -243,10 +243,10 @@ export default function ChatPanel({
               if (m.role === 'user') {
                 return (
                   <div key={i} className="space-y-1.5">
-                    <div className="text-[12px] font-medium text-text-secondary">
+                    <div className="text-caption font-medium text-text-secondary">
                       You
                     </div>
-                    <p className="text-[15px] leading-relaxed text-text-secondary whitespace-pre-wrap">
+                    <p className="text-body text-text-secondary whitespace-pre-wrap">
                       {m.content}
                     </p>
                   </div>
@@ -259,11 +259,11 @@ export default function ChatPanel({
               return (
                 <div key={i} className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[12px] font-medium text-text-secondary">
+                    <span className="text-caption font-medium text-text-secondary">
                       Devanshu
                     </span>
                   </div>
-                  <div className="text-[15px] leading-relaxed text-text space-y-3 max-w-[64ch]">
+                  <div className="text-body text-text space-y-3 max-w-[64ch]">
                     {clean.length === 0 && streaming ? (
                       <TypingDots reduced={!!reduced} />
                     ) : (
@@ -286,8 +286,8 @@ export default function ChatPanel({
             })}
             {thinking && (
               <div className="space-y-2">
-                <span className="text-[12px] font-medium text-text-secondary">Devanshu</span>
-                <div className="text-[15px] leading-relaxed">
+                <span className="text-caption font-medium text-text-secondary">Devanshu</span>
+                <div className="text-body">
                   <TypingDots reduced={!!reduced} />
                 </div>
               </div>
@@ -302,7 +302,7 @@ export default function ChatPanel({
           the desktop orb, so the same tree is correct in both hosts. */}
       <div className="flex-shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 border-t border-border">
         {error && (
-          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2 text-[12px] text-text-secondary">
+          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2 text-ui text-text-secondary">
             <span className="basis-full">
               {error === 'offline' && CONCIERGE_COPY.offline}
               {error === 'rate_limited' && CONCIERGE_COPY.rateLimited}
@@ -326,12 +326,12 @@ export default function ChatPanel({
             )}
           </div>
         )}
-        <label htmlFor={inputId} className="block px-1 pb-1.5 text-[12px] font-medium text-text-secondary">
+        <label htmlFor={inputId} className="block px-1 pb-1.5 text-caption font-medium text-text-secondary">
           {CONCIERGE_COPY.composerLabel}
         </label>
         <form
           onSubmit={(e) => { e.preventDefault(); send(input); }}
-          className="flex items-end gap-2 rounded-2xl border border-border bg-bg px-3 py-2 transition-colors focus-within:border-text-secondary"
+          className="flex items-end gap-2 rounded-2xl border border-border bg-surface px-3 py-2 transition-colors focus-within:border-text-secondary"
         >
           <textarea
             id={inputId}
@@ -343,8 +343,9 @@ export default function ChatPanel({
             placeholder="Ask Devanshu anything"
             spellCheck={false}
             data-no-focus-ring
-            // 16px min so iOS Safari never pinch-zooms on focus.
-            className="flex-1 bg-transparent resize-none outline-none text-[16px] text-text placeholder:text-text-secondary leading-relaxed py-1.5 max-h-32"
+            // 16px on the phone so iOS Safari never zooms on focus; the body
+            // size in a desktop window.
+            className={`flex-1 bg-transparent resize-none outline-none ${variant === 'mobile' ? 'text-[16px]' : 'text-body'} text-text placeholder:text-text-secondary leading-relaxed py-1.5 max-h-32`}
           />
           {busy ? (
             <button
@@ -361,7 +362,7 @@ export default function ChatPanel({
             disabled={!canSend}
             aria-label="Send"
             className={`grid place-items-center w-8 h-8 rounded-full flex-shrink-0 transition-all active:scale-95 ${
-              canSend ? 'bg-text text-bg' : 'bg-border/60 text-text-secondary cursor-not-allowed'
+              canSend ? 'bg-accent-fill text-on-accent' : 'bg-border/60 text-text-secondary cursor-not-allowed'
             }`}
           >
             <ArrowUp size={16} strokeWidth={2.5} />
@@ -396,7 +397,7 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
           initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: reduced ? 0 : 0.04, ease }}
-          className="text-[clamp(1.0625rem,5cqh,1.375rem)] font-medium tracking-[-0.01em] leading-snug text-text text-balance"
+          className="text-lead font-medium text-text text-balance"
         >
           Ask me anything about what I build.
         </motion.p>
@@ -404,13 +405,13 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
           initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: reduced ? 0 : 0.09, ease }}
-          className="text-[13px] leading-relaxed text-text-secondary max-w-[42ch]"
+          className="text-ui text-text-secondary max-w-[42ch]"
         >
           Pick a question or type your own.
         </motion.p>
       </div>
 
-      <div className="flex flex-col items-stretch gap-2">
+      <div className="flex flex-col items-stretch border-b border-border">
         {STARTERS.map((s, i) => (
           <motion.button
             key={s}
@@ -419,14 +420,9 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.26, delay: reduced ? 0 : 0.14 + i * 0.05, ease }}
             onClick={() => onPick(s)}
-            className="group flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-bg/40 px-4 py-3 text-left text-[14px] text-text-secondary transition-[color,border-color,transform] duration-150 ease-[var(--ease-out)] hover:text-text hover:border-text-secondary active:scale-[0.99]"
+            className="flex w-full items-center border-t border-border px-1 py-3 text-left text-body text-text-secondary transition-[color,background-color] duration-150 ease-[var(--ease-out)] hover:bg-text/[0.04] hover:text-text focus-visible:-outline-offset-2"
           >
-            <span className="leading-snug">{s}</span>
-            <ArrowUpRight
-              size={15}
-              strokeWidth={2}
-              className="flex-shrink-0 text-text-secondary/40 transition-colors duration-150 group-hover:text-text"
-            />
+            {s}
           </motion.button>
         ))}
       </div>

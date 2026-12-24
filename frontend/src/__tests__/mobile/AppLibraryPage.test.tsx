@@ -22,7 +22,7 @@ describe('AppLibraryPage', () => {
   it('shows the all-apps grid (with search field) when the query is empty', () => {
     render(<AppLibraryPage />);
     expect(screen.getByLabelText('Search apps or ask a question')).toBeInTheDocument();
-    // Representative apps from the flat grid — including the new DevAI app.
+    // Representative apps from the flat grid - including the new DevAI app.
     expect(screen.getByText('About Me')).toBeInTheDocument();
     expect(screen.getByText('DevAI')).toBeInTheDocument();
   });

@@ -11,7 +11,7 @@
  * an Ask button in their nav bar instead (AppView). It also hides on the App
  * Library page, whose search field already offers "Ask", and while locked.
  *
- * Strictly neutral tokens (no accent).
+ * Neutral ink on the phone glass (no accent).
  */
 
 import { MessageSquare } from 'lucide-react';
@@ -40,8 +40,8 @@ export default function AssistantSheet() {
       onClick={() => openAssistant()}
       aria-label="Ask AI about Devanshu"
       data-ask-pill
-      className="fixed z-[60] flex h-11 items-center gap-2 rounded-full border border-border
-                 bg-surface/85 px-4 text-[15px] font-medium text-text shadow-lg backdrop-blur
+      className="fixed z-[60] flex h-11 items-center gap-2 rounded-full
+                 phone-glass px-4 text-body font-medium text-text
                  active:scale-95 transition-transform"
       style={{
         right: 16,

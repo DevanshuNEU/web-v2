@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileBottomSheet — iOS-style modal sheet that slides up from the bottom.
+ * MobileBottomSheet - iOS-style modal sheet that slides up from the bottom.
  *
  * Built on top of Radix Dialog (handles focus trap, Escape key,
  * body-scroll-lock, ARIA roles) and Framer Motion (slide + drag-to-dismiss
@@ -13,7 +13,7 @@
  *  • Only the handle area starts a drag (content underneath scrolls freely)
  *  • Releasing past 100px OR with velocity > 500px/s dismisses
  *  • Otherwise the sheet springs back to its rest position
- *  • Dragging up is rigid (no rubber-band) — sheet is at max height
+ *  • Dragging up is rigid (no rubber-band) - sheet is at max height
  *
  * v1 limitation: single rest position sized to content (max 90vh).
  * Multi-snap-point behaviour (e.g. medium ↔ large) will land in a follow-up.
@@ -34,7 +34,7 @@ export interface MobileBottomSheetProps {
   open: boolean;
   /** Called when the user dismisses via backdrop tap, Escape, or drag-down. */
   onClose: () => void;
-  /** Visible title rendered near the drag handle. Required for a11y — if you
+  /** Visible title rendered near the drag handle. Required for a11y - if you
    *  don't want one visible, pass it anyway and we'll visually hide it. */
   title: React.ReactNode;
   /** Hide the visible title (still rendered for screen readers). */
@@ -97,7 +97,7 @@ export default function MobileBottomSheet({
             <Dialog.Content
               asChild
               forceMount
-              // We don't render a Description — opt out of Radix's warning.
+              // We don't render a Description - opt out of Radix's warning.
               // Sheets aren't confirmation dialogs; the title alone is enough.
               aria-describedby={undefined}
               onPointerDownOutside={(e) => {
@@ -126,7 +126,7 @@ export default function MobileBottomSheet({
                 // the previous arbitrary 0.18.
                 className={`fixed bottom-0 left-0 right-0 z-[70] max-h-[90vh] flex flex-col bg-surface text-text rounded-t-[14px] shadow-[0_-8px_32px_rgba(0,0,0,0.1)] dark:shadow-[0_-8px_32px_rgba(0,0,0,0.4)] pb-safe ${className}`}
               >
-                {/* Drag-handle area — only this region starts a drag.
+                {/* Drag-handle area - only this region starts a drag.
                     Content underneath remains free to scroll. */}
                 <div
                   data-testid="sheet-drag-area"
@@ -152,7 +152,7 @@ export default function MobileBottomSheet({
                     className={
                       hideTitle
                         ? 'sr-only'
-                        : 'text-title font-semibold leading-tight'
+                        : 'text-lead font-semibold'
                     }
                   >
                     {title}

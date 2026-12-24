@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import Image from 'next/image';
-import { useTheme } from '@/store/themeStore';
+import { useTheme, type Wallpaper } from '@/store/themeStore';
+import { wallpaperBase } from '@/data/wallpapers';
 import { useIsMono } from '@/hooks/usePalette';
 import { PARALLAX_DEPTH } from '@/lib/motion';
 import { useParallaxDepth } from '@/hooks/useParallaxDepth';
 import { tintForHour } from '@/lib/livingDesktop';
 
 // ---------------------------------------------------------------------------
-// Palette helper — luminance-preserving grayscale for the mono palette
+// Palette helper - luminance-preserving grayscale for the mono palette
 // ---------------------------------------------------------------------------
 
 /**
- * toGrayscale — convert a hex color to its perceptual-luma gray.
+ * toGrayscale - convert a hex color to its perceptual-luma gray.
  *
  * Pure: hex (#rgb or #rrggbb) → '#gggggg' where g is the Rec. 601 luma
  * 0.299r + 0.587g + 0.114b. Used at render time to make any wallpaper render
@@ -41,7 +41,7 @@ function paletteColors(colors: string[], mono: boolean): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Living desktop — shared pointer parallax + time-of-day ambient tint
+// Living desktop - shared pointer parallax + time-of-day ambient tint
 // ---------------------------------------------------------------------------
 //
 // Parallax drift now comes from the shared ParallaxProvider via
@@ -321,7 +321,7 @@ function MeshCanvas({ colors, speed, reduced, mono }: { colors: string[]; speed:
 }
 
 // ---------------------------------------------------------------------------
-// Grid — PostHog-inspired dark navy base + drifting color glows + dot grid
+// Grid - PostHog-inspired dark navy base + drifting color glows + dot grid
 // ---------------------------------------------------------------------------
 
 function GridCanvas({ colors, reduced, mono }: { colors: string[]; reduced: boolean; mono: boolean }) {
@@ -389,7 +389,7 @@ function GridCanvas({ colors, reduced, mono }: { colors: string[]; reduced: bool
         ctx.fillRect(0, 0, W, H);
       }
 
-      // Dot grid — each dot brightens near blobs and takes a color tint
+      // Dot grid - each dot brightens near blobs and takes a color tint
       const cols = Math.ceil(W / GRID) + 1;
       const rows = Math.ceil(H / GRID) + 1;
 
@@ -440,6 +440,44 @@ function GridCanvas({ colors, reduced, mono }: { colors: string[]; reduced: bool
 }
 
 // ---------------------------------------------------------------------------
+// Static wallpaper (the Zakim default and the photos)
+// ---------------------------------------------------------------------------
+
+/**
+ * A baked wallpaper, covering the screen from its center. It is the largest
+ * thing on the first screen, so it loads eagerly at high priority. A portrait
+ * screen (a tablet held upright) gets the phone crop when there is one, so the
+ * bridge is not cut down to a sliver. The flat tones of the picture sit under
+ * it while it decodes, so the first frame is never the bare window color.
+ * Served as is (no next/image): the WebP is already small, and re-encoding it
+ * bands the gradients.
+ */
+function StaticWallpaper({ wallpaper, mono }: { wallpaper: Wallpaper; mono: boolean }) {
+  const base = wallpaperBase(wallpaper, 'desktop');
+  return (
+    <div
+      aria-hidden
+      className="fixed inset-0 w-full h-full -z-10 bg-bg"
+      style={{ background: base, filter: mono ? 'grayscale(1)' : undefined }}
+    >
+      <picture>
+        {wallpaper.phoneImageUrl && (
+          <source media="(max-aspect-ratio: 3/4)" srcSet={wallpaper.phoneImageUrl} />
+        )}
+        <img
+          src={wallpaper.imageUrl}
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          draggable={false}
+          className="absolute inset-0 h-full w-full select-none object-cover object-center"
+        />
+      </picture>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
@@ -473,23 +511,7 @@ export function AnimatedBackground() {
   }
 
   if (wallpaper.type === 'static' && wallpaper.imageUrl) {
-    return (
-      <div className="fixed inset-0 w-full h-full -z-10">
-        <Image
-          src={wallpaper.imageUrl}
-          alt={wallpaper.name}
-          fill
-          priority
-          // Served as is: the WebP is already small, re-encoding it bands the
-          // gradients, and the phone and Preferences reuse the same file.
-          unoptimized
-          className="object-cover"
-          // Mono renders photographic wallpapers in grayscale so the desktop
-          // stays premium black & white; the Fun path keeps full color.
-          style={mono ? { filter: 'grayscale(1)' } : undefined}
-        />
-      </div>
-    );
+    return <StaticWallpaper wallpaper={wallpaper} mono={mono} />;
   }
 
   return <div className="fixed inset-0 -z-10 bg-bg" />;

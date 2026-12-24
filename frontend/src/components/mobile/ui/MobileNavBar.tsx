@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * MobileNavBar — iOS-style top navigation bar.
+ * MobileNavBar - iOS-style top navigation bar.
  *
  * Three regions: back button on the left, centered title, optional
  * right-action slot. The side columns grow to their content and then share
@@ -10,20 +10,20 @@
  * "OpenCodeIntel" to "OpenCodeInt..." with free space beside it).
  *
  * Pure presentation: takes a title, a back callback, an optional right
- * slot. Owns no navigation state — the parent app drives the stack.
+ * slot. Owns no navigation state - the parent app drives the stack.
  */
 
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 
 export interface MobileNavBarProps {
-  /** Title — string renders as semantic h1; pass a ReactNode for custom content. */
+  /** Title - string renders as semantic h1; pass a ReactNode for custom content. */
   title?: React.ReactNode;
   /** If provided, the back chevron renders and calls this on tap. */
   onBack?: () => void;
   /** Optional iOS-style text label after the chevron (e.g. "Projects"). */
   backLabel?: string;
-  /** Optional right-side slot — typically a button or icon. */
+  /** Optional right-side slot - typically a button or icon. */
   rightAction?: React.ReactNode;
   className?: string;
 }
@@ -39,7 +39,7 @@ export default function MobileNavBar({
     <header
       className={`relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center h-11 px-2 select-none ${className}`}
     >
-      {/* Left — back */}
+      {/* Left - back */}
       <div className="flex items-center">
         {onBack && (
           <button
@@ -50,7 +50,7 @@ export default function MobileNavBar({
           >
             <ChevronLeft size={26} strokeWidth={2.2} />
             {backLabel && (
-              <span className="text-[16px] leading-none truncate max-w-[96px]">
+              <span className="text-body leading-none truncate max-w-[96px]">
                 {backLabel}
               </span>
             )}
@@ -58,10 +58,10 @@ export default function MobileNavBar({
         )}
       </div>
 
-      {/* Center — title (truncates before pushing the right slot) */}
+      {/* Center - title (truncates before pushing the right slot) */}
       <div className="flex items-center justify-center min-w-0 px-1">
         {typeof title === 'string' ? (
-          <h1 className="text-[17px] font-semibold text-text truncate">
+          <h1 className="text-body font-semibold text-text truncate">
             {title}
           </h1>
         ) : (
@@ -69,7 +69,7 @@ export default function MobileNavBar({
         )}
       </div>
 
-      {/* Right — action */}
+      {/* Right - action */}
       <div className="flex items-center justify-end">
         {rightAction}
       </div>

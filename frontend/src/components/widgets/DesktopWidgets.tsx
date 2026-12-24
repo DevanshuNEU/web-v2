@@ -8,21 +8,30 @@
  * (data/aboutMe.ts, data/projectMeta.ts, data/portfolio.json): nothing here
  * is written twice.
  *
- * Positioning: the menu bar is 28px, notification toasts start at 36px and
- * end near 126px, so the card starts below them. It lives under windows (macOS
- * layering) and fades out while a window overlaps it, so it never shows as a
- * half-clipped sliver beside a window.
+ * Positioning: top-right, its top edge level with the first desktop icon
+ * (48px). It lives under windows (macOS layering) and fades out while a
+ * window overlaps it, so it never shows as a half-clipped sliver beside a
+ * window. It also hides while the About window is open, since that window
+ * says the same things at full size.
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { FileText, Mail, MessageSquare } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useOSStore } from '@/store/osStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
+import { useIsMono } from '@/hooks/usePalette';
 import { identity, mastheadSpecLine, contactLinks } from '@/data/aboutMe';
 import { projectMeta } from '@/data/projectMeta';
 import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
 
 const NOW_BUILDING = Object.values(projectMeta).find(p => p.displayName === 'OpenCodeIntel');
+
+/** Glass card: the one material shared with the dock (24px blur, 150% saturation). */
+const CARD_STYLE: CSSProperties = {
+  background: 'rgb(var(--glass) / 0.82)',
+  backdropFilter: 'blur(var(--glass-blur)) saturate(150%)',
+  WebkitBackdropFilter: 'blur(var(--glass-blur)) saturate(150%)',
+  boxShadow: '0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 16px 40px -12px rgb(var(--shade) / 0.45)',
+};
 
 type Box = { left: number; top: number; right: number; bottom: number };
 
@@ -43,54 +52,61 @@ export function DesktopWidgets() {
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  const covered = !!box && windows.some(w => {
+  const mono = useIsMono();
+  const aboutOpen = windows.some(w => w.appType === 'about-me' && w.isOpen && !w.isMinimized);
+
+  const overlapped = !!box && windows.some(w => {
     if (!w.isOpen || w.isMinimized) return false;
     const b = w.isMaximized
       ? { x: 0, y: MENUBAR_H, width: window.innerWidth, height: window.innerHeight - MENUBAR_H - DOCK_H }
       : { ...w.position, ...w.size };
     return b.x < box.right && b.x + b.width > box.left && b.y < box.bottom && b.y + b.height > box.top;
   });
+  const covered = aboutOpen || overlapped;
 
-  const btn =
-    'inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium ' +
-    'text-text hover:bg-text/[0.08] transition-colors';
+  // Three equal buttons in one row; the first (the resume) is the one filled
+  // control, in the accent fill with its own ink (never white on amber).
+  const btnBase =
+    'inline-flex min-h-8 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border px-2 ' +
+    'text-ui font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 ' +
+    'focus-visible:outline-offset-2 focus-visible:outline-text';
+  const filled = `${btnBase} border-transparent bg-accent-fill text-on-accent hover:brightness-95`;
+  const outlined = `${btnBase} border-border text-text hover:bg-text/[0.08]`;
 
   return (
     <aside
       ref={ref}
       aria-label={`About ${identity.name}`}
       aria-hidden={covered || undefined}
-      className={`absolute right-5 top-[140px] z-[1] w-[272px] select-none transition-opacity duration-200 ${
+      className={`absolute right-5 top-12 z-[1] w-[296px] select-none transition-opacity duration-200 ${
         covered ? 'pointer-events-none opacity-0' : 'opacity-100'
       } ${launchpadOpen ? 'invisible' : ''}`}
     >
-      <div className="rounded-2xl border border-border/70 bg-surface/75 px-5 py-4 shadow-lg backdrop-blur-xl">
-        <p className="font-serif text-[22px] leading-tight text-text">{identity.name}</p>
-        <p className="mt-1 flex flex-wrap gap-x-3 text-[13px] text-text-secondary">
-          {mastheadSpecLine.map(part => <span key={part}>{part}</span>)}
-        </p>
+      <div className="rounded-[18px] p-5" style={CARD_STYLE}>
+        <p className="font-display text-title text-text">{identity.name}</p>
+        <p className="mt-1 text-ui text-text-secondary">{mastheadSpecLine.join(', ')}</p>
 
-        <p className="mt-3 flex items-center gap-2 text-[13px] text-text">
-          <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-text" />
+        <p className="mt-3 flex items-center gap-2 text-ui text-text">
+          <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${mono ? 'bg-text' : 'bg-success'}`} />
           {identity.availabilityShort}
         </p>
 
         {NOW_BUILDING && (
-          <p className="mt-2 text-[13px] leading-snug text-text-secondary">
+          <p className="mt-2 text-ui text-text-secondary">
             <span className="text-text">Now building {NOW_BUILDING.displayName}:</span>{' '}
             {NOW_BUILDING.tagline.charAt(0).toLowerCase() + NOW_BUILDING.tagline.slice(1)}.
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" tabIndex={covered ? -1 : 0} onClick={() => openWindow('resume')} className={btn}>
-            <FileText size={13} aria-hidden /> Resume
+        <div className="mt-4 flex gap-2">
+          <button type="button" tabIndex={covered ? -1 : 0} onClick={() => openWindow('resume')} className={filled}>
+            Resume
           </button>
-          <button type="button" tabIndex={covered ? -1 : 0} onClick={() => openWindow('contact')} className={btn}>
-            <MessageSquare size={13} aria-hidden /> Contact
+          <button type="button" tabIndex={covered ? -1 : 0} onClick={() => openWindow('contact')} className={outlined}>
+            Contact
           </button>
-          <a href={`mailto:${contactLinks.email}`} tabIndex={covered ? -1 : 0} className={btn}>
-            <Mail size={13} aria-hidden /> Email
+          <a href={`mailto:${contactLinks.email}`} tabIndex={covered ? -1 : 0} className={outlined}>
+            Email
           </a>
         </div>
       </div>

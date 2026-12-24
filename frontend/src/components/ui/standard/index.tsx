@@ -54,7 +54,7 @@ interface SectionProps {
 export function Section({ title, children, className }: SectionProps) {
   return (
     <div className={cn("", className)} style={{ marginBottom: '2rem' }}>
-      <h3 className="text-2xl font-semibold text-gray-900" style={{ marginBottom: '1.5rem' }}>
+      <h3 className="text-title font-semibold text-gray-900" style={{ marginBottom: '1.5rem' }}>
         {title}
       </h3>
       {children}

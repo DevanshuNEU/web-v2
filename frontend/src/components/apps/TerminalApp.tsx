@@ -110,7 +110,7 @@ function HireOutput() {
   }, []);
 
   return (
-    <div className="my-2 font-mono text-sm space-y-0.5">
+    <div className="my-2 font-mono text-ui space-y-0.5">
       {/* Processing header */}
       <div className={`${cmd} mb-2`}>$ hire devanshu --evaluate</div>
 
@@ -141,7 +141,7 @@ function HireOutput() {
             <div className={`${grant} font-bold mb-3`}>
               ACCESS GRANTED: candidate approved for hire
             </div>
-            <div className="space-y-1.5 text-sm">
+            <div className="space-y-1.5 text-ui">
               <div>
                 <span className={`${sigil} mr-3 inline-block w-6`}>@</span>
                 <a
@@ -736,7 +736,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
   return (
     <div
       data-testid="terminal-app"
-      className={`h-full bg-black flex flex-col -m-px font-mono ${variant === 'mobile' ? 'text-base' : 'text-sm'}`}
+      className={`dark h-full bg-bg flex flex-col font-mono ${variant === 'mobile' ? 'text-body' : 'text-ui'}`}
       onClick={() => {
         // Don't steal focus mid text-selection (lets the feed stay copyable).
         if (window.getSelection()?.toString()) return;

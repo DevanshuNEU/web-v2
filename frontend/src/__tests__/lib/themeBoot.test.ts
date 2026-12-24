@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { THEME_BOOT_SCRIPT } from '@/lib/themeBoot';
 
 /**
@@ -48,14 +48,67 @@ describe('THEME_BOOT_SCRIPT', () => {
     expect(root.style.getPropertyValue('--ring')).toBe('255 149 0');
   });
 
-  it('leaves the blurple default to the stylesheet', () => {
-    boot({ state: { palette: 'color', accentColor: '#635BFF', mode: 'dark' }, version: 1 });
+  it('leaves the amber default, and a saved blurple default, to the stylesheet', () => {
+    boot({ state: { palette: 'color', accentColor: '#FFB964', mode: 'dark' }, version: 3 });
+    expect(root.style.getPropertyValue('--color-accent')).toBe('');
+    root.removeAttribute('style');
+    boot({ state: { palette: 'color', accentColor: '#635BFF', mode: 'dark' }, version: 2 });
     expect(root.style.getPropertyValue('--color-accent')).toBe('');
   });
 
-  it('ignores a pre-v1 accent, since the store resets it to blurple', () => {
+  it('writes the fill and its ink for a custom accent', () => {
+    boot({ state: { palette: 'color', accentColor: '#FF9500', followSystem: false, mode: 'dark' }, version: 3 });
+    expect(root.style.getPropertyValue('--color-accent-fill')).toBe('255 149 0');
+    expect(root.style.getPropertyValue('--color-on-accent')).toBe('42 26 6');
+  });
+
+  it('paints mono with graphite accent variables', () => {
+    boot({ state: { palette: 'mono', followSystem: false, mode: 'light' }, version: 3 });
+    expect(root.style.getPropertyValue('--color-accent')).toBe('23 34 42');
+  });
+
+  it('ignores a pre-v1 accent, since the store resets it to the default', () => {
     boot({ state: { palette: 'color', accentColor: '#FF9500' }, version: 0 });
     expect(root.style.getPropertyValue('--color-accent')).toBe('');
+  });
+
+  describe('theme', () => {
+    const realMatchMedia = window.matchMedia;
+    function systemIs(mode: 'light' | 'dark') {
+      window.matchMedia = ((q: string) => ({
+        matches: q.includes('light') ? mode === 'light' : mode === 'dark',
+        media: q, addEventListener() {}, removeEventListener() {},
+      })) as unknown as typeof window.matchMedia;
+    }
+    afterEach(() => { window.matchMedia = realMatchMedia; });
+
+    it('follows a light system for a first-time visitor', () => {
+      systemIs('light');
+      boot();
+      expect(root.classList.contains('dark')).toBe(false);
+    });
+
+    it('follows a dark system for a first-time visitor', () => {
+      systemIs('dark');
+      boot();
+      expect(root.classList.contains('dark')).toBe(true);
+    });
+
+    it('keeps a manual pick over the system setting', () => {
+      systemIs('light');
+      boot({ state: { mode: 'dark', followSystem: false }, version: 3 });
+      expect(root.classList.contains('dark')).toBe(true);
+    });
+
+    it('keeps a pre-v3 light visitor on light, and lets a pre-v3 dark visitor follow the system', () => {
+      systemIs('dark');
+      boot({ state: { mode: 'light' }, version: 2 });
+      expect(root.classList.contains('dark')).toBe(false);
+      root.className = '';
+      systemIs('light');
+      boot({ state: { mode: 'dark' }, version: 2 });
+      expect(root.classList.contains('dark')).toBe(false);
+    });
   });
 
   it('falls back to dark and color on a corrupt blob', () => {
@@ -63,5 +116,34 @@ describe('THEME_BOOT_SCRIPT', () => {
     new Function(THEME_BOOT_SCRIPT)();
     expect(root.classList.contains('dark')).toBe(true);
     expect(root.dataset.palette).toBe('color');
+  });
+});
+
+describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
+  const preload = () => document.head.querySelector<HTMLLinkElement>('link[rel="preload"][as="image"]')?.getAttribute('href');
+  beforeEach(() => {
+    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+  });
+
+  it('preloads the Zakim desktop still for a first-time visitor', () => {
+    boot();
+    expect(preload()).toBe('/wallpapers/zakim-dark-desktop.webp');
+  });
+
+  it('preloads the phone crop on a phone', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+    boot();
+    expect(preload()).toBe('/wallpapers/zakim-dark-phone.webp');
+  });
+
+  it('preloads a picked still wallpaper, and nothing for a live one', () => {
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-mountain', type: 'static', theme: 'dark', imageUrl: '/wallpapers/dark-mountainNight.webp' } }, version: 3 });
+    expect(preload()).toBe('/wallpapers/dark-mountainNight.webp');
+    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-aurora', type: 'animated', theme: 'dark' } }, version: 3 });
+    expect(preload()).toBeUndefined();
   });
 });

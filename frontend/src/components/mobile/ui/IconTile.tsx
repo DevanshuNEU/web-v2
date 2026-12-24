@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * IconTile — the small colored squircle that appears next to each row in
+ * IconTile - the small colored squircle that appears next to each row in
  * iOS Settings (Wi-Fi blue, Notifications red, Cellular green, …).
  *
  * Fixed size (28px tile, 16px icon) so that lists of these look uniform.
  * If you need a bigger one, use MobileActionRow's icon tile (44px) or
- * MobileAppIcon (60px+) instead — those are different primitives.
+ * MobileAppIcon (60px+) instead - those are different primitives.
  */
 
 import React from 'react';

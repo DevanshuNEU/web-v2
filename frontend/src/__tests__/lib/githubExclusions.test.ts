@@ -2,7 +2,7 @@
 
 /**
  * The owner's non-portfolio repos (the job-search list, the profile README,
- * forks) must never reach Projects, Finder or Activity. fetch is mocked.
+ * forks) must never reach Projects or Activity. fetch is mocked.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

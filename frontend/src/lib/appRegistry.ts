@@ -18,7 +18,6 @@ import {
   Terminal,
   Gamepad2,
   Settings,
-  HardDrive,
   ScrollText,
   Github,
   Compass,
@@ -34,7 +33,6 @@ import {
   GameController as PhGameController,
   GearSix as PhGearSix,
   GithubLogo as PhGithubLogo,
-  HardDrives as PhHardDrives,
   Lifebuoy as PhLifebuoy,
   PaperPlaneTilt as PhPaperPlaneTilt,
   Pulse as PhPulse,
@@ -44,7 +42,6 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { AppType } from '../../../shared/types';
-import type { FlavorKey } from '@/lib/appTile';
 
 // Phosphor icon wrappers — bake in the weight so AppIcon gets the right visual style
 const AboutMeIcon = (props: React.SVGProps<SVGSVGElement> & { size?: number }) =>
@@ -62,8 +59,6 @@ export interface AppRegistration {
   icon: React.ElementType;
   /** Phosphor glyph drawn on the app tile (duotone weight). */
   glyph: PhosphorIcon;
-  /** Flavor family that colors the glyph in the color palette (lib/appTile.ts). */
-  flavor: FlavorKey;
   /** Default window size; shrunk to fit smaller screens when the window opens */
   defaultSize: { width: number; height: number };
   /** Default window position, or 'center' to center it in the desktop area */
@@ -89,7 +84,6 @@ const loaders = {
   'terminal': () => import('@/components/apps/TerminalApp'),
   'games': () => import('@/components/apps/GamesApp'),
   'display-options': () => import('@/components/apps/SettingsApp'),
-  'file-explorer': () => import('@/components/apps/FileExplorerApp'),
   'resume': () => import('@/components/apps/ResumeApp'),
   'changelog': () => import('@/components/apps/ChangelogApp'),
   'github-activity': () => import('@/components/apps/GitHubActivityApp'),
@@ -123,9 +117,10 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['about-me'],
     icon: AboutMeIcon,
     glyph: IdentificationCard,
-    flavor: 'chroma',
-    defaultSize: { width: 1040, height: 720 },
-    defaultPosition: 'center',
+    // Left of center so the wallpaper keeps a side to itself (fitWindow
+    // shrinks and clamps it on smaller screens).
+    defaultSize: { width: 860, height: 640 },
+    defaultPosition: { x: 112, y: 72 },
     pinnedToDock: true,
     launchpad: true,
   },
@@ -133,7 +128,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['projects'],
     icon: ProjectsIcon,
     glyph: Folders,
-    flavor: 'sunburst',
     defaultSize: { width: 1000, height: 700 },
     defaultPosition: { x: 150, y: 70 },
     pinnedToDock: true,
@@ -143,7 +137,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['skills-dashboard'],
     icon: Activity,
     glyph: PhPulse,
-    flavor: 'overcast',
     defaultSize: { width: 880, height: 640 },
     defaultPosition: { x: 200, y: 90 },
     pinnedToDock: false,
@@ -153,7 +146,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['analytics'],
     icon: BarChart3,
     glyph: PhChartBar,
-    flavor: 'wintergreen',
     defaultSize: { width: 960, height: 680 },
     defaultPosition: { x: 240, y: 80 },
     pinnedToDock: false,
@@ -163,7 +155,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['contact'],
     icon: Mail,
     glyph: PhPaperPlaneTilt,
-    flavor: 'pomegranate',
     // Tall enough for the Send button with every field showing an error.
     defaultSize: { width: 600, height: 700 },
     defaultPosition: { x: 300, y: 70 },
@@ -174,7 +165,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['terminal'],
     icon: Terminal,
     glyph: PhTerminalWindow,
-    flavor: 'slate',
     defaultSize: { width: 760, height: 480 },
     defaultPosition: { x: 180, y: 140 },
     pinnedToDock: false,
@@ -184,7 +174,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['games'],
     icon: Gamepad2,
     glyph: PhGameController,
-    flavor: 'sunset',
     defaultSize: { width: 680, height: 640 },
     defaultPosition: { x: 220, y: 90 },
     minSize: { width: 420, height: 460 },
@@ -195,20 +184,9 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['display-options'],
     icon: Settings,
     glyph: PhGearSix,
-    flavor: 'slate',
     defaultSize: { width: 720, height: 600 },
     defaultPosition: { x: 350, y: 100 },
     // Reached from the right-click menu and the Launchpad; the dock stays for content.
-    pinnedToDock: false,
-    launchpad: true,
-  },
-  'file-explorer': {
-    component: components['file-explorer'],
-    icon: HardDrive,
-    glyph: PhHardDrives,
-    flavor: 'slate',
-    defaultSize: { width: 900, height: 620 },
-    defaultPosition: { x: 180, y: 90 },
     pinnedToDock: false,
     launchpad: true,
   },
@@ -216,7 +194,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['resume'],
     icon: ResumeIcon,
     glyph: ReadCvLogo,
-    flavor: 'chroma',
     defaultSize: { width: 880, height: 720 },
     defaultPosition: { x: 200, y: 60 },
     pinnedToDock: true,
@@ -226,7 +203,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['changelog'],
     icon: ScrollText,
     glyph: PhScroll,
-    flavor: 'sunburst',
     defaultSize: { width: 720, height: 620 },
     defaultPosition: { x: 250, y: 100 },
     pinnedToDock: false,
@@ -236,7 +212,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['github-activity'],
     icon: Github,
     glyph: PhGithubLogo,
-    flavor: 'lemonLime',
     defaultSize: { width: 880, height: 660 },
     defaultPosition: { x: 180, y: 80 },
     pinnedToDock: true,
@@ -246,7 +221,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['browser'],
     icon: Compass,
     glyph: PhCompass,
-    flavor: 'overcast',
     defaultSize: { width: 1040, height: 720 },
     defaultPosition: { x: 160, y: 60 },
     minSize: { width: 480, height: 360 },
@@ -257,7 +231,6 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['help'],
     icon: LifeBuoy,
     glyph: PhLifebuoy,
-    flavor: 'slate',
     defaultSize: { width: 860, height: 640 },
     defaultPosition: { x: 200, y: 80 },
     pinnedToDock: false,
@@ -267,12 +240,11 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     component: components['dev-ai'],
     icon: MessageSquare,
     glyph: PhSparkle,
-    flavor: 'cottonCandy',
     defaultSize: { width: 560, height: 640 },
     defaultPosition: { x: 320, y: 100 },
-    // A phone app and a desktop window. On desktop the assistant orb is the
-    // quick path; the Launchpad tile opens the same chat as a full window.
-    pinnedToDock: false,
+    // A phone app and a desktop window, reached from the dock, Command-K and
+    // the Launchpad.
+    pinnedToDock: true,
     launchpad: true,
   },
 };

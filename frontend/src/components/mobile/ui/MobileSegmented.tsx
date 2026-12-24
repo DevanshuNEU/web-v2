@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * MobileSegmented — iOS-style segmented control.
+ * MobileSegmented - iOS-style segmented control.
  *
  * Pill-shaped track with a sliding "thumb" that animates between segments.
  * Used wherever a small set of mutually-exclusive options needs to fit in
  * a tight horizontal space (e.g. Projects detail tabs: Story / Tech / Impact).
  *
  * Accessibility: each segment is a native <button> with aria-pressed.
- * No roving tabindex needed — screen readers announce "button, pressed"
+ * No roving tabindex needed - screen readers announce "button, pressed"
  * on the active segment, and Tab navigates between them naturally.
  *
  * Generic over the option value type so callers get exhaustive type
@@ -77,7 +77,7 @@ function MobileSegmented<T extends string = string>({
             aria-pressed={isActive}
             aria-label={opt.ariaLabel}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 flex-1 min-h-[40px] px-3 py-1 text-[13px] font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-[7px] ${
+            className={`relative z-10 flex-1 min-h-[40px] px-3 py-1 text-ui font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-[7px] ${
               isActive ? 'text-text' : 'text-text-secondary'
             }`}
             style={{ minWidth: fullWidth ? undefined : 60 }}

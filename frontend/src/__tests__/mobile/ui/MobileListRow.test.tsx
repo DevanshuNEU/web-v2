@@ -32,7 +32,7 @@ describe('MobileListRow', () => {
     expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
   });
 
-  it('is not interactive without onClick — renders as div, no role=button', () => {
+  it('is not interactive without onClick - renders as div, no role=button', () => {
     render(<MobileListRow title="Static" />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

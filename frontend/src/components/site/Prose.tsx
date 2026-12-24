@@ -16,7 +16,7 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
     <>
       {nodes.map((n, i) => {
         if (n.type === 'code') {
-          return <code key={i} className="font-mono text-[0.88em] px-1 py-px border border-border break-words">{n.text}</code>;
+          return <code key={i} className="font-mono text-body px-1 py-px rounded border border-border break-words">{n.text}</code>;
         }
         if (n.type === 'strong') {
           return <strong key={i} className="font-semibold text-text">{n.text}</strong>;
@@ -32,19 +32,19 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
 
 export default function Prose({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="flex flex-col gap-5 text-[17px] leading-[1.7] text-text">
+    <div className="flex flex-col gap-5 text-lead leading-[1.7] text-text">
       {blocks.map((b, i) => {
         if (b.type === 'heading') {
           return b.level === 2 ? (
             <h2
               key={i}
               id={b.id}
-              className="mt-9 font-display text-[clamp(1.625rem,1.2rem+1vw,1.875rem)] leading-[1.15] text-text text-balance scroll-mt-8"
+              className="mt-9 font-display text-head text-text text-balance scroll-mt-8"
             >
               {b.text}
             </h2>
           ) : (
-            <h3 key={i} id={b.id} className="mt-4 font-display text-[21px] leading-snug text-text text-balance scroll-mt-8">
+            <h3 key={i} id={b.id} className="mt-4 font-display text-title text-text text-balance scroll-mt-8">
               {b.text}
             </h3>
           );
@@ -55,7 +55,7 @@ export default function Prose({ blocks }: { blocks: Block[] }) {
               key={i}
               tabIndex={0}
               aria-label={b.lang ? `${b.lang} code` : 'Code'}
-              className="overflow-x-auto border border-border bg-surface/60 p-4 font-mono text-[14px] leading-[1.6]"
+              className="overflow-x-auto rounded-lg border border-border bg-surface/60 p-4 font-mono text-ui leading-[1.6]"
             >
               <code>{b.text}</code>
             </pre>

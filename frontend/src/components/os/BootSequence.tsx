@@ -63,7 +63,7 @@ export default function BootSequence() {
       aria-label={`Loading ${identity.name}'s desktop`}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, filter: 'blur(4px)', transition: { duration: 0.4, ease: 'easeOut' } }}
-      className="fixed inset-0 bg-black flex flex-col items-center justify-center px-6"
+      className="fixed inset-0 bg-bg flex flex-col items-center justify-center px-6"
       style={{ zIndex: Z.boot }}
     >
       <motion.p
@@ -71,7 +71,7 @@ export default function BootSequence() {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
-        className="font-serif text-[clamp(2.5rem,6vw,4.5rem)] leading-none text-white text-center select-none"
+        className="font-display text-name text-text text-center select-none"
       >
         {identity.name}
       </motion.p>
@@ -81,7 +81,7 @@ export default function BootSequence() {
         initial={{ opacity: 0 }}
         animate={{ opacity: showRole ? 1 : 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="mt-4 text-[15px] tracking-[0.02em] text-white/75 text-center select-none"
+        className="mt-4 text-body text-text-secondary text-center select-none"
       >
         {mastheadSpecLine[0]}
       </motion.p>
@@ -89,8 +89,8 @@ export default function BootSequence() {
       <button
         type="button"
         onClick={() => setBooted()}
-        className="absolute bottom-6 right-6 rounded-md px-3 py-1.5 text-[12px] text-white/70
-                   hover:text-white hover:bg-white/10 transition-colors"
+        className="absolute bottom-6 right-6 rounded-md px-3 py-1.5 text-caption text-text-secondary
+                   hover:text-text hover:bg-text/10 transition-colors"
       >
         Skip
       </button>

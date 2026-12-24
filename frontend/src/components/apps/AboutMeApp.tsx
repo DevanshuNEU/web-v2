@@ -17,27 +17,22 @@
  * CallBudget), never from degrees, graduation, or visa framing.
  */
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { Fragment, useEffect, useRef, useState, useCallback } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAnalyticsStore } from "@/store/analyticsStore";
 import { useOSStore } from "@/store/osStore";
 import { useMobileStore } from "@/store/mobileStore";
 import { useIsMono } from "@/hooks/usePalette";
-import {
-  Hairline,
-  MetaLabel,
-  EditorialSection,
-} from "@/components/editorial";
+import { EditorialSection } from "@/components/editorial";
 import { reveal } from "@/lib/motion";
 import {
   identity,
   mastheadSpecLine,
   oneLiner,
-  specs,
+  results,
   contactLinks,
 } from "@/data/aboutMe";
 import Portrait from "./about/Portrait";
-import { SepList } from "./about/SepList";
 import { OpinionsSection } from "./about/OpinionsSection";
 import { BuildingSection } from "./about/BuildingSection";
 import { JourneySection } from "./about/JourneySection";
@@ -64,13 +59,13 @@ type SectionId = typeof SECTIONS[number]["id"];
 const SECTION_DOM_ID = (id: SectionId) => `about-section-${id}`;
 
 // ---------------------------------------------------------------------------
-// Masthead - portrait, serif name, role line, one-liner, link row, chip.
+// Masthead - portrait, display name, role line, one-liner, link row, status.
 //
 // Stacked (photo above name) in a narrow window; photo left of the text once
-// the window is wide enough (`.about-masthead` @container rule). The name is
-// sized off its own column (`.about-masthead-text` is a container), so
-// "Chicholikar" always fits on one line whatever the layout. On mount the
-// pieces stagger in once; instant under reduced motion via `reveal`.
+// the window is wide enough (`.about-masthead` @container rule). The name sits
+// at the `name` size and steps down to `head` when its own column is too
+// narrow for "Chicholikar" (`.about-masthead-text` is a container). On mount
+// the pieces stagger in once; instant under reduced motion via `reveal`.
 // ---------------------------------------------------------------------------
 
 function Masthead({
@@ -83,9 +78,13 @@ function Masthead({
   const mono = useIsMono();
   const reduced = useReducedMotion();
 
-  const linkClass =
-    "about-focus about-link inline-flex items-center border border-border px-3 text-text " +
-    "transition-colors duration-150 hover:bg-text/[0.06]";
+  const linkBase =
+    "about-focus about-link inline-flex items-center justify-center rounded-[8px] border px-3.5 " +
+    "text-ui font-medium transition-colors duration-150";
+  // One filled button (the resume, what a recruiter came for); the rest are
+  // outlined. Filled uses the accent fill and its own ink, never white.
+  const filled = `${linkBase} border-transparent bg-accent-fill text-on-accent hover:brightness-95`;
+  const outlined = `${linkBase} border-border text-text hover:bg-text/[0.06]`;
 
   return (
     <motion.header
@@ -98,23 +97,23 @@ function Masthead({
         <Portrait
           src={identity.photo}
           alt={`Portrait of ${identity.name}`}
-          size={160}
+          size={128}
           priority
           className="about-portrait"
         />
       </motion.div>
 
       <div className="about-masthead-text flex flex-col gap-4">
-        <motion.div variants={reveal.item(reduced)} className="flex flex-col gap-2">
+        <motion.div variants={reveal.item(reduced)} className="flex flex-col gap-3">
           <h1 className="about-masthead-name font-display text-text">
             {identity.name}
           </h1>
-          <SepList items={mastheadSpecLine} className="text-base text-text-secondary" />
+          <p className="text-body text-text-secondary">{mastheadSpecLine.join(", ")}</p>
         </motion.div>
 
         <motion.p
           variants={reveal.item(reduced)}
-          className="text-lg text-text leading-relaxed max-w-[52ch]"
+          className="text-body text-text max-w-[46ch]"
         >
           {oneLiner}
         </motion.p>
@@ -125,41 +124,37 @@ function Masthead({
           aria-label="Contact and links"
           className="flex flex-wrap gap-2"
         >
-          <a href={`mailto:${contactLinks.email}`} className={linkClass}>
-            Email
-          </a>
-          <button type="button" onClick={onOpenResume} className={linkClass}>
+          <button type="button" onClick={onOpenResume} className={filled}>
             Resume
           </button>
-          <a href={contactLinks.github} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <a href={`mailto:${contactLinks.email}`} className={outlined}>
+            Email
+          </a>
+          <a href={contactLinks.github} target="_blank" rel="noopener noreferrer" className={outlined}>
             GitHub
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          <a href={contactLinks.linkedin} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <a href={contactLinks.linkedin} target="_blank" rel="noopener noreferrer" className={outlined}>
             LinkedIn
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </motion.nav>
 
-        {/* Availability chip: hairline border, filled square, no pulse. Jumps
-            to Contact, where the full roles line lives. */}
+        {/* Availability: a green dot and plain secondary text (the success
+            color only on the dot, so the text passes AA in both themes).
+            Jumps to Contact, where the full roles line lives. */}
         <motion.div variants={reveal.item(reduced)}>
           <button
             type="button"
             onClick={onJumpToContact}
-            className={`about-focus inline-flex w-fit items-center gap-2 border px-2.5 py-1.5
-                        transition-colors duration-150 hover:bg-text/[0.06]
-                        ${mono ? "border-border" : "border-green-500/30"}`}
+            className="about-focus group inline-flex w-fit items-center gap-2 rounded-md py-1
+                       text-ui text-text-secondary transition-colors duration-150 hover:text-text"
           >
             <span
               aria-hidden
-              className={`h-2 w-2 shrink-0 ${mono ? "bg-text" : "bg-green-500"}`}
+              className={`h-2 w-2 shrink-0 rounded-full ${mono ? "bg-text" : "bg-success"}`}
             />
-            <span
-              className={`text-sm ${mono ? "text-text" : "text-green-600 dark:text-green-400"}`}
-            >
-              {identity.availabilityShort}
-            </span>
+            <span>{identity.availabilityShort}</span>
             <span className="sr-only">: jump to Contact</span>
           </button>
         </motion.div>
@@ -169,28 +164,31 @@ function Masthead({
 }
 
 // ---------------------------------------------------------------------------
-// Overview - spec sheet as a hairline-divided definition list. Values that
-// are a run of items render through SepList so a wrap never strands a dot.
+// Overview results - three measured numbers under a hairline. Figures come
+// from data (aboutMe.ts `results`, copied from projectMeta.ts). A list, so
+// the reading order matches the visual order: number, project, caption.
 // ---------------------------------------------------------------------------
 
-function SpecSheet() {
+function Results() {
   return (
-    <dl className="flex flex-col max-w-[68ch]">
-      <Hairline />
-      {specs.map(({ key, value }) => (
-        <React.Fragment key={key}>
-          <div className="about-spec-row py-3">
-            <dt>
-              <MetaLabel>{key}</MetaLabel>
-            </dt>
-            <dd className="font-mono text-sm text-text leading-snug">
-              <SepList items={value.split(" · ")} />
-            </dd>
-          </div>
-          <Hairline />
-        </React.Fragment>
+    <ul aria-label="Results" className="about-results">
+      {results.map(({ figure, project, caption }) => (
+        <li key={project} className="flex flex-col">
+          <span className="font-display text-head text-text tabular-nums">{figure}</span>
+          <span className="mt-1 text-ui font-medium text-text">{project}</span>
+          <span className="text-ui text-text-secondary">
+            {/* Lines break between clauses, never inside one, so a test set
+                ("39 mostly synthetic calls") stays together. */}
+            {caption.split(', ').map((clause, i, all) => (
+              <Fragment key={clause}>
+                <span className="whitespace-nowrap">{clause}{i < all.length - 1 ? ',' : ''}</span>
+                {i < all.length - 1 ? ' ' : null}
+              </Fragment>
+            ))}
+          </span>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }
 
@@ -205,13 +203,10 @@ function SectionBody({ id }: { id: Exclude<SectionId, "overview"> }) {
 }
 
 // ---------------------------------------------------------------------------
-// Rail row - label row with a sliding active marker.
-//
-// The active indicator is a single thin monochrome bar shared across rows via
-// framer-motion `layoutId`, so it GLIDES between rows on scroll/click instead
-// of a heavy box jumping. Under reduced motion the layout animation collapses
-// (layout transition duration 0) and the marker simply appears in place. Hover
-// is a hairline label-underline grow plus a tiny translate, monochrome only.
+// Rail row - a sentence-case label; the active row is a filled row (8px
+// radius, 8% ink). The fill is one element shared across rows via
+// framer-motion `layoutId`, so it glides between rows on scroll/click. Under
+// reduced motion the layout transition is instant.
 // ---------------------------------------------------------------------------
 
 const RAIL_MARKER_ID = "about-rail-active";
@@ -233,16 +228,14 @@ function RailRow({
       onClick={onClick}
       data-testid="index-row"
       aria-current={active ? "true" : undefined}
-      className="about-rail-row about-focus group relative flex w-full items-center px-4 text-left
-                 transition-transform duration-150 ease-out motion-safe:active:scale-[0.98]"
+      className="about-rail-row about-focus group relative flex w-full items-center rounded-[8px] text-left
+                 transition-colors duration-150 hover:bg-text/[0.04]"
     >
-      {/* Sliding active marker: a thin graphite bar pinned to the row's left
-          edge. layoutId makes it glide between rows. */}
       {active && (
         <motion.span
           layoutId={RAIL_MARKER_ID}
           aria-hidden
-          className="absolute left-0 top-1/2 h-[1.1em] w-[2px] -translate-y-1/2 bg-text"
+          className="absolute inset-0 rounded-[8px] bg-text/[0.08]"
           transition={
             reduced
               ? { duration: 0 }
@@ -252,17 +245,10 @@ function RailRow({
       )}
 
       <span
-        className={`about-rail-label font-display min-w-0 flex-1 truncate transition-transform
-                    ${active ? "text-text" : "text-text-secondary group-hover:text-text"}
-                    ${reduced ? "" : "group-hover:translate-x-0.5"}`}
+        className={`about-rail-label relative min-w-0 flex-1 truncate text-ui font-medium
+                    ${active ? "text-text" : "text-text-secondary group-hover:text-text"}`}
       >
         {label}
-        {/* Hairline underline that grows on hover (transform-only). */}
-        <span
-          aria-hidden
-          className="block h-px origin-left scale-x-0 bg-text/40 transition-transform
-                     duration-200 group-hover:scale-x-100"
-        />
       </span>
     </button>
   );
@@ -390,7 +376,7 @@ export default function AboutMeApp({ variant = "desktop" }: AboutMeAppProps) {
       {/* Index rail: shown only when the WINDOW is wide (see .about-rail). */}
       <nav
         aria-label="About sections"
-        className="about-rail shrink-0 flex-col border-r border-border overflow-y-auto py-4"
+        className="about-rail shrink-0 flex-col gap-0.5 overflow-y-auto"
       >
         {SECTIONS.map(({ id, rail }) => (
           <RailRow
@@ -426,7 +412,7 @@ export default function AboutMeApp({ variant = "desktop" }: AboutMeAppProps) {
                     onOpenResume={openResume}
                     onJumpToContact={() => scrollTo("contact")}
                   />
-                  <SpecSheet />
+                  <Results />
                 </section>
               ) : (
                 <EditorialSection title={title}>

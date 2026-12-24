@@ -77,7 +77,7 @@ const SAMPLE_PAYLOAD = {
   warnings: [],
 };
 
-describe('GitHubActivityApp — render states', () => {
+describe('GitHubActivityApp - render states', () => {
   it('shows a loading skeleton before data arrives', () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {})); // never resolves
     render(<GitHubActivityApp variant="mobile" />);
@@ -118,7 +118,7 @@ describe('GitHubActivityApp — render states', () => {
   });
 });
 
-describe('GitHubActivityApp — populated mobile render', () => {
+describe('GitHubActivityApp - populated mobile render', () => {
   beforeEach(() => {
     fetchMock.mockResolvedValue({
       ok: true,
@@ -298,7 +298,7 @@ describe('GitHubActivityApp — populated mobile render', () => {
   });
 });
 
-describe('GitHubActivityApp — desktop empty states', () => {
+describe('GitHubActivityApp - desktop empty states', () => {
   it('shows an empty-state row when desktop events array is empty', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -322,7 +322,7 @@ describe('GitHubActivityApp — desktop empty states', () => {
   });
 });
 
-describe('GitHubActivityApp — desktop variant', () => {
+describe('GitHubActivityApp - desktop variant', () => {
   it('does not render the mobile shell when variant is desktop', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,

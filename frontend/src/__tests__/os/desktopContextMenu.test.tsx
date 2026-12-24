@@ -64,7 +64,7 @@ describe('desktop right-click context menu', () => {
     fireEvent.contextMenu(surface as Element);
 
     // A menu item only renders once the trigger successfully opened the menu.
-    expect(await screen.findByText('search devOS')).toBeInTheDocument();
+    expect(await screen.findByText('Search devOS')).toBeInTheDocument();
   });
 
   it('leaves right-clicks inside a window to the browser', async () => {
@@ -79,17 +79,17 @@ describe('desktop right-click context menu', () => {
     // fireEvent returns false when a handler called preventDefault.
     expect(notPrevented).toBe(true);
     await new Promise(r => setTimeout(r, 20));
-    expect(screen.queryByText('search devOS')).not.toBeInTheDocument();
+    expect(screen.queryByText('Search devOS')).not.toBeInTheDocument();
   });
 
   it('leaves focus in the window an item opened', async () => {
     appRegistry['about-me'].component = (() => <p>about</p>) as unknown as (typeof appRegistry)['about-me']['component'];
     const { container } = render(<Desktop><WindowManager /></Desktop>);
     fireEvent.contextMenu(container.querySelector('.min-h-screen')!);
-    const item = (await screen.findByText('open About Me')).closest<HTMLElement>('[role="menuitem"]')!;
+    const item = (await screen.findByText('Open About Me')).closest<HTMLElement>('[role="menuitem"]')!;
     item.focus();
     fireEvent.keyDown(item, { key: 'Enter' });
-    await waitFor(() => expect(screen.queryByText('open About Me')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Open About Me')).not.toBeInTheDocument());
     await waitFor(() => expect(document.activeElement).toHaveAttribute('data-window'));
   });
 });

@@ -7,16 +7,49 @@
    ============================================ */
 
 :root {
-  /* Base colors - Light mode */
-  --color-bg: 245 245 247;           /* #f5f5f7 - Light gray background */
-  --color-surface: 255 255 255;      /* #ffffff - White surfaces */
-  --color-text: 29 29 31;            /* #1d1d1f - Dark text */
-  --color-text-secondary: 95 95 100;   /* #5f5f64 - Secondary: 4.9:1 on the darkest light row (#e3e3e5) */
-  --color-text-tertiary: 95 95 100;    /* #5f5f64 - Tertiary: same, there is no AA room below it */
-  --color-border: 210 210 215;       /* #d2d2d7 - Borders */
-  
-  /* Accent color - User controlled (default: Stripe blurple) */
-  --color-accent: 99 91 255;         /* #635BFF */
+  /* Zakim, light: the bridge in early morning. Opaque window, one raised
+     step, one border. Contrast (WCAG): text 15.4:1 on the window, secondary
+     6.4:1 on the window and 5.8:1 on raised, accent text 6.5:1 on the window
+     and 6.0:1 on raised. */
+  --color-bg: 248 250 250;           /* #f8fafa - window */
+  --color-surface: 235 240 241;      /* #ebf0f1 - raised: sidebars, rows */
+  --color-text: 23 34 42;            /* #17222a */
+  --color-text-secondary: 82 94 101; /* #525e65 */
+  --color-text-tertiary: 82 94 101;  /* #525e65 - no AA room below secondary */
+  --color-border: 211 219 222;       /* #d3dbde */
+
+  /* Accent: lamp amber. On light, text and rings use the dark amber; filled
+     controls keep the bright amber with dark ink on it. A custom accent from
+     Preferences overrides --color-accent, --color-accent-fill and
+     --color-on-accent (ThemeProvider). */
+  --color-accent: 138 74 8;          /* #8a4a08 - accent text, rings */
+  --color-accent-fill: 255 177 79;   /* #ffb14f - filled buttons */
+  --color-on-accent: 42 26 6;        /* #2a1a06 - ink on the fill, 9.3:1 */
+  --color-success: 30 127 75;        /* #1e7f4b - availability dot; 4.8:1 as text on the window */
+
+  /* Window material: one opaque color per theme, two shadow layers tinted
+     from the wallpaper, a half-pixel edge and a half-pixel lit top. */
+  --color-window: var(--color-bg);
+  --shade: 20 36 44;                 /* #14242c - shadow tint */
+  --edge: rgb(0 0 0 / 0.16);
+  --lit: rgb(255 255 255 / 0.9);
+  --shadow-window: 0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 2px 6px rgb(var(--shade) / 0.22), 0 28px 64px -12px rgb(var(--shade) / 0.55);
+  --shadow-window-inactive: 0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 1px 4px rgb(var(--shade) / 0.16), 0 16px 40px -12px rgb(var(--shade) / 0.35);
+
+  /* Glass: only the dock and the identity card, 24px blur at 150%. */
+  --glass: 245 249 250;              /* #f5f9fa */
+  --glass-blur: 24px;
+
+  /* Ink drawn straight on the wallpaper (desktop and phone icon labels, the
+     menu bar), with a shadow that keeps it legible where lines cross. */
+  --on-wall: 21 33 42;               /* #15212a */
+  --on-wall-shadow: 0 0 2px rgb(255 255 255 / 0.9), 0 0 8px rgb(255 255 255 / 0.75);
+
+  /* App tiles: one tile, one ink, one accent. */
+  --tile-top: 61 78 86;              /* #3d4e56 */
+  --tile-bottom: 38 52 58;           /* #26343a */
+  --tile-glyph: 248 242 230;         /* #f8f2e6 */
+  --tile-glyph-back: 255 179 90;     /* #ffb35a */
   
   /* Glass effect levels - Light mode */
   --glass-bg-subtle: rgba(255, 255, 255, 0.8);
@@ -40,21 +73,43 @@
   --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.3);
   
   /* Legacy variables for shadcn compatibility */
-  --background: 245 245 247;
-  --foreground: 29 29 31;
-  --card: 255 255 255;
-  --card-foreground: 29 29 31;
-  --primary: 99 91 255;
+  --background: 248 250 250;
+  --foreground: 23 34 42;
+  --card: 248 250 250;
+  --card-foreground: 23 34 42;
+  --primary: 138 74 8;
   --primary-foreground: 255 255 255;
-  --secondary: 245 245 247;
-  --secondary-foreground: 29 29 31;
-  --muted: 245 245 247;
-  --muted-foreground: 95 95 100;
+  --secondary: 235 240 241;
+  --secondary-foreground: 23 34 42;
+  --muted: 235 240 241;
+  --muted-foreground: 82 94 101;
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
-  --border: 210 210 215;
-  --ring: 99 91 255;
+  --border: 211 219 222;
+  --ring: 138 74 8;
   --radius: 0.75rem;
+
+  /* Type: Mona Sans for everything (next/font sets --font-ui on <html>).
+     The display face is the same family drawn wide. --font-serif and
+     --font-geist-sans are kept as aliases so older selectors resolve. */
+  --font-sans: var(--font-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-ui);
+  --font-geist-sans: var(--font-ui);
+  --display-weight: 560;
+  --display-stretch: 112%;
+
+  /* The seven sizes. Every UI string uses one of these (Tailwind text-caption
+     to text-name; text-xs..text-6xl are remapped onto them). Phone form inputs
+     stay at 16px so iOS does not zoom; the games and the lock clock sit
+     outside the scale. */
+  --text-caption: 12px;  --leading-caption: 16px;
+  --text-ui: 13px;       --leading-ui: 18px;
+  --text-body: 15px;     --leading-body: 24px;
+  --text-lead: 18px;     --leading-lead: 26px;
+  --text-title: 24px;    --leading-title: 28px;
+  --text-head: 32px;     --leading-head: 38px;
+  --text-name: 48px;     --leading-name: 50px;
 
   /* Motion easing — single source of truth for the interaction curves the apps
      use. Strong custom curves (built-in CSS easings are too weak); ease-out for
@@ -90,18 +145,35 @@
 }
 
 .dark {
-  /* Base colors - Dark mode */
-  --color-bg: 0 0 0;                 /* #000000 - True black (OLED friendly) */
-  --color-surface: 28 28 30;         /* #1c1c1e - Dark surfaces */
-  --color-text: 245 245 247;         /* #f5f5f7 - Light text */
-  --color-text-secondary: 152 152 157; /* #98989d - Secondary text */
-  --color-text-tertiary: 134 134 139;  /* #86868b - Tertiary: 5.2:1 on the #111112 window */
-  --color-border: 56 56 58;          /* #38383a - Borders */
+  /* Zakim, dark: December, twenty minutes after sunset. Contrast (WCAG):
+     text 14.6:1 on the window, secondary 7.5:1 on the window and 6.5:1 on
+     raised, accent 10.0:1 on the window and 8.6:1 on raised. */
+  --color-bg: 23 30 33;              /* #171e21 - window */
+  --color-surface: 33 42 46;         /* #212a2e - raised */
+  --color-text: 243 238 228;         /* #f3eee4 */
+  --color-text-secondary: 169 174 171; /* #a9aeab */
+  --color-text-tertiary: 169 174 171;  /* #a9aeab */
+  --color-border: 50 59 63;          /* #323b3f */
 
-  /* Accent: blurple, lightened for dark surfaces (#7A73FF) */
-  --color-accent: 122 115 255;
-  
-  /* Accent stays same but shows differently on dark */
+  /* Accent: lamp amber, the same for text and fills on dark. */
+  --color-accent: 255 185 100;       /* #ffb964 */
+  --color-accent-fill: 255 185 100;  /* #ffb964 */
+  --color-on-accent: 42 26 6;        /* #2a1a06 - 9.9:1 on the fill */
+  --color-success: 111 207 151;      /* #6fcf97 */
+
+  --shade: 4 9 11;                   /* #04090b */
+  --edge: rgb(255 255 255 / 0.16);
+  --lit: rgb(255 255 255 / 0.12);
+
+  --glass: 27 36 40;                 /* #1b2428 */
+
+  --on-wall: 248 243 233;            /* #f8f3e9 */
+  --on-wall-shadow: 0 1px 3px rgb(0 0 0 / 0.7), 0 0 8px rgb(0 0 0 / 0.45);
+
+  --tile-top: 51 67 74;              /* #33434a */
+  --tile-bottom: 31 43 48;           /* #1f2b30 */
+  --tile-glyph: 246 239 226;         /* #f6efe2 */
+  --tile-glyph-back: 255 179 90;     /* #ffb35a */
   
   /* Glass effect levels - Dark mode */
   --glass-bg-subtle: rgba(0, 0, 0, 0.6);
@@ -119,20 +191,20 @@
   --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.6);
   
   /* Legacy variables for shadcn compatibility */
-  --background: 0 0 0;
-  --foreground: 245 245 247;
-  --card: 28 28 30;
-  --card-foreground: 245 245 247;
-  --primary: 122 115 255;
-  --primary-foreground: 255 255 255;
-  --secondary: 28 28 30;
-  --secondary-foreground: 245 245 247;
-  --muted: 28 28 30;
-  --muted-foreground: 152 152 157;
+  --background: 23 30 33;
+  --foreground: 243 238 228;
+  --card: 33 42 46;
+  --card-foreground: 243 238 228;
+  --primary: 255 185 100;
+  --primary-foreground: 42 26 6;
+  --secondary: 33 42 46;
+  --secondary-foreground: 243 238 228;
+  --muted: 33 42 46;
+  --muted-foreground: 169 174 171;
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
-  --border: 56 56 58;
-  --ring: 122 115 255;
+  --border: 50 59 63;
+  --ring: 255 185 100;
 }
 
 /* ============================================
@@ -166,7 +238,10 @@ body, h1, h2, h3, h4, h5, h6, p, ul, ol, li {
 }
 
 body {
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+  font-kerning: normal;
+  /* Unsized text falls on the scale (the phone shell has no .app-content). */
+  font-size: var(--text-body);
   background: rgb(var(--color-bg));
   color: rgb(var(--color-text));
 }
@@ -193,37 +268,36 @@ body:has([data-os-root]) {
     color: rgb(var(--ink-mid));
   }
 
-  /* Oversized serif hero. */
+  /* Display name: Mona Sans, wide, at the `name` size (48/50). One per
+     window at most. */
   .editorial-hero {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.02;
-    font-size: var(--fs-editorial);
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.022em;
+    font-size: var(--text-name);
+    line-height: var(--leading-name);
   }
 
-  /* Section-level serif headline. */
+  /* Section head in the display face, at the `head` size (32/38). */
   .editorial-head {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.08;
-    font-size: var(--fs-display-lg);
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.018em;
+    font-size: var(--text-head);
+    line-height: var(--leading-head);
   }
 
-  /* In-window display sizes scale off the WINDOW width. `:where()` keeps each
-     selector at one class (0-1-0, same as a utility), and the component
-     layer puts it before the utilities, so a per-element size class always
-     wins and these only set the default. Upper clamp = the global token
-     ceiling (128px / 72px), matching the viewport-fluid version maximized. */
-  :where(.app-content) .editorial-hero { font-size: clamp(2.25rem, 14cqi, 8rem); }
-  /* Projects poster name: a project name is multi-word and shares the stage
-     with a subtitle + metadata, so it gets a tamer ceiling than the hero. */
-  :where(.app-content) .editorial-hero:where(.project-hero) { font-size: clamp(1.9rem, 8cqi, 4.5rem); }
-  :where(.app-content) .editorial-head { font-size: clamp(1.75rem, 9cqi, 4.5rem); }
-  /* Sub-heads: an h3 with no size class steps down to a clear sub-head size
-     instead of matching its h2 section title. */
-  :where(.app-content h3).editorial-head { font-size: clamp(1.5rem, 4.5cqi, 1.875rem); line-height: 1.15; }
+  /* Sub-head: an h3 with no size class steps down to the `title` size
+     (24/28). `:where()` keeps it at one class (0-1-0, same as a utility), and
+     the component layer puts it before the utilities, so a per-element size
+     class always wins. */
+  :where(h3).editorial-head {
+    letter-spacing: -0.012em;
+    font-size: var(--text-title);
+    line-height: var(--leading-title);
+  }
 }
 
 /* ============================================
@@ -274,34 +348,32 @@ body:has([data-os-root]) {
     -webkit-backdrop-filter: blur(var(--glass-blur-extreme)) saturate(180%);
   }
   
-  /* Editorial display face — opt-in, headings/hero only. Newsreader is a real
-     multi-weight serif, so faux-bold is no longer a concern: default heads sit
-     at 400, and you MAY step to font-weight 500/600 for restrained emphasis
-     (Tailwind font-medium / font-semibold). Keep it elegant — never heavy/black
-     (700+). Tracking/leading tuned for display. */
+  /* Display face: Mona Sans drawn wide (112%) at weight 560. Headings and
+     the name only. */
   .font-display {
-    font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: -0.018em;
     line-height: 1.05;
   }
 
   /* ============================================
-     EDITORIAL FOUNDATION
-     Monochrome, restraint-first display + meta type and hairline rules.
-     The serif (Newsreader) carries real weights: heads default to 400, and
-     500/600 are available for tasteful emphasis. Never go heavy/black (700+).
+     EDITORIAL FOUNDATION: display and label type, hairline rules.
      ============================================ */
 
-  /* Uppercase mono eyebrow used across editorial surfaces. Its default color
-     lives in @layer components (below) so a text-* utility on the same
-     element wins: selected states and filled-button labels need that. */
+  /* Small label (the old uppercase mono eyebrow). Sentence case in the sans
+     at the ui size: monospace is for Terminal and code only. The class name
+     stays so the ~30 call sites keep working. Its default color lives in
+     @layer components so a text-* utility on the same element wins. */
   .font-mono-meta {
-    font-family: var(--font-geist-mono), 'SF Mono', Monaco, Consolas, monospace;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-meta);
-    font-size: var(--fs-meta);
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Inline emphasis: thin graphite underline, generous offset. */
@@ -374,20 +446,14 @@ body:has([data-os-root]) {
 }
 
 /* ============================================
-   APP CHROME — macOS inner chrome utilities
+   APP CHROME: macOS inner chrome utilities
    ============================================ */
 
-/* Sidebar: distinct glass layer — depth: wallpaper → window glass (40px) → sidebar (8px) → content */
+/* Sidebar: the raised step on the opaque window, with the token border.
+   No glass inside a window. */
 .app-sidebar {
-  background: rgba(0, 0, 0, 0.04);
-  border-right: 1px solid rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(8px) saturate(160%);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  will-change: backdrop-filter;
-}
-.dark .app-sidebar {
-  background: rgba(255, 255, 255, 0.04);
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgb(var(--color-surface));
+  border-right: 1px solid rgb(var(--color-border));
 }
 
 /* Nav item base */
@@ -396,12 +462,13 @@ body:has([data-os-root]) {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 10px;
-  border-radius: 7px;
+  padding: 6px 10px;
+  border-radius: 8px;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 18px;
+  font-weight: 500;
   color: rgb(var(--color-text-secondary));
-  transition: background 120ms, color 120ms;
+  transition: background 150ms, color 150ms;
   cursor: pointer;
   text-align: left;
   user-select: none;
@@ -409,28 +476,19 @@ body:has([data-os-root]) {
   background: transparent;
 }
 .app-nav-item:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgb(var(--color-text) / 0.05);
   color: rgb(var(--color-text));
 }
-.dark .app-nav-item:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
+/* The current item is a filled row in 8% ink, not an edge bar or an accent. */
 .app-nav-item.active {
-  background: rgb(var(--color-accent) / 0.12);
-  color: rgb(var(--color-accent));
-  font-weight: 500;
+  background: rgb(var(--color-text) / 0.08);
+  color: rgb(var(--color-text));
 }
 
-/* Toolbar separator */
+/* Toolbar: the raised step with the token border under it. */
 .app-toolbar {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-  background: rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-.dark .app-toolbar {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(0, 0, 0, 0.3);
+  background: rgb(var(--color-surface));
+  border-bottom: 1px solid rgb(var(--color-border));
 }
 
 /* ============================================
@@ -451,9 +509,22 @@ body:has([data-os-root]) {
   outline-offset: 2px;
 }
 
-/* A window or phone app that just opened holds focus itself. Draw its ring
-   inside the edge, so a maximized window or a full-screen app still shows it. */
-[data-window]:focus-visible,
+/* A window that just opened holds focus itself. The full ring belongs to
+   controls; a whole window shows focus with its active shadow and a 1px
+   accent line on its edge. A maximized window has no shadow, so its line is
+   an outline drawn just inside the edge, above the app. */
+[data-window]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(var(--color-accent)), var(--shadow-window);
+}
+[data-window][data-maximized]:focus-visible {
+  box-shadow: none;
+  outline: 1px solid rgb(var(--color-accent));
+  outline-offset: -1px;
+}
+
+/* A phone app that just opened holds focus too. Draw its ring inside the
+   edge, so a full-screen app still shows it. */
 [data-app-view]:focus-visible {
   outline-width: 2px;
   outline-offset: -2px;
@@ -535,32 +606,17 @@ body:has([data-os-root]) {
 
 /* ============================================
    IN-WINDOW RESPONSIVE TYPOGRAPHY
-   App content sizes its headings/body off the WINDOW width, not the
-   viewport, so text stays proportionate whether a window is small or
-   maximized. `.app-content` is a query container; the text utilities below
-   become fluid (cqi = 1% of the container's inline size) only inside it.
-   Upper clamp = the original Tailwind size, so a maximized window is
-   unchanged; small windows scale down.
+   `.app-content` (the window body) is a query container, so layout can key
+   off the WINDOW width. Type does not scale with it: every string sits on
+   one of the seven fixed sizes (--text-caption to --text-name), at any
+   window width.
    ============================================ */
 
 .app-content {
   container-type: inline-size;
+  /* Text with no size class reads at the body size, not the browser's 16px. */
+  font-size: var(--text-body);
 }
-
-.app-content .text-4xl { font-size: clamp(1.5rem, 4.5cqi, 2.25rem); }
-.app-content .text-3xl { font-size: clamp(1.35rem, 3.8cqi, 1.875rem); }
-.app-content .text-2xl { font-size: clamp(1.15rem, 3cqi, 1.5rem); }
-.app-content .text-xl  { font-size: clamp(1.05rem, 2.4cqi, 1.25rem); }
-
-/* Editorial display heads (.editorial-hero / .editorial-head) also scale off
-   the window: see the component-layer rules near the top of this file.
-
-   Body, small text, and mono metadata scale off the WINDOW too, with reading
-   floors: body 15px, small 13px, mono labels 11px. A maximized window matches
-   the original size (upper clamp = the Tailwind/token value). */
-.app-content .text-base      { font-size: clamp(0.9375rem, 1.9cqi, 1rem); }
-.app-content .text-sm        { font-size: clamp(0.8125rem, 1.65cqi, 0.875rem); }
-.app-content .font-mono-meta { font-size: clamp(0.6875rem, 1.45cqi, 0.75rem); }
 
 /* ============================================
    MAGNETIC FLAT BUTTONS
@@ -574,53 +630,40 @@ body:has([data-os-root]) {
   transform: translate(var(--mag-x, 0px), var(--mag-y, 0px));
   transition: transform 200ms cubic-bezier(0.18, 0.9, 0.32, 1.2);
 }
-.app-content .text-lg  { font-size: clamp(0.95rem, 2cqi, 1.125rem); }
 
 /* ============================================
    ABOUT ME: window-responsive layout
    `.about-app` is its own query container (named `about`), so these rules key
    off the WINDOW on desktop and off the screen on mobile, where there is no
    .app-content. Defaults are the narrow layout; @container rules widen it.
-   Never viewport media queries.
+   Never viewport media queries. Type never scales with the window: every
+   string uses one of the seven size tokens (set by classes in the TSX).
    ============================================ */
 .about-app {
   container: about / inline-size;
 }
 
-/* Type floors: the shared .app-content clamps shrink text with the window
-   (mono labels to ~10px, body to ~13.6px). About keeps body at 15px+ and mono
-   labels at 11px+. Same specificity as the shared rules, declared later. */
-.about-app .text-lg        { font-size: clamp(1rem, 2.2cqi, 1.125rem); }
-.about-app .text-base      { font-size: clamp(0.9375rem, 2cqi, 1rem); }
-.about-app .text-sm        { font-size: 0.9375rem; }
-.about-app .text-xl        { font-size: clamp(1.125rem, 2.6cqi, 1.25rem); }
-.about-app .font-mono-meta { font-size: clamp(0.6875rem, 1.5cqi, 0.8125rem); }
-
-/* Heading ramp: h1 name > h2 section > h3 sub-head. Section titles sit below
-   the name; h3 matches the shared sub-head size (also on mobile, where the
-   .app-content rule does not apply). No mid-word breaks anywhere. */
-.about-app .editorial-head    { overflow-wrap: normal; text-wrap: balance; }
-.about-app h2.editorial-head  { font-size: clamp(2rem, 6.5cqi, 3.25rem); }
-.about-app h3.editorial-head  { font-size: clamp(1.5rem, 4.5cqi, 1.875rem); line-height: 1.15; }
+/* No mid-word breaks in the section heads. Sizes come from .editorial-head
+   (h2: head 32/38, h3: title 24/28). */
+.about-app .editorial-head { overflow-wrap: normal; text-wrap: balance; }
 
 /* Document column padding + rhythm. */
 .about-doc {
-  gap: 4rem;
-  padding: 2rem 1.5rem 4rem;
+  gap: 3rem;
+  padding: 1.75rem 1.5rem 4rem;
 }
 
 /* Masthead: photo stacked above the text in a narrow window, beside it once
-   there is room. The text column is its own container, so the name sizes off
-   the column it actually sits in: 15cqi keeps "Chicholikar" (the longest
-   word) on one line at every width. */
+   there is room. The text column is its own container, so the name can step
+   down a size when the column is too narrow for "Chicholikar". */
 .about-masthead {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 .about-portrait {
-  width: 7.5rem;
-  height: 7.5rem;
+  width: 128px;
+  height: 128px;
 }
 .about-masthead-text {
   container: about-mast / inline-size;
@@ -628,54 +671,46 @@ body:has([data-os-root]) {
   min-width: 0;
 }
 .about-masthead-name {
-  font-size: clamp(2rem, 15cqi, 4.5rem);
-  line-height: 1.02;
+  font-size: var(--text-name);
+  line-height: var(--leading-name);
+  letter-spacing: -0.022em;
   overflow-wrap: normal;
   word-break: keep-all;
   hyphens: none;
   text-wrap: balance;
 }
-.about-link {
-  min-height: 2.25rem;
-  font-size: 0.9375rem;
+@container about-mast (max-width: 22rem) {
+  .about-masthead-name {
+    font-size: var(--text-head);
+    line-height: var(--leading-head);
+    letter-spacing: -0.018em;
+  }
 }
+/* Link row: 44px touch targets in a narrow (phone) layout, 32px in a window. */
+.about-link { min-height: 44px; }
 
-/* Spec sheet: key above value in a narrow window, key column beside the
-   value once there is room. */
-.about-spec-row {
+/* Results: three numbers under a hairline. One column when narrow, a row
+   of three once there is room. */
+.about-results {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.3rem 1rem;
-  align-items: baseline;
+  gap: 1.25rem 1.5rem;
+  border-top: 1px solid rgb(var(--color-border));
+  padding-top: 1.5rem;
 }
 
-/* Inline run with one separator: each item carries a leading middot and the
-   list is pulled left by one separator inside a clipping wrapper, so the dot
-   that would start a wrapped line is hidden. No stray dots at line ends
-   either, since dots only ever precede an item. */
-.about-seplist { overflow: hidden; }
-.about-seplist > ul {
+/* Inline run separated by commas (the comma is in the text). Lines break
+   between items, never inside one. */
+.about-seplist {
   display: flex;
   flex-wrap: wrap;
+  column-gap: 0.3em;
   row-gap: 0.15em;
-  margin-left: -1.4em;
 }
-/* Lines break between items, never inside one ("Boston, / MA"). */
-.about-seplist > ul > li { display: flex; min-width: 0; white-space: nowrap; }
-.about-seplist > ul > li::before {
-  content: "\00B7";
-  flex: none;
-  width: 1.4em;
-  text-align: center;
-  color: rgb(var(--color-text-secondary));
-}
+.about-seplist > li { white-space: nowrap; }
 
-/* Opinions: the serif at a reading size. */
-.about-opinion {
-  font-size: clamp(1.25rem, 3.2cqi, 1.5rem);
-  line-height: 1.35;
-  text-wrap: pretty;
-}
+/* Opinions: one line per opinion, wrapped evenly. */
+.about-opinion { text-wrap: pretty; }
 
 /* Project / learning rows: name above text when narrow. */
 .about-row {
@@ -698,7 +733,8 @@ body:has([data-os-root]) {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.35rem 1rem;
-  padding: 1rem 0.25rem;
+  padding: 1rem 0.5rem;
+  border-radius: 8px;
 }
 .about-contact-row > :first-child { grid-column: 1 / -1; }
 .about-contact-value { overflow-wrap: anywhere; }
@@ -711,7 +747,8 @@ body:has([data-os-root]) {
   min-height: 2.25rem;
   cursor: pointer;
   list-style: none;
-  font-size: 0.9375rem;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   color: rgb(var(--color-text));
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -721,22 +758,21 @@ body:has([data-os-root]) {
 .about-details > summary::-webkit-details-marker { display: none; }
 .about-details > summary::after {
   content: "+";
-  font-family: var(--font-geist-mono), monospace;
   color: rgb(var(--color-text-secondary));
 }
 .about-details[open] > summary::after { content: "\2212"; }
 .about-details > summary:hover { text-decoration-color: rgb(var(--color-text)); }
 
-/* Index rail: hidden in a narrow window, pinned left when wide. */
+/* Index rail: hidden in a narrow window, pinned left when wide. 168px with
+   8px of inset, so the active fill never touches the window edge. */
 .about-rail {
   display: none;
-  width: clamp(10.5rem, 17cqi, 13rem);
+  width: 168px;
+  padding: 4px 8px;
 }
 .about-rail-row {
-  padding-top: 0.6rem;
-  padding-bottom: 0.6rem;
+  padding: 6px 10px;
 }
-.about-rail-row .about-rail-label { font-size: 1.0625rem; line-height: 1.2; }
 
 /* Visible keyboard focus for every interactive About element (WCAG 2.4.7):
    a full ring at text color, not a faint background tint. */
@@ -751,26 +787,24 @@ body:has([data-os-root]) {
 .about-scroll { scroll-padding-top: 1.5rem; }
 
 @container about (min-width: 480px) {
-  .about-spec-row { grid-template-columns: 6.5rem minmax(0, 1fr); }
   .about-contact-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; }
   .about-contact-row > :first-child { grid-column: auto; }
 }
 
+@container about (min-width: 560px) {
+  .about-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @container about (min-width: 600px) {
   .about-doc {
-    gap: 5rem;
-    padding: 3rem 2.5rem 5rem;
+    padding: 1.75rem 2.5rem 4rem 2rem;
   }
   .about-masthead {
     flex-direction: row;
     align-items: flex-start;
-    gap: 2rem;
+    gap: 1.75rem;
   }
-  .about-portrait {
-    width: 9rem;
-    height: 9rem;
-  }
-  .about-spec-row { grid-template-columns: 8rem minmax(0, 1fr); }
+  .about-link { min-height: 32px; }
 }
 
 @container about (min-width: 640px) {
@@ -796,6 +830,10 @@ body:has([data-os-root]) {
    default; @container rules widen it. */
 .contact-app {
   container: contact / inline-size;
+}
+/* Phone shell: 16px inputs, or iOS Safari zooms the page on focus. */
+.contact-app[data-variant="mobile"] .contact-input {
+  font-size: 16px;
 }
 .contact-doc {
   padding: 1.5rem 1.25rem 3rem;
@@ -842,7 +880,6 @@ body:has([data-os-root]) {
 .help-rail { display: none; }
 .help-chips { display: flex; }
 .help-app .help-section h2.editorial-head {
-  font-size: clamp(1.625rem, 5cqi, 2.5rem);
   overflow-wrap: normal;
   text-wrap: balance;
 }
@@ -898,15 +935,11 @@ body:has([data-os-root]) {
 
 /* Shared frame for the four data apps. The app root (.dapp) is its own query
    container (named `dapp`), so layout keys off the window on desktop and off
-   the screen in the phone shell. One title treatment, one content column, and
-   reading floors: body 15px, small 14px, mono labels 12px. */
+   the screen in the phone shell. One title treatment and one content column;
+   every size is one of the seven tokens. */
 .dapp {
   container: dapp / inline-size;
 }
-.dapp .text-base      { font-size: 1rem; }
-.dapp .text-sm        { font-size: 0.875rem; }
-.dapp .text-xs        { font-size: 0.8125rem; }
-.dapp .font-mono-meta { font-size: 0.75rem; }
 .dapp h1, .dapp h2, .dapp h3 {
   overflow-wrap: normal;
   text-wrap: balance;
@@ -919,31 +952,33 @@ body:has([data-os-root]) {
 }
 .dapp-col--read { max-width: 52rem; }
 .dapp-title {
-  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-  font-weight: 400;
-  font-size: clamp(1.75rem, 6cqi, 2.75rem);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-size: var(--text-head);
+  line-height: var(--leading-head);
+  letter-spacing: -0.018em;
   color: rgb(var(--color-text));
 }
 .dapp-lede {
   max-width: 60ch;
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   color: rgb(var(--color-text-secondary));
   text-wrap: pretty;
 }
 .dapp-h2 {
-  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-  font-weight: 400;
-  font-size: clamp(1.375rem, 3.2cqi, 1.75rem);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  letter-spacing: -0.012em;
   color: rgb(var(--color-text));
 }
 .dapp-note {
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
   color: rgb(var(--color-text-secondary));
 }
 /* A list row that is a link: a real focus ring, inset so a scroller never
@@ -966,8 +1001,9 @@ body:has([data-os-root]) {
   min-height: 2.25rem;
   padding: 0 0.875rem;
   border: 1px solid rgb(var(--color-border));
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-ui);
+  font-weight: 500;
   color: rgb(var(--color-text));
 }
 .dapp-button:hover { border-color: rgb(var(--color-text-secondary)); }
@@ -1000,7 +1036,8 @@ body:has([data-os-root]) {
   min-height: 2.25rem;
   padding: 0 0.75rem;
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--text-ui);
+  font-weight: 500;
   white-space: nowrap;
 }
 @media (pointer: coarse) {
@@ -1044,8 +1081,8 @@ body:has([data-os-root]) {
   width: var(--cell);
   overflow: visible;
   white-space: nowrap;
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
   color: rgb(var(--color-text-secondary));
 }
 .gh-heat-days {
@@ -1058,7 +1095,7 @@ body:has([data-os-root]) {
 .gh-heat-day {
   height: var(--cell);
   overflow: visible;
-  font-size: 0.6875rem;
+  font-size: var(--text-caption);
   line-height: var(--cell);
   color: rgb(var(--color-text-secondary));
 }
@@ -1070,12 +1107,51 @@ body:has([data-os-root]) {
 }
 
 /* Two-tone app glyphs (components/shared/AppTile.tsx): Phosphor's duotone
-   back layer carries the opacity attribute; it takes the flavor's flat color,
-   and the outline takes the per-tile gradient. */
+   back layer carries the opacity attribute; it takes the accent fill, and the
+   outline takes the warm white tile ink. */
 .glyph-two-tone [opacity] {
   fill: var(--glyph-back);
-  opacity: 0.9;
+  opacity: 1;
 }
 .glyph-two-tone > :not([opacity]) {
   fill: var(--glyph-front);
+}
+
+/* === SLICE D: desktop shell === */
+/* Menu bar (components/os/MenuBar.tsx): no box, just ink on the wallpaper.
+   Dark mode adds a short shade fade so the ink holds over bright cables;
+   light mode's sky is already pale behind the dark ink. */
+.dark .menu-bar {
+  background: linear-gradient(rgb(var(--shade) / 0.55), transparent);
+}
+
+/* Launchpad (components/os/Launchpad.tsx): one scrim tinted from the
+   wallpaper's shade, over a frost that calms the cables behind the labels. */
+.launchpad-scrim {
+  background: rgb(var(--shade) / 0.35);
+  -webkit-backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: blur(40px) saturate(150%);
+}
+
+/* === SLICE C: wallpaper and phone === */
+
+/* Ink drawn straight on the wallpaper (phone icon labels, page dots, the lock
+   screen) carries the on-wall halo, so cables crossing behind a label never
+   eat its letters. Icons get the same halo as a drop shadow. */
+:root { --on-wall-drop: 0 0 3px rgb(255 255 255 / 0.85); }
+.dark { --on-wall-drop: 0 1px 2px rgb(0 0 0 / 0.6); }
+.on-wall-shadow { text-shadow: var(--on-wall-shadow); }
+/* At dusk the lit cables are nearly as bright as the ink, so the phone labels
+   add a tight 2px dark core under the shared halo. */
+.dark .on-wall-shadow { text-shadow: 0 0 2px rgb(0 0 0 / 0.75), 0 0 4px rgb(0 0 0 / 0.35), var(--on-wall-shadow); }
+.on-wall-shadow svg { filter: drop-shadow(var(--on-wall-drop)); }
+
+/* Phone glass: the identity card, the dock, the library field and the Ask
+   pill. 74% of the glass tone at 24px blur and 150% saturation, a half-pixel
+   edge, a half-pixel lit top and one soft shadow. */
+.phone-glass {
+  background: rgb(var(--glass) / 0.74);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  box-shadow: 0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 16px 40px -14px rgb(var(--shade) / 0.5);
 }

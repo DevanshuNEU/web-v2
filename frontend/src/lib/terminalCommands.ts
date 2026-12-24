@@ -59,8 +59,6 @@ export const OPEN_APP_ALIASES: Record<string, AppType> = {
   'arcade': 'games',
   'settings': 'display-options',
   'preferences': 'display-options',
-  'finder': 'file-explorer',
-  'files': 'file-explorer',
   'resume': 'resume',
   'changelog': 'changelog',
   'help': 'help',
@@ -106,7 +104,7 @@ export const HELP_ROWS: [string, string][] = [
 
 /** Plain-text equivalent of the neofetch art, for screen readers. */
 const NEOFETCH_ALT = (palette: string) =>
-  `devOS v${CURRENT_VERSION} system info: host Next.js 15, kernel React 19, shell Terminal.app, theme ${palette}, icons Lucide and Phosphor.`;
+  `devOS v${CURRENT_VERSION} system info: host Next.js 15, kernel React 19, shell Terminal, theme ${palette}, icons Lucide and Phosphor.`;
 
 /** Levenshtein distance, capped early: only small distances matter here. */
 function editDistance(a: string, b: string): number {
@@ -290,7 +288,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
     '  Personal repos: ~18  |  Org repos: 3',
     '  Top languages: TypeScript, Python, JavaScript',
     '',
-    '  Type open finder to browse the repos.',
+    '  Type open projects to browse the work.',
     '',
   ],
 
@@ -305,7 +303,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
         `       | o   o |        OS:     devOS v${CURRENT_VERSION}`,
         '       |   ^   |        Host:   Next.js 15',
         '        \\ ___ /         Kernel: React 19',
-        '      ___/   \\___       Shell:  Terminal.app',
+        '      ___/   \\___       Shell:  Terminal',
         `     /           \\      Theme:  ${palette}`,
         '    |    devOS    |     Icons:  Lucide + Phosphor',
         '     \\___________/      Memory: Too much Zustand',

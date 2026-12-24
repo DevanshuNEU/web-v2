@@ -12,8 +12,8 @@ export function OutsideSection() {
     <ul className="about-outside max-w-[68ch]">
       {lifeItems.map((item) => (
         <li key={item.title} className="flex flex-col gap-1">
-          <span className="font-display text-text text-xl leading-tight">{item.title}</span>
-          <span className="text-base text-text-secondary leading-relaxed">{item.detail}</span>
+          <span className="text-lead font-medium text-text">{item.title}</span>
+          <span className="text-body text-text-secondary">{item.detail}</span>
         </li>
       ))}
     </ul>

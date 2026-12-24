@@ -9,15 +9,10 @@ import Window from '@/components/os/Window';
 import { ease } from '@/lib/motion';
 
 /**
- * Window chrome in the Stripe register: layered navy-tinted shadows, no accent
- * ring, ringed traffic lights that go quiet on inactive windows.
+ * Window chrome: one opaque material, the shadow token pair (no navy Stripe
+ * recipe, no accent ring), corners clipped by an inner frame, a 44px title bar
+ * that stays opaque when inactive, and hairlined traffic lights.
  */
-
-const ACTIVE_DARK =
-  '0 0 0 1px oklch(1 0 0 / 0.06), 0 50px 100px -20px rgba(50,50,93,0.25), 0 30px 60px -30px rgba(0,0,0,0.5)';
-const ACTIVE_LIGHT =
-  '0 0 0 1px oklch(1 0 0 / 0.06), 0 50px 100px -20px rgba(50,50,93,0.25), 0 30px 60px -30px rgba(0,0,0,0.3)';
-const INACTIVE = '0 30px 45px -30px rgba(50,50,93,0.25), 0 18px 36px -18px rgba(0,0,0,0.1)';
 
 function Host() {
   const wins = useOSStore((s) => s.windows);
@@ -34,7 +29,6 @@ function Host() {
 
 const windows = () => [...document.querySelectorAll<HTMLElement>('[data-window]')];
 const lights = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[data-traffic-light]')];
-const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/,\s*/g, ',');
 
 beforeEach(() => {
   useOSStore.setState({ windows: [], activeWindowId: null, nextZIndex: 1000, windowCounter: 1, isBooted: false });
@@ -42,26 +36,90 @@ beforeEach(() => {
 });
 
 describe('window chrome', () => {
-  it('gives the active window the layered Stripe shadow and no accent ring (dark)', () => {
+  it('uses the opaque window color with no glass, border or blur', () => {
     useOSStore.getState().openWindow('about-me');
     render(<Host />);
-    const shadow = windows()[0].style.boxShadow;
-    expect(norm(shadow)).toBe(norm(ACTIVE_DARK));
-    expect(shadow).not.toContain('--color-accent');
+    const el = windows()[0];
+    expect(el.className).toContain('bg-window');
+    expect(el.className).not.toContain('glass');
+    expect(el.className.split(/\s+/).filter((c) => c.startsWith('border'))).toEqual([]);
+    expect(el.style.backdropFilter ?? '').toBe('');
+    expect(el.querySelector('.app-content')!.className).not.toContain('bg-surface');
   });
 
-  it('uses the lighter last layer in light mode', () => {
-    useThemeStore.setState({ mode: 'light' });
+  it('gives the active window the active shadow token and no accent ring', () => {
     useOSStore.getState().openWindow('about-me');
     render(<Host />);
-    expect(norm(windows()[0].style.boxShadow)).toBe(norm(ACTIVE_LIGHT));
+    const el = windows()[0];
+    expect(el.className).toContain('shadow-window');
+    expect(el.className).not.toContain('shadow-window-inactive');
+    expect(el.className).toContain('rounded-[14px]');
+    expect(el.style.boxShadow).toBe('');
   });
 
-  it('gives inactive windows the soft shadow', () => {
+  it('gives inactive windows the inactive shadow token', () => {
     useOSStore.getState().openWindow('about-me');
     useOSStore.getState().openWindow('projects');
     render(<Host />);
-    expect(norm(windows()[0].style.boxShadow)).toBe(norm(INACTIVE));
+    expect(windows()[0].className).toContain('shadow-window-inactive');
+    expect(windows()[1].className).not.toContain('shadow-window-inactive');
+  });
+
+  it('drops the shadow and the radius when maximized', () => {
+    useOSStore.getState().openWindow('about-me');
+    useOSStore.getState().maximizeWindow(useOSStore.getState().windows[0].id);
+    render(<Host />);
+    const el = windows()[0];
+    expect(el.className).toContain('rounded-none');
+    expect(el.className).toContain('shadow-none');
+    expect(el.className).not.toContain('shadow-window');
+    expect(el.hasAttribute('data-maximized')).toBe(true);
+  });
+
+  it('clips the title bar and the app inside a frame, with the resize handles outside it', () => {
+    useOSStore.getState().openWindow('about-me');
+    render(<Host />);
+    const el = windows()[0];
+    const frame = el.querySelector<HTMLElement>('[data-window-frame]')!;
+    expect(frame.parentElement).toBe(el);
+    expect(frame.className).toContain('overflow-clip');
+    expect(frame.style.borderRadius).toBe('inherit');
+    expect(frame.querySelector('.app-content')).not.toBeNull();
+    expect(frame.querySelector('div.cursor-move')).not.toBeNull();
+    const handles = [...el.querySelectorAll('[data-resize]')];
+    expect(handles).toHaveLength(8);
+    handles.forEach((h) => expect(frame.contains(h)).toBe(false));
+  });
+
+  it('keeps an inactive title bar opaque and dims only the title', () => {
+    useOSStore.getState().openWindow('about-me');
+    useOSStore.getState().openWindow('projects');
+    render(<Host />);
+    const [back, front] = windows();
+    const bar = back.querySelector<HTMLElement>('div.cursor-move')!;
+    expect(bar.className).toContain('h-11');
+    expect(bar.className).not.toContain('opacity');
+    expect(bar.className).not.toContain('border-b');
+    const title = (w: HTMLElement) => w.querySelector<HTMLElement>(`#${CSS.escape(w.getAttribute('aria-labelledby')!)}`)!;
+    expect(title(back).className).toContain('opacity-60');
+    expect(title(front).className).not.toContain('opacity-60');
+    expect(title(front).className).toContain('text-ui');
+  });
+
+  it('titles windows without ".app" or a file extension', () => {
+    useOSStore.getState().openWindow('about-me');
+    useOSStore.getState().openWindow('resume');
+    render(<Host />);
+    expect(windows().map((w) => w.getAttribute('aria-labelledby') && document.getElementById(w.getAttribute('aria-labelledby')!)!.textContent))
+      .toEqual(['About Me', 'Resume']);
+  });
+
+  it('shows the current title for a window restored from an older saved layout', () => {
+    useOSStore.getState().openWindow('about-me');
+    useOSStore.setState((s) => ({ windows: s.windows.map((w) => ({ ...w, title: 'About Me.app' })) }));
+    render(<Host />);
+    const el = windows()[0];
+    expect(document.getElementById(el.getAttribute('aria-labelledby')!)!.textContent).toBe('About Me');
   });
 
   it('rings the traffic lights with the spec fills in the color palette', () => {
@@ -71,7 +129,7 @@ describe('window chrome', () => {
     expect(close.style.background).toBe('oklch(0.68 0.2 27)');
     expect(min.style.background).toBe('oklch(0.84 0.16 84)');
     expect(zoom.style.background).toBe('oklch(0.76 0.19 145)');
-    expect(close.style.boxShadow).toContain('inset 0 0 0 0.5px');
+    [close, min, zoom].forEach((l) => expect(l.style.boxShadow).toBe('inset 0 0 0 0.5px rgb(0 0 0 / 0.18)'));
     expect(close.style.transition).toBe('background-color 150ms cubic-bezier(0.25, 1, 0.5, 1)');
   });
 
@@ -82,7 +140,7 @@ describe('window chrome', () => {
     const inactive = lights(windows()[0]);
     expect(inactive).toHaveLength(3);
     inactive.forEach((l) => {
-      expect(l.style.background).toBe('oklch(0.55 0.015 260 / 0.45)');
+      expect(l.style.background).toBe('rgb(var(--color-text) / 0.22)');
       expect(l.querySelector('svg')).toBeNull();
     });
   });
@@ -96,7 +154,7 @@ describe('window chrome', () => {
     expect(close.style.background).toBe('');
   });
 
-  it('exposes the Stripe easing curve', () => {
+  it('exposes the easing curve', () => {
     expect(ease.stripe).toEqual([0.25, 1, 0.5, 1]);
   });
 });

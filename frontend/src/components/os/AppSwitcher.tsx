@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * AppSwitcher — macOS Cmd+Tab style window switcher overlay.
+ * AppSwitcher: macOS Cmd+Tab style window switcher overlay.
  *
  * Shortcut: Alt+Tab / Alt+Shift+Tab  (cycle forward / backward)
  *           Ctrl+` / Ctrl+Shift+`    (same, for Windows/Linux where the OS owns Alt+Tab)
@@ -9,7 +9,7 @@
  * Why Alt instead of Cmd?
  *   macOS intercepts Cmd+Tab at the OS level before the browser receives it.
  *   Alt+Tab (Option+Tab on Mac) is NOT intercepted by macOS, and Chrome on
- *   Mac has no default binding for it — so the browser always gets the event.
+ *   Mac has no default binding for it, so the browser always gets the event.
  *   On Windows, Alt+Tab IS intercepted by the OS, so Ctrl+` opens it there.
  *
  * UX:
@@ -21,8 +21,8 @@
  *   - Releasing the modifier: overlay closes and focus moves to the selected app.
  *   - Escape while open: closes overlay, no focus change.
  *
- * The switcher manages its own keydown/keyup listeners and is self-contained
- * — no changes to useKeyboardShortcuts needed.
+ * The switcher manages its own keydown/keyup listeners and is self-contained.
+ * No changes to useKeyboardShortcuts needed.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -36,7 +36,7 @@ import AppIcon from '@/components/os/AppIcon';
 import type { AppType } from '../../../../shared/types';
 
 // ---------------------------------------------------------------------------
-// Desktop item (index 0) — selecting it clears focus without opening an app
+// Desktop item (index 0): selecting it clears focus without opening an app
 // ---------------------------------------------------------------------------
 
 interface SwitcherEntry {
@@ -60,30 +60,24 @@ function SwitcherCell({
   const label = entry.appType ? getAppLabel(entry.appType).title : 'Desktop';
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div
-        className={`
-          relative w-14 h-14 rounded-2xl flex items-center justify-center
-          transition-all duration-100
-          ${isSelected
-            ? 'ring-2 ring-white/70 ring-offset-2 ring-offset-transparent scale-110'
-            : 'scale-100 opacity-70'}
-        `}
-      >
+    <div
+      className={`flex w-[88px] flex-col items-center gap-2 rounded-[14px] px-2 pt-3 pb-2 transition-colors duration-150 ${
+        isSelected ? 'bg-text/10' : ''
+      }`}
+    >
+      <div className="relative flex h-14 w-14 items-center justify-center">
         {reg ? (
           <AppIcon appType={entry.appType!} size={56} />
         ) : (
           // Desktop pseudo-entry
-          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center">
-            <Monitor size={24} className="text-white/60" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-[26%] bg-text/10">
+            <Monitor size={24} className="text-text-secondary" />
           </div>
         )}
       </div>
-      {isSelected && (
-        <span className="text-[11px] text-white/80 font-medium max-w-[72px] truncate text-center">
-          {label}
-        </span>
-      )}
+      <span className={`max-w-full truncate text-center text-caption font-medium ${isSelected ? 'text-text' : 'text-text-secondary'}`}>
+        {label}
+      </span>
     </div>
   );
 }
@@ -182,7 +176,7 @@ export default function AppSwitcher() {
         if (entry?.windowId) {
           focusWindow(entry.windowId);
         }
-        // If Desktop (windowId null), just close — no window to focus
+        // If Desktop (windowId null), just close: no window to focus
         return 0;
       });
     };
@@ -217,13 +211,12 @@ export default function AppSwitcher() {
           style={{ zIndex: Z.switcher }}
         >
           <div
-            className="flex items-end gap-4 px-6 py-5 rounded-3xl
-                       border border-white/15
-                       shadow-2xl"
+            className="flex items-end gap-1 rounded-[22px] p-2"
             style={{
-              background:           'rgba(30, 30, 32, 0.82)',
-              backdropFilter:       'blur(48px) saturate(180%)',
-              WebkitBackdropFilter: 'blur(48px) saturate(180%)',
+              background:           'rgb(var(--glass) / 0.82)',
+              backdropFilter:       'blur(24px) saturate(150%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+              boxShadow:            '0 0 0 0.5px var(--edge), inset 0 0.5px 0 var(--lit), 0 16px 40px -12px rgb(var(--shade) / 0.55)',
             }}
           >
             {entries.map((entry, i) => (

@@ -91,7 +91,7 @@ export const RESUME: ResumeData = {
   },
 
   summary:
-    'AI engineer who ships AI to production end to end: MCP servers, RAG with retrieval evals, LLM-as-a-judge eval harnesses and voice agents, plus the full-stack, infra and design work around them. OpenCodeIntel is a code-search platform for AI coding agents (web app, REST API, 12-tool MCP server) at 94% Hit@1 on a 14-codebase research eval; Overhear grades voice-agent calls with code checks plus an LLM judge on a 39-call golden dataset; CallBudget cuts expected pharmacy calls 47% with a voice agent that abstains instead of guessing. Earlier: two years full-time on a Java / Spring Boot quotation platform, and teaching cloud computing on AWS to 100+ graduate students.',
+    'AI engineer who ships AI to production end to end: MCP servers, RAG with retrieval evals, LLM-as-a-judge eval harnesses and voice agents, plus the full-stack, infra and design work around them. OpenCodeIntel is a code-search platform for AI coding agents (web app, REST API, 12-tool MCP server) at 94% average Hit@1 on a 665-query, 14-codebase research eval; Overhear grades voice-agent calls with code checks plus an LLM judge on a 39-call, mostly synthetic golden dataset; CallBudget cuts expected pharmacy calls 47% in simulation with a voice agent that abstains instead of guessing. Earlier: two years full-time on a Java / Spring Boot quotation platform, and teaching cloud computing on AWS to 100+ graduate students.',
 
   experience: [
     {
@@ -188,7 +188,7 @@ export const RESUME: ResumeData = {
       role:   'Creator',
       tech:   'TypeScript · Next.js · Retell · Claude API · Postgres · Drizzle · Vitest',
       period: 'Sep 2026',
-      desc:   'AI QA analyst for voice agents: grades every call a Retell scheduling agent takes on a 7-dimension rubric. 3 dimensions (50% of the score) are decided in code from the call\'s action log; an LLM-as-a-judge checks what the agent said against the real open slots and scores the rest. Caught 23 of 23 planted failures on a 39-call golden dataset, macro-F1 0.89, 0.99 self-consistency across 3 runs.',
+      desc:   'AI QA analyst for voice agents: grades every call a Retell scheduling agent takes on a 7-dimension rubric. 3 dimensions (50% of the score) are decided in code from the call\'s action log; an LLM-as-a-judge checks what the agent said against the real open slots and scores the rest. Caught 23 of 23 planted failures on a 39-call, mostly synthetic golden dataset, macro-F1 0.89, 0.99 self-consistency across 3 runs.',
       link:   'github.com/DevanshuNEU/overhear',
     },
     {

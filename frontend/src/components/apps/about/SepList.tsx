@@ -1,12 +1,11 @@
 import React from "react";
 
 /**
- * SepList - an inline run of items with one separator between them.
+ * SepList - an inline run of items separated by commas.
  *
- * Every item carries its own leading middot, and the list is pulled left by
- * one separator width inside an overflow-hidden wrapper, so the dot that
- * would start each wrapped line is clipped. Net effect: separators only ever
- * sit BETWEEN items, never at a line start or end. See .about-seplist.
+ * The comma is part of each item's text (so it reads and copies as a plain
+ * sentence), and a line only ever breaks between items, after a comma, never
+ * inside one ("Framer / Motion"). See .about-seplist.
  */
 
 export function SepList({
@@ -17,12 +16,13 @@ export function SepList({
   className?: string;
 }) {
   return (
-    <div className={`about-seplist ${className ?? ""}`}>
-      <ul>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
+    <ul className={`about-seplist ${className ?? ""}`}>
+      {items.map((item, i) => (
+        <li key={item}>
+          {item}
+          {i < items.length - 1 ? "," : ""}
+        </li>
+      ))}
+    </ul>
   );
 }

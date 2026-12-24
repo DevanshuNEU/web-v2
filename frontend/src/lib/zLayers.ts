@@ -25,9 +25,7 @@ export const Z = {
   notifications: 900,
   /** Menu bar. */
   menuBar: 999,
-  /** Floating assistant orb and chat panel. */
-  assistant: 8500,
-  /** Launchpad is modal: it covers the menu bar and the assistant orb. */
+  /** Launchpad is modal: it covers the menu bar. */
   launchpad: 8600,
   /** Spotlight backdrop and panel (panel is +1). */
   spotlight: 9000,
