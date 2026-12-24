@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { identity } from '@/data/aboutMe';
+import { identity, nowBuilding } from '@/data/aboutMe';
 import { posts, formatPostDate } from '@/data/posts';
 import {
   buildGrounding,
@@ -17,6 +17,15 @@ describe('conciergeContext', () => {
     expect(g).toContain('Financial Copilot'); // a known projectMeta displayName
     expect(g).toContain('IDENTITY');
     expect(g).toContain('PROJECTS');
+  });
+
+  it('grounds on what he is building now and that he is looking for roles', () => {
+    const g = buildGrounding();
+    expect(g).toContain('NOW');
+    expect(g).toContain('"building": "Overhear"');
+    expect(g).toContain(nowBuilding.text);
+    expect(g).toContain('Looking for Software Engineer');
+    expect(buildConciergeSystem()).toMatch(/looking for Software Engineer, AI Engineer and Forward Deployed Engineer roles/);
   });
 
   it('grounds on every post, with its date, project and path', () => {

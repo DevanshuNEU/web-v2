@@ -10,8 +10,7 @@
  */
 
 import { useCallback } from 'react';
-import { usePostHog } from 'posthog-js/react';
-import { useAnalyticsStore, appTitle, type EventType } from '@/store/analyticsStore';
+import { useAnalyticsStore, appTitle, capturePostHog, type EventType } from '@/store/analyticsStore';
 import type { AppType } from '../../../shared/types';
 
 // ============================================================================
@@ -19,7 +18,6 @@ import type { AppType } from '../../../shared/types';
 // ============================================================================
 
 export function useAnalytics() {
-  const posthog = usePostHog();
   const storeTrackEvent = useAnalyticsStore(state => state.trackEvent);
   const storeTrackAppOpen = useAnalyticsStore(state => state.trackAppOpen);
   const storeTrackAppClose = useAnalyticsStore(state => state.trackAppClose);
@@ -45,12 +43,12 @@ export function useAnalytics() {
 
     // Send to PostHog for persistence
     if (!isOptedOut) {
-      posthog.capture(`portfolio_${type}`, {
+      capturePostHog(`portfolio_${type}`, {
         label,
         ...metadata,
       });
     }
-  }, [posthog, storeTrackEvent, isOptedOut]);
+  }, [storeTrackEvent, isOptedOut]);
 
   // -------------------------------------------------------------------------
   // App lifecycle tracking
@@ -60,23 +58,23 @@ export function useAnalytics() {
     storeTrackAppOpen(appType);
 
     if (!isOptedOut) {
-      posthog.capture('portfolio_app_open', {
+      capturePostHog('portfolio_app_open', {
         app: appType,
         app_name: formatAppName(appType),
       });
     }
-  }, [posthog, storeTrackAppOpen, isOptedOut]);
+  }, [storeTrackAppOpen, isOptedOut]);
 
   const trackAppClose = useCallback((appType: AppType) => {
     storeTrackAppClose(appType);
 
     if (!isOptedOut) {
-      posthog.capture('portfolio_app_close', {
+      capturePostHog('portfolio_app_close', {
         app: appType,
         app_name: formatAppName(appType),
       });
     }
-  }, [posthog, storeTrackAppClose, isOptedOut]);
+  }, [storeTrackAppClose, isOptedOut]);
 
   const trackAppFocus = useCallback((appType: AppType) => {
     storeTrackAppFocus(appType);

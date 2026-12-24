@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { hasBootedThisSession, markBootedThisSession } from '@/lib/bootSession';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import type { AppType } from '../../../shared/types';
 
@@ -17,14 +16,11 @@ import type { AppType } from '../../../shared/types';
  * listener closes the app only when the entry it lands on is not one of ours.
  */
 interface MobileStore {
-  // Lock
+  // Lock: never on load. A visitor lands on the home screen; only lock()
+  // brings the lock screen up.
   locked: boolean;
-  /** True only after an explicit lock(); the initial lock is not the user's. */
-  lockedByUser: boolean;
   unlock: () => void;
   lock: () => void;
-  /** Drop a stale initial lock when this tab already booted (e.g. desktop, then resized to mobile). */
-  syncLockWithSession: () => void;
 
   // Home
   currentPage: number;
@@ -115,19 +111,15 @@ export function phoneHistoryActive(): boolean {
 const analytics = () => useAnalyticsStore.getState();
 
 export const useMobileStore = create<MobileStore>((set) => ({
-  // Lock: the lock screen plays once per visit, like the desktop boot.
-  locked: !hasBootedThisSession(),
-  lockedByUser: false,
-  unlock: () => {
-    markBootedThisSession();
-    set({ locked: false, lockedByUser: false });
-  },
+  // The phone opens on content: no lock screen in front of a first visit or
+  // a return one. The same value on the server and the client, so the home
+  // screen can be server-rendered.
+  locked: false,
+  unlock: () => set({ locked: false }),
   lock: () => {
     popHistoryEntries();
-    set({ locked: true, lockedByUser: true, openAppType: null, openApps: [], immersive: false });
+    set({ locked: true, openAppType: null, openApps: [], immersive: false });
   },
-  syncLockWithSession: () =>
-    set((s) => (s.locked && !s.lockedByUser && hasBootedThisSession() ? { locked: false } : {})),
 
   // Home
   currentPage: 0,

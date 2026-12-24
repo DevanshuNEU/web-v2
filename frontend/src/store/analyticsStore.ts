@@ -13,7 +13,7 @@
 
 import { create } from 'zustand';
 import { useMemo } from 'react';
-import posthog from 'posthog-js';
+import type { PostHog } from 'posthog-js';
 import { appLabels } from '@/data/copy';
 import type { AppType } from '../../../shared/types';
 
@@ -110,22 +110,62 @@ function writeOptOut(optedOut: boolean): void {
 }
 
 let posthogStarted = false;
+let posthogClient: PostHog | null = null;
 
 /**
- * Initialize PostHog, unless the visitor opted out or no key is configured.
- * Called once by PostHogProvider on mount, and again when an opted-out
- * visitor turns sharing back on. An opted-out visitor never loads PostHog,
- * so no pageview or autocapture event can leave before the choice applies.
+ * Events captured before posthog-js has loaded. It loads after the page is
+ * idle (PostHogProvider), so a tap in the first seconds would otherwise be
+ * dropped. Capped so a load that never finishes cannot grow it without end.
  */
-export function startPostHog(): void {
-  if (typeof window === 'undefined' || posthogStarted || readOptOut()) return;
+const pendingCaptures: Array<[string, Record<string, unknown> | undefined]> = [];
+const MAX_PENDING = 50;
+
+/**
+ * The choice made during this visit, if any. It wins over storage, so a
+ * visitor whose browser blocks localStorage stays opted out until they leave.
+ */
+let choiceThisVisit: boolean | null = null;
+
+function optedOutNow(): boolean {
+  return choiceThisVisit ?? readOptOut();
+}
+
+function posthogKey(): string {
   // NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = set by the Vercel PostHog integration (production)
   // NEXT_PUBLIC_POSTHOG_KEY           = legacy name used in .env.local (local dev)
-  const key = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
-           || process.env.NEXT_PUBLIC_POSTHOG_KEY
-           || '';
+  return process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+      || process.env.NEXT_PUBLIC_POSTHOG_KEY
+      || '';
+}
+
+/**
+ * Load and initialize PostHog, unless the visitor opted out or no key is
+ * configured. PostHogProvider calls it once the page is idle, and the store
+ * calls it when an opted-out visitor turns sharing back on. posthog-js is a
+ * dynamic import, so it stays out of the first-load bundle, and an opted-out
+ * visitor never downloads it: no pageview or autocapture event can leave
+ * before the choice applies.
+ */
+export async function startPostHog(): Promise<void> {
+  if (typeof window === 'undefined' || posthogStarted || optedOutNow()) return;
+  const key = posthogKey();
   if (!key) return;
   posthogStarted = true;
+  let posthog: PostHog;
+  try {
+    posthog = (await import('posthog-js')).default;
+  } catch (err) {
+    // Offline or blocked: let a later opt-in or reload try again.
+    posthogStarted = false;
+    console.error('PostHog failed to load:', err);
+    return;
+  }
+  // The visitor may have opted out while the chunk downloaded.
+  if (optedOutNow()) {
+    posthogStarted = false;
+    pendingCaptures.length = 0;
+    return;
+  }
   posthog.init(key, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
     person_profiles: 'identified_only',
@@ -137,17 +177,37 @@ export function startPostHog(): void {
       if (process.env.NODE_ENV === 'development') ph.debug();
     },
   });
+  posthogClient = posthog;
+  for (const [event, properties] of pendingCaptures.splice(0)) {
+    posthog.capture(event, properties);
+  }
+}
+
+/**
+ * Send an event to PostHog, or hold it until PostHog loads. A no-op for an
+ * opted-out visitor, on the server, and when no key is configured.
+ */
+export function capturePostHog(event: string, properties?: Record<string, unknown>): void {
+  if (typeof window === 'undefined' || optedOutNow()) return;
+  if (posthogClient) {
+    posthogClient.capture(event, properties);
+  } else if (posthogKey() && pendingCaptures.length < MAX_PENDING) {
+    pendingCaptures.push([event, properties]);
+  }
 }
 
 /** Apply the choice to PostHog: stop it, resume it, or load it for the first time. */
 function applyToPostHog(optedOut: boolean): void {
   if (typeof window === 'undefined') return;
+  choiceThisVisit = optedOut;
   try {
-    if (posthog.__loaded) {
-      if (optedOut) posthog.opt_out_capturing();
-      else posthog.opt_in_capturing();
-    } else if (!optedOut) {
-      startPostHog();
+    if (posthogClient?.__loaded) {
+      if (optedOut) posthogClient.opt_out_capturing();
+      else posthogClient.opt_in_capturing();
+    } else if (optedOut) {
+      pendingCaptures.length = 0;
+    } else {
+      void startPostHog();
     }
   } catch (err) {
     console.error('PostHog opt-out update failed:', err);

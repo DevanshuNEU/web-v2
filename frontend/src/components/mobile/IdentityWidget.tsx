@@ -7,6 +7,10 @@
  * saying whose phone this is. The widget names the person, the role and the
  * availability, and offers the two things a recruiter came for in one tap:
  * the resume and an email.
+ *
+ * On a phone held sideways it sits in a left column beside the icons
+ * (HomePage), with tighter padding so the whole page fits above the dock.
+ * The buttons keep their 44px height.
  */
 
 import { FileText, Mail } from 'lucide-react';
@@ -23,7 +27,7 @@ export default function IdentityWidget({ onOpen }: { onOpen: (appType: AppType) 
   return (
     <section
       aria-label={`${identity.name}, ${identity.availabilityShort}`}
-      className={`rounded-[24px] p-5 text-text ${
+      className={`rounded-[24px] p-5 [@media(orientation:landscape)_and_(max-height:500px)]:p-4 text-text ${
         mono ? 'border border-border bg-surface/80 backdrop-blur' : 'phone-glass'
       }`}
     >
@@ -36,7 +40,7 @@ export default function IdentityWidget({ onOpen }: { onOpen: (appType: AppType) 
         {identity.availabilityShort}
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 [@media(orientation:landscape)_and_(max-height:500px)]:mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {

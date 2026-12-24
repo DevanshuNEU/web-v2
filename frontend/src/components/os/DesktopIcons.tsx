@@ -83,7 +83,8 @@ export default function DesktopIcons() {
       variants={reveal.container(reduced)}
       initial="hidden"
       animate="show"
-      className={`absolute top-12 left-5 flex flex-col gap-5 z-[1] ${launchpadOpen ? 'invisible' : ''}`}
+      // 16px lower on touch, where the menu bar is 16px taller (44px, not 28).
+      className={`absolute top-12 left-5 flex flex-col gap-5 z-[1] touch:top-16 ${launchpadOpen ? 'invisible' : ''}`}
     >
       {DESKTOP_APP_TYPES.map((appType) => {
         const reg = appRegistry[appType];

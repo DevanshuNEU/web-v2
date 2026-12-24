@@ -13,9 +13,10 @@
  * app steps back to the base entry, which always reads "/".
  *
  * The decisions live in lib/deepLinkSync.ts; this file is the wiring.
+ * components/os/DesktopHome.tsx loads it on demand and calls the two start
+ * functions, so the post and project lists stay out of a phone's first load.
  */
 
-import { useEffect, useRef } from 'react';
 import type { AppType } from '../../../shared/types';
 import {
   buildDeepLink,
@@ -221,17 +222,6 @@ export function startDesktopSync({ handleLoad }: { handleLoad: boolean }): () =>
   };
 }
 
-/** Desktop shell: call once in DesktopHome, enabled while the desktop shows. */
-export function useDesktopDeepLinks(enabled: boolean): void {
-  const loaded = useRef(false);
-  useEffect(() => {
-    if (!enabled) return;
-    const stop = startDesktopSync({ handleLoad: !loaded.current });
-    loaded.current = true;
-    return stop;
-  }, [enabled]);
-}
-
 // ---------------------------------------------------------------------------
 // Phone
 // ---------------------------------------------------------------------------
@@ -320,14 +310,4 @@ export function startPhoneSync({ handleLoad }: { handleLoad: boolean }): () => v
     unsubItems();
     window.removeEventListener('popstate', onPop);
   };
-}
-
-/** Phone shell: call once at the top of PhoneShell, before its own effects. */
-export function usePhoneDeepLinks(): void {
-  const loaded = useRef(false);
-  useEffect(() => {
-    const stop = startPhoneSync({ handleLoad: !loaded.current });
-    loaded.current = true;
-    return stop;
-  }, []);
 }

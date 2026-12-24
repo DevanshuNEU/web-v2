@@ -16,6 +16,16 @@
  *   Zakim on the desktop gets the file for Boston's current sky phase, as
  *   zakimPhaseUrl and bostonPhase pick it; if the time zone cannot be read it
  *   keeps the phase-less file, which is also React's fallback.
+ *   The phone test mirrors lib/shellChoice.ts. On a phone it also sets
+ *   --boot-wallpaper, which the server-rendered home screen paints
+ *   (components/mobile/PhoneWallpaper.tsx). A phone waits for the load event
+ *   (plus 100ms, so the first frame has painted) first: the picture is decoration, and the name, Resume and Email paint
+ *   without it instead of sharing a slow connection with it.
+ * - Fonts: sets data-fonts, which lets globals.css use Mona Sans. A desktop
+ *   gets it at once; a phone waits for the load event (plus 100ms) and paints its first
+ *   frame in the system font, so the 98 KB font file does not share a slow
+ *   connection with the name, Resume and Email (the wallpaper waits too).
+ *   Without the script the system font stays.
  * - Accent: mirrors lib/accent.ts. Amber (and a saved blurple default) comes
  *   from globals.css; mono and custom accents are written inline.
  *
@@ -23,14 +33,19 @@
  */
 export const THEME_BOOT_SCRIPT = `(function(){
 var r=document.documentElement;
+try{var pw=window.innerWidth<768||(window.matchMedia('(pointer: coarse)').matches&&Math.min(window.innerWidth,window.innerHeight)<500);
+var fonts=function(){r.dataset.fonts='1';};
+if(pw&&document.readyState!=='complete')window.addEventListener('load',function(){setTimeout(fonts,100);},{once:true});else fonts();}catch(e){r.dataset.fonts='1';}
 function sys(){try{return window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}catch(e){return 'dark';}}
 function pre(s,mode){var old={'dark-signal-grid':1,'light-mountains':1};var W=s.wallpaper;
 if(!W||W.theme!==mode||old[W.id]){var m=(s.wallpaperByMode||{})[mode];W=m&&!old[m.id]?m:null;}
-var phone=window.innerWidth<768,tall=window.innerWidth/window.innerHeight<=0.75,url;
+var w=window.innerWidth,h=window.innerHeight,coarse=false;try{coarse=window.matchMedia('(pointer: coarse)').matches;}catch(e){}
+var phone=w<768||(coarse&&Math.min(w,h)<500),tall=w/h<=0.75,url;
 if(!W)url='/wallpapers/zakim-'+mode+'-'+(phone||tall?'phone':'desktop')+'.webp';
 else if(W.type==='static')url=(phone||tall)&&W.phoneImageUrl?W.phoneImageUrl:W.imageUrl;
 if(url==='/wallpapers/zakim-'+mode+'-desktop.webp')try{var H=parseInt(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date()),10)%24;if(H>=0)url=url.slice(0,-5)+'-'+(H>=5&&H<8?'dawn':H>=8&&H<17?'day':H>=17&&H<20?'dusk':'night')+'.webp';}catch(e){}
-if(!url)return;var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);}
+if(!url)return;var go=function(){if(phone)r.style.setProperty('--boot-wallpaper','url("'+url+'")');var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);};
+if(phone&&document.readyState!=='complete')window.addEventListener('load',function(){setTimeout(go,100);},{once:true});else go();}
 function set(a,f,o){r.style.setProperty('--color-accent',a);r.style.setProperty('--primary',a);r.style.setProperty('--ring',a);r.style.setProperty('--color-accent-fill',f);r.style.setProperty('--color-on-accent',o);}
 try{
 var b=JSON.parse(localStorage.getItem('portfolio-os-theme')||'{}');var s=b.state||{};var v=b.version||0;

@@ -17,16 +17,24 @@
  */
 
 import { useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import dynamic from 'next/dynamic';
+import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { appRegistry } from '@/lib/appRegistry';
 import { getMobileApp, DOCK_ORDER, HOME_PAGES } from '@/lib/mobileAppRegistry';
 import { useMobileStore } from '@/store/mobileStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { tween, withReduced } from '@/lib/motion';
+import { motionReady } from '@/lib/motionLoader';
+import { useHydrated } from '@/hooks/useHydrated';
 import AppIcon from './AppIcon';
-import SpotlightResults from './SpotlightResults';
 import type { AppType } from '../../../../shared/types';
+
+// The results pull in the whole search index (projects, skills, posts), which
+// the home screen's first frame never shows. They load on the field's first
+// focus, so the chunk is usually in by the time the first letter is typed.
+const loadSpotlightResults = () => import('./SpotlightResults');
+const SpotlightResults = dynamic(loadSpotlightResults, { ssr: false });
 
 /**
  * Every app in a deliberate flat order: dock apps first (the four a visitor sees
@@ -49,7 +57,14 @@ function allAppsInOrder(): AppType[] {
 
 export default function AppLibraryPage() {
   const reduced = useReducedMotion();
-  const mono = useIsMono();
+  // Until the animation features load (lib/motionLoader.ts) nothing may start hidden.
+  const motionOn = motionReady();
+  // The home screen is server-rendered and the server has no saved palette,
+  // so the first client render uses the default too. This page sits off
+  // screen at hydration, so the swap to a saved mono palette is never seen.
+  const hydrated = useHydrated();
+  const savedMono = useIsMono();
+  const mono = hydrated && savedMono;
   const openApp = useMobileStore((s) => s.openApp);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -87,6 +102,7 @@ export default function AppLibraryPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => void loadSpotlightResults()}
             placeholder="Search or ask a question"
             // 16px so iOS Safari doesn't zoom on focus (the one phone size
             // off the scale). The input fills the field's full 44px height,
@@ -117,22 +133,22 @@ export default function AppLibraryPage() {
       <div className="relative mt-2 flex flex-1 flex-col overflow-hidden">
         <AnimatePresence mode="wait" initial={false}>
           {searching ? (
-            <motion.div
+            <m.div
               key="results"
-              initial={{ opacity: reduced ? 1 : 0 }}
+              initial={{ opacity: reduced || !motionOn ? 1 : 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: reduced ? 1 : 0 }}
+              exit={motionOn ? { opacity: reduced ? 1 : 0 } : undefined}
               transition={withReduced(tween.fast, reduced)}
               className="flex min-h-0 flex-1 flex-col"
             >
               <SpotlightResults query={query} onRan={() => setQuery('')} />
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               key="grid"
-              initial={{ opacity: reduced ? 1 : 0 }}
+              initial={{ opacity: reduced || !motionOn ? 1 : 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: reduced ? 1 : 0 }}
+              exit={motionOn ? { opacity: reduced ? 1 : 0 } : undefined}
               transition={withReduced(tween.fast, reduced)}
               className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-5 pt-5 pb-4"
             >
@@ -143,7 +159,7 @@ export default function AppLibraryPage() {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

@@ -106,6 +106,11 @@ describe('llms.txt', () => {
     expect(txt).toContain('Software + AI Engineer in Boston, MA');
   });
 
+  it('says what he is building now and that he is looking for roles', () => {
+    expect(txt).toContain('Now building Overhear, which checks what a voice agent said against what it did.');
+    expect(txt).toContain('Looking for Software Engineer');
+  });
+
   it('links every project page on www', () => {
     for (const k of keys) expect(txt).toContain(`(${SITE_URL}/projects/${projectMeta[k].slug})`);
   });

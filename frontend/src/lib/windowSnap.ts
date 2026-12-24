@@ -24,14 +24,16 @@ export const SNAP_TOP_EDGE = 4; // thinner zone below the menu bar for the top (
  * The top zone is thin (SNAP_TOP_EDGE) because a window parked against the
  * menu bar has its titlebar inside a full SNAP_EDGE zone, so grabbing it
  * would snap to fill straight away. Left, right and bottom keep SNAP_EDGE.
+ * `top` is the menu bar's height right now (44px on touch, lib/windowGeometry.ts
+ * menuBarHeight()), so a snapped window starts below it.
  */
 export function computeSnap(
   px: number,
   py: number,
   vw: number,
-  vh: number
+  vh: number,
+  top: number = MENUBAR_H
 ): SnapBounds | null {
-  const top = MENUBAR_H;
   const bottom = vh - DOCK_H;
   const usableH = bottom - top;
   const halfW = Math.round(vw / 2);

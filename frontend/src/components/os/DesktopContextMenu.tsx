@@ -32,9 +32,10 @@ interface DesktopContextMenuProps {
 }
 
 // The size lives on the menu, not the items: tailwind-merge reads text-ui and
-// text-text as the same (color) group and would keep only one of them.
+// text-text as the same (color) group and would keep only one of them. Rows
+// grow to 44px on touch, where a long press opens this menu.
 const ITEM_CLASS =
-  'relative flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 ' +
+  'relative flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 touch:min-h-11 ' +
   'text-text outline-none transition-colors duration-150 ' +
   'focus:bg-text/[0.08] focus:text-text data-[highlighted]:bg-text/[0.08]';
 

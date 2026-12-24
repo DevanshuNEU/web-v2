@@ -9,7 +9,7 @@
  * is written twice.
  *
  * Positioning: top-right, its top edge level with the first desktop icon
- * (48px). It lives under windows (macOS layering) and fades out while a
+ * (48px, or 64px on touch under the taller menu bar). It lives under windows (macOS layering) and fades out while a
  * window overlaps it, so it never shows as a half-clipped sliver beside a
  * window. It also hides while the About window is open, since that window
  * says the same things at full size.
@@ -19,11 +19,12 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useOSStore } from '@/store/osStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
 import { useIsMono } from '@/hooks/usePalette';
-import { identity, mastheadSpecLine, contactLinks } from '@/data/aboutMe';
+import { identity, mastheadSpecLine, contactLinks, nowBuilding } from '@/data/aboutMe';
 import { projectMeta } from '@/data/projectMeta';
-import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
+import { DOCK_H } from '@/lib/windowSnap';
+import { menuBarHeight } from '@/lib/windowGeometry';
 
-const NOW_BUILDING = Object.values(projectMeta).find(p => p.displayName === 'OpenCodeIntel');
+const NOW_BUILDING = projectMeta[nowBuilding.project];
 
 /** Glass card: the one material shared with the dock (24px blur, 150% saturation). */
 const CARD_STYLE: CSSProperties = {
@@ -57,8 +58,9 @@ export function DesktopWidgets() {
 
   const overlapped = !!box && windows.some(w => {
     if (!w.isOpen || w.isMinimized) return false;
+    const top = menuBarHeight();
     const b = w.isMaximized
-      ? { x: 0, y: MENUBAR_H, width: window.innerWidth, height: window.innerHeight - MENUBAR_H - DOCK_H }
+      ? { x: 0, y: top, width: window.innerWidth, height: window.innerHeight - top - DOCK_H }
       : { ...w.position, ...w.size };
     return b.x < box.right && b.x + b.width > box.left && b.y < box.bottom && b.y + b.height > box.top;
   });
@@ -66,8 +68,9 @@ export function DesktopWidgets() {
 
   // Three equal buttons in one row; the first (the resume) is the one filled
   // control, in the accent fill with its own ink (never white on amber).
+  // They grow to 44px on touch so each is a full finger target.
   const btnBase =
-    'inline-flex min-h-8 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border px-2 ' +
+    'inline-flex min-h-8 touch:min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border px-2 ' +
     'text-ui font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 ' +
     'focus-visible:outline-offset-2 focus-visible:outline-text';
   const filled = `${btnBase} border-transparent bg-accent-fill text-on-accent hover:brightness-95`;
@@ -78,7 +81,7 @@ export function DesktopWidgets() {
       ref={ref}
       aria-label={`About ${identity.name}`}
       aria-hidden={covered || undefined}
-      className={`absolute right-5 top-12 z-[1] w-[296px] select-none transition-opacity duration-200 ${
+      className={`absolute right-5 top-12 touch:top-16 z-[1] w-[296px] select-none transition-opacity duration-200 ${
         covered ? 'pointer-events-none opacity-0' : 'opacity-100'
       } ${launchpadOpen ? 'invisible' : ''}`}
     >
@@ -94,7 +97,7 @@ export function DesktopWidgets() {
         {NOW_BUILDING && (
           <p className="mt-2 text-ui text-text-secondary">
             <span className="text-text">Now building {NOW_BUILDING.displayName}:</span>{' '}
-            {NOW_BUILDING.tagline.charAt(0).toLowerCase() + NOW_BUILDING.tagline.slice(1)}.
+            {nowBuilding.text}.
           </p>
         )}
 

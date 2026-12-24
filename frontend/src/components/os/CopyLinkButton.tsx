@@ -86,7 +86,7 @@ export default function CopyLinkButton({
         title="Copy link"
         aria-label={`Copy link to ${title}`}
         data-copy-link
-        className={`grid h-6 w-6 place-items-center rounded-md text-text-secondary transition-[color,opacity] duration-150 hover:text-text ${
+        className={`grid h-6 w-6 touch:h-11 touch:w-11 place-items-center rounded-md text-text-secondary transition-[color,opacity] duration-150 hover:text-text ${
           active ? '' : 'opacity-60'
         }`}
       >

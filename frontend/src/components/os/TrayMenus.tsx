@@ -4,7 +4,7 @@
  * Wi-Fi and battery tray menus for the desktop MenuBar.
  *
  * Both look like the system menus they parody: a small panel under the icon,
- * hairline rows. Esc (topmost layer only) or a click outside closes them.
+ * hairline rows. On touch the tray buttons and every row are at least 44px. Esc (topmost layer only) or a click outside closes them.
  * Opening moves focus into the panel; closing with Esc returns it to the
  * tray button. Copy and edge cases live in lib/easterEggs.ts.
  */
@@ -84,7 +84,7 @@ function Panel({ open, label, children }: { open: boolean; label: string; childr
           exit={reduced ? { opacity: 0, transition: INSTANT } : { opacity: 0, y: -4, scale: 0.98 }}
           transition={tween.fast}
           style={{ transformOrigin: 'top right' }}
-          className="absolute right-0 top-7 w-72 rounded-[10px] bg-window p-1.5 text-ui text-text shadow-window outline-none"
+          className="absolute right-0 top-7 touch:top-11 w-72 rounded-[10px] bg-window p-1.5 text-ui text-text shadow-window outline-none"
         >
           {children}
         </motion.div>
@@ -116,7 +116,7 @@ function TrayButton({ label, onClick, expanded, buttonRef, children }: { label: 
       aria-expanded={expanded}
       title={label}
       className={`flex items-center justify-center w-7 h-6 rounded-md cursor-pointer text-on-wall
-                 transition-colors duration-150 ${expanded ? 'bg-on-wall/15' : 'hover:bg-on-wall/10'}`}
+                 touch:h-11 touch:w-11 touch:shrink-0 transition-colors duration-150 ${expanded ? 'bg-on-wall/15' : 'hover:bg-on-wall/10'}`}
     >
       {children}
     </button>
@@ -167,7 +167,8 @@ export function WifiTray() {
                 onClick={() => join(n.ssid)}
                 disabled={n.connected}
                 className="w-full flex items-center gap-2.5 px-1.5 py-1.5 text-left rounded-md
-                           hover:bg-text/[0.08] disabled:cursor-default disabled:hover:bg-transparent"
+                           hover:bg-text/[0.08] disabled:cursor-default disabled:hover:bg-transparent
+                           touch:min-h-11"
               >
                 <Wifi size={12} strokeWidth={2} className={n.connected ? '' : 'opacity-50'} />
                 <span className="flex-1 min-w-0">
@@ -237,7 +238,8 @@ export function BatteryTray() {
               <button
                 type="button"
                 onClick={() => { openWindow('resume'); setOpen(false); }}
-                className="mx-1.5 mt-1.5 mb-0.5 text-accent underline underline-offset-4 hover:no-underline"
+                className="mx-1.5 mt-1.5 mb-0.5 text-accent underline underline-offset-4 hover:no-underline
+                           touch:min-h-11"
               >
                 Open the resume
               </button>
