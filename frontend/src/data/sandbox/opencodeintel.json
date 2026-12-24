@@ -1,0 +1,1339 @@
+{
+  "source": {
+    "repo": "https://github.com/OpenCodeIntel/retrieval-research",
+    "commit": "abd6f6dadd4ad8c526965bbf6fec50bf56d30220",
+    "commitUrl": "https://github.com/OpenCodeIntel/retrieval-research/tree/abd6f6dadd4ad8c526965bbf6fec50bf56d30220",
+    "files": [
+      {
+        "path": "evals/axios_queries.json",
+        "blob": "a8726efea37f0d15561a8f23c5420fe77d57d15e",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/echo_queries.json",
+        "blob": "f431141e88bc349fb5eb7d3b4aeb97f870acc46d",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/express_queries.json",
+        "blob": "f30f48e2ccd5636df9606e4ecadd82f609969e91",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/fastapi_queries.json",
+        "blob": "ad255f3c2f167d3159b8772b02da314b8378096c",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/fiber_queries.json",
+        "blob": "e46a8022e6d3bd07b6ece8d608aebfac458d0649",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/flask_queries.json",
+        "blob": "5907405a5279efe8d57be50c76a0553dd0117dfa",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/gorm_queries.json",
+        "blob": "1fcbce0efeb04d6e608e856c1c340477ec9c078a",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/gson_queries.json",
+        "blob": "14733802280e2416fa8ac079e83c17753a4e1fbc",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/lodash_queries.json",
+        "blob": "145f4918b8e5dac7174a2120af66a2934b17edf0",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/okhttp_queries.json",
+        "blob": "b04de9b4d361f8b8c06efd286721d671f322e78e",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/requests_queries.json",
+        "blob": "e7a233c0ff08376d519ecf38313f04d746db13a9",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/retrofit_queries.json",
+        "blob": "61b19fa7107ce456b76faaa62d7d2d7bbc56c3b1",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/rich_queries.json",
+        "blob": "8f91257ca0eb42d390d18001a31c1ebb5c549af5",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "evals/zustand_queries.json",
+        "blob": "01f6daba4e197a8d8496086961f0e3f12c3d18d8",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "experiments/04_reranking/RESULTS.md",
+        "blob": "d188323f1f5c87f6add5b3b36ae84139d7cbfa8b",
+        "readFrom": "GitHub"
+      },
+      {
+        "path": "README.md",
+        "blob": "6edb02d1fe5731104dbdc10a2fdd4bf7bf605b0c",
+        "readFrom": "GitHub"
+      },
+      {
+        "path": "RESEARCH_LOG.md",
+        "blob": "df59c03a40e9605dfe131a260147a6ddd91d547c",
+        "readFrom": "GitHub"
+      },
+      {
+        "path": "results/exp02_20251218_132030.json",
+        "blob": "20e7453d3faa5977383bcea55ef68bac76787941",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/exp03_20251218_151529.json",
+        "blob": "25ac6ef4775f52ee6b5ea21d078f24dc93bfc7a0",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/exp03_fusion_20251218_172011.json",
+        "blob": "c647fc2c3cecb39009bc31c28fb972bc3560a8a2",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/exp03_summaries.json",
+        "blob": "b872f52df4c4bc92789d76645ff38637660a5670",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/exp04_20251218_173747.json",
+        "blob": "a26d213223fdda1fa032bc9c6ed28d191e22136f",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/exp04_bge_top10_summaryTrue_20251218_195422.json",
+        "blob": "0ecff1f1c1a45416a03acd2eeb2f9fce81415ac1",
+        "readFrom": "local clone"
+      },
+      {
+        "path": "results/GROUND_TRUTH_CORRECTION.json",
+        "blob": "7f1c00a6b5e1190131c9a80a9d294393a43310e0",
+        "readFrom": "local clone"
+      }
+    ],
+    "framing": {
+      "headline": "94%",
+      "label": "Average Hit@1, research eval",
+      "detail": "14 open-source codebases, 665 queries",
+      "ablation": "a 98-run ablation isolated the reranker at +8.4 points",
+      "reranker": "rerankers trained on web text made code search worse"
+    },
+    "builtBy": "frontend/scripts/sandbox/build-opencodeintel.mjs"
+  },
+  "replay": {
+    "codebase": "Zustand",
+    "date": "2025-12-18",
+    "queryCount": 21,
+    "hitRule": "A result counts when its name contains an expected name, or the other way round, ignoring case. That’s the rule my runs used.",
+    "configs": [
+      {
+        "id": "bm25",
+        "label": "Keywords (BM25)",
+        "detail": "BM25 keyword matching over names, code and summaries.",
+        "file": "results/exp02_20251218_132030.json"
+      },
+      {
+        "id": "code",
+        "label": "Code embeddings",
+        "detail": "voyage-code-3 embeddings of each function’s code.",
+        "file": "results/exp02_20251218_132030.json"
+      },
+      {
+        "id": "summary",
+        "label": "Summary embeddings",
+        "detail": "voyage-code-3 embeddings of an LLM-written summary of each function.",
+        "file": "results/exp03_20251218_151529.json"
+      },
+      {
+        "id": "fused",
+        "label": "All three, fused",
+        "detail": "Summaries 50%, code 30%, keywords 20%, blended into one score.",
+        "file": "results/exp03_fusion_20251218_172011.json"
+      },
+      {
+        "id": "bge",
+        "label": "Reranker trained on web text",
+        "detail": "BGE’s bge-reranker-v2-m3 reorders the top 10 from a weaker keyword first stage.",
+        "file": "results/exp04_bge_top10_summaryTrue_20251218_195422.json"
+      }
+    ],
+    "bgeFirstStage": {
+      "hits": 13,
+      "total": 21,
+      "file": "experiments/04_reranking/RESULTS.md"
+    },
+    "voyage": {
+      "before": 16,
+      "after": 14,
+      "better": 2,
+      "worse": 4,
+      "total": 21,
+      "file": "results/exp04_20251218_173747.json"
+    },
+    "queries": [
+      {
+        "id": "q01",
+        "text": "update the store state",
+        "expected": [
+          "setState",
+          "set"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "createStore"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "setState"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "r"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "setState"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "r",
+              "state",
+              "savedSetState"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        }
+      },
+      {
+        "id": "q02",
+        "text": "get current state value",
+        "expected": [
+          "getState",
+          "get"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "currentSlice"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "getState"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "getState"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "getState"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "getState",
+              "parsed",
+              "state"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q03",
+        "text": "listen for state changes",
+        "expected": [
+          "subscribe",
+          "subscribeWithSelector"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "initialState"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "subscribe"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "origSubscribe"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "subscribe"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "listener",
+              "listeners",
+              "origSubscribe"
+            ],
+            "hit": false,
+            "firstExpectedRank": 3
+          }
+        },
+        "voyage": {
+          "kind": "worse",
+          "before": "subscribe",
+          "after": "listener"
+        }
+      },
+      {
+        "id": "q04",
+        "text": "create a new store",
+        "expected": [
+          "createStore",
+          "create",
+          "createStoreImpl"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "createStore"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "api"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "createStore"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "createStore"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "createStore",
+              "create",
+              "combine"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q05",
+        "text": "save state to localStorage",
+        "expected": [
+          "persist",
+          "setItem",
+          "persistImpl"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "options"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "savedSetState"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "setItem"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "setItem"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "storage",
+              "stateFromStorage",
+              "setItem"
+            ],
+            "hit": false,
+            "firstExpectedRank": 3
+          }
+        }
+      },
+      {
+        "id": "q06",
+        "text": "load saved state from storage",
+        "expected": [
+          "hydrate",
+          "rehydrate",
+          "getItem"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "savedSetState"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "stateFromStorage"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "stateFromStorage"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "stateFromStorage"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "stateFromStorage",
+              "hydrate",
+              "storage"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        }
+      },
+      {
+        "id": "q07",
+        "text": "clear persisted data",
+        "expected": [
+          "clearStorage",
+          "removeItem"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "options"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "persist"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "persist"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "persistImpl"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "persist",
+              "postRehydrationCallback",
+              "str"
+            ],
+            "hit": false,
+            "firstExpectedRank": 7
+          }
+        },
+        "note": "clearStorage exists. It’s a method on Zustand’s persist API. My extractor never indexed it, so nothing could find it."
+      },
+      {
+        "id": "q08",
+        "text": "migrate old stored state version",
+        "expected": [
+          "migrate",
+          "migration"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "migration"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "migration"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "migration"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "migration"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "migration",
+              "hydrate",
+              "previousState"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q09",
+        "text": "custom storage adapter",
+        "expected": [
+          "createJSONStorage",
+          "StateStorage"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "storage",
+              "storage",
+              "persistImpl"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        },
+        "voyage": {
+          "kind": "worse",
+          "before": "storage",
+          "after": "persistStorage"
+        }
+      },
+      {
+        "id": "q10",
+        "text": "combine multiple stores",
+        "expected": [
+          "combine"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "combine"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "combine"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "combine"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "combine"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "combine",
+              "devtoolsOptions",
+              "extractConnectionInformation"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q11",
+        "text": "redux devtools integration",
+        "expected": [
+          "devtools"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "extensionConnector"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "devtoolsOptions"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "devtoolsImpl"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "extensionConnector"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "devtools",
+              "devtoolsImpl",
+              "reduxImpl"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        },
+        "voyage": {
+          "kind": "better",
+          "before": "extensionConnector",
+          "after": "devtools"
+        }
+      },
+      {
+        "id": "q12",
+        "text": "use immer for immutable updates",
+        "expected": [
+          "immer"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "immer"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "immerImpl"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "immerImpl"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "immer"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "immer",
+              "immerImpl",
+              "nextState"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q13",
+        "text": "subscribe to specific state slice",
+        "expected": [
+          "subscribeWithSelector"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "subscribeWithSelectorImpl"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "slice"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "listener"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "slice"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "slice",
+              "subscribeWithSelector",
+              "subscribeWithSelectorImpl"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        }
+      },
+      {
+        "id": "q14",
+        "text": "use store in react component",
+        "expected": [
+          "useStore",
+          "create",
+          "useStoreWithEqualityFn"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "useStore"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "useBoundStore"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "useBoundStore"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "useBoundStore"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "useStore",
+              "useBoundStore",
+              "useSyncExternalStoreExports"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        },
+        "voyage": {
+          "kind": "better",
+          "before": "useBoundStore",
+          "after": "useStore"
+        }
+      },
+      {
+        "id": "q15",
+        "text": "shallow comparison for selectors",
+        "expected": [
+          "shallow",
+          "useShallow"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "useShallow",
+              "shallow",
+              "createWithEqualityFnImpl"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      },
+      {
+        "id": "q16",
+        "text": "avoid unnecessary rerenders",
+        "expected": [
+          "shallow",
+          "useShallow",
+          "equalityFn"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "hasIterableEntries"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "useShallow"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "subscribeWithSelector",
+              "useShallow",
+              "useBoundStore"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        }
+      },
+      {
+        "id": "q17",
+        "text": "check if state objects are equal",
+        "expected": [
+          "shallow",
+          "is",
+          "Object.is"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "shallow"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "shallow"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "compareEntries"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "shallow"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "compareEntries",
+              "useStoreWithEqualityFn",
+              "shallow"
+            ],
+            "hit": false,
+            "firstExpectedRank": 3
+          }
+        },
+        "voyage": {
+          "kind": "worse",
+          "before": "shallow",
+          "after": "compareEntries"
+        }
+      },
+      {
+        "id": "q18",
+        "text": "merge new state with existing",
+        "expected": [
+          "merge",
+          "assign",
+          "Object.assign"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "existingConnection"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "nextState"
+            ],
+            "hit": false
+          },
+          "summary": {
+            "top": [
+              "combine"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "state"
+            ],
+            "hit": false
+          },
+          "bge": {
+            "top": [
+              "state",
+              "r",
+              "migrationResult"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        },
+        "note": "merge exists. It’s an option on Zustand’s persist API. My extractor never indexed it, so nothing could find it."
+      },
+      {
+        "id": "q19",
+        "text": "notify all listeners of change",
+        "expected": [
+          "listeners",
+          "forEach",
+          "notify"
+        ],
+        "featured": true,
+        "results": {
+          "bm25": {
+            "top": [
+              "listeners"
+            ],
+            "hit": true
+          },
+          "code": {
+            "top": [
+              "listeners"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "listeners"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "listeners"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "setState",
+              "listeners",
+              "subscribe"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        },
+        "voyage": {
+          "kind": "worse",
+          "before": "listeners",
+          "after": "setState"
+        }
+      },
+      {
+        "id": "q20",
+        "text": "handle storage not available",
+        "expected": [
+          "storage",
+          "catch",
+          "undefined"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "hydrate"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "str"
+            ],
+            "hit": false
+          },
+          "fused": {
+            "top": [
+              "storage"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "parsed",
+              "createJSONStorage",
+              "hydrate"
+            ],
+            "hit": false,
+            "firstExpectedRank": 2
+          }
+        }
+      },
+      {
+        "id": "q21",
+        "text": "server side rendering safe",
+        "expected": [
+          "ssrSafe",
+          "skipHydration"
+        ],
+        "featured": false,
+        "results": {
+          "bm25": {
+            "top": [
+              "createJSONStorage"
+            ],
+            "hit": false
+          },
+          "code": {
+            "top": [
+              "ssrSafe"
+            ],
+            "hit": true
+          },
+          "summary": {
+            "top": [
+              "ssrSafe"
+            ],
+            "hit": true
+          },
+          "fused": {
+            "top": [
+              "ssrSafe"
+            ],
+            "hit": true
+          },
+          "bge": {
+            "top": [
+              "ssrSafe",
+              "ssrSet",
+              "str"
+            ],
+            "hit": true,
+            "firstExpectedRank": 1
+          }
+        }
+      }
+    ]
+  },
+  "headline": {
+    "scoreboard": [
+      {
+        "codebase": "Rich",
+        "language": "Python",
+        "functions": 910,
+        "queries": 50,
+        "fusionOnly": 100,
+        "withRerank": 100,
+        "queryFile": "evals/rich_queries.json"
+      },
+      {
+        "codebase": "Zustand",
+        "language": "TypeScript",
+        "functions": 33,
+        "queries": 32,
+        "fusionOnly": 78,
+        "withRerank": 100,
+        "queryFile": "evals/zustand_queries.json"
+      },
+      {
+        "codebase": "FastAPI",
+        "language": "Python",
+        "functions": 1341,
+        "queries": 50,
+        "fusionOnly": 96,
+        "withRerank": 100,
+        "queryFile": "evals/fastapi_queries.json"
+      },
+      {
+        "codebase": "Retrofit",
+        "language": "Java",
+        "functions": 2224,
+        "queries": 50,
+        "fusionOnly": 78,
+        "withRerank": 100,
+        "queryFile": "evals/retrofit_queries.json"
+      },
+      {
+        "codebase": "Gson",
+        "language": "Java",
+        "functions": 3082,
+        "queries": 50,
+        "fusionOnly": 80,
+        "withRerank": 100,
+        "queryFile": "evals/gson_queries.json"
+      },
+      {
+        "codebase": "GORM",
+        "language": "Go",
+        "functions": 104,
+        "queries": 50,
+        "fusionOnly": 82,
+        "withRerank": 100,
+        "queryFile": "evals/gorm_queries.json"
+      },
+      {
+        "codebase": "OkHttp",
+        "language": "Java",
+        "functions": 253,
+        "queries": 50,
+        "fusionOnly": 86,
+        "withRerank": 98,
+        "queryFile": "evals/okhttp_queries.json"
+      },
+      {
+        "codebase": "Lodash",
+        "language": "JavaScript",
+        "functions": 745,
+        "queries": 50,
+        "fusionOnly": 64,
+        "withRerank": 96,
+        "queryFile": "evals/lodash_queries.json"
+      },
+      {
+        "codebase": "Fiber",
+        "language": "Go",
+        "functions": 374,
+        "queries": 50,
+        "fusionOnly": 74,
+        "withRerank": 92,
+        "queryFile": "evals/fiber_queries.json"
+      },
+      {
+        "codebase": "Echo",
+        "language": "Go",
+        "functions": 133,
+        "queries": 50,
+        "fusionOnly": 72,
+        "withRerank": 92,
+        "queryFile": "evals/echo_queries.json"
+      },
+      {
+        "codebase": "Express",
+        "language": "JavaScript",
+        "functions": 115,
+        "queries": 50,
+        "fusionOnly": 70,
+        "withRerank": 88,
+        "queryFile": "evals/express_queries.json"
+      },
+      {
+        "codebase": "Axios",
+        "language": "JavaScript",
+        "functions": 41,
+        "queries": 33,
+        "fusionOnly": 73,
+        "withRerank": 88,
+        "queryFile": "evals/axios_queries.json"
+      },
+      {
+        "codebase": "Requests",
+        "language": "Python",
+        "functions": 230,
+        "queries": 50,
+        "fusionOnly": 84,
+        "withRerank": 88,
+        "queryFile": "evals/requests_queries.json"
+      },
+      {
+        "codebase": "Flask",
+        "language": "Python",
+        "functions": 356,
+        "queries": 50,
+        "fusionOnly": 60,
+        "withRerank": 72,
+        "queryFile": "evals/flask_queries.json"
+      }
+    ],
+    "scoreboardFile": "RESEARCH_LOG.md",
+    "scoreboardSection": "Day 6 Part 2, Final Scoreboard (14 Codebases, 4 Languages)",
+    "ablation": [
+      {
+        "codebase": "GORM",
+        "queries": "plain-English",
+        "withRerank": 100,
+        "withoutRerank": 90
+      },
+      {
+        "codebase": "Fiber",
+        "queries": "plain-English",
+        "withRerank": 85,
+        "withoutRerank": 80
+      },
+      {
+        "codebase": "Lodash",
+        "queries": "plain-English",
+        "withRerank": 100,
+        "withoutRerank": 80
+      },
+      {
+        "codebase": "Express",
+        "queries": "generated",
+        "withRerank": 86,
+        "withoutRerank": 72
+      },
+      {
+        "codebase": "Flask",
+        "queries": "generated",
+        "withRerank": 74,
+        "withoutRerank": 64
+      },
+      {
+        "codebase": "Rich",
+        "queries": "plain-English",
+        "withRerank": 100,
+        "withoutRerank": 100
+      },
+      {
+        "codebase": "Zustand",
+        "queries": "generated",
+        "withRerank": 100,
+        "withoutRerank": 100
+      }
+    ],
+    "ablationLoggedAverages": {
+      "withRerank": 92.1,
+      "withoutRerank": 83.7
+    },
+    "ablationFile": "RESEARCH_LOG.md",
+    "ablationSection": "Day 7 Part 3, Reranking Impact",
+    "ablationShape": {
+      "configurations": 14,
+      "codebases": 7,
+      "runs": 98
+    },
+    "savedPerQuery": false
+  }
+}

@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowUp, Square, X } from 'lucide-react';
+import { ArrowUp, Square, X, Check, AppWindow } from 'lucide-react';
 import { CONCIERGE_COPY, clampMessages, sanitizeVoice } from '@/lib/conciergeContext';
 import { contactLinks } from '@/data/aboutMe';
 import { useChatStore } from '@/store/chatStore';
@@ -27,11 +27,20 @@ import { useOSStore } from '@/store/osStore';
 import { useMobileStore } from '@/store/mobileStore';
 import { TypingDots, StreamCaret } from '@/components/os/TypingDots';
 import { tween } from '@/lib/motion';
+import {
+  createActionStreamParser,
+  describeAction,
+  matchLocalIntent,
+  actionId,
+  type DevAction,
+} from '@/lib/devaiActions';
+import { runDevAction } from '@/lib/devaiExecute';
+import type { ChatAction } from '@/store/chatStore';
 
 const STARTERS = [
   'What do you build?',
   'How is your RAG different?',
-  'What have you shipped to production?',
+  'Show me Overhear working',
   'What roles are you open to?',
 ] as const;
 
@@ -63,6 +72,22 @@ export default function ChatPanel({
   const appendAssistant = useChatStore((s) => s.appendAssistant);
   const setStatus = useChatStore((s) => s.setStatus);
   const setSeed = useChatStore((s) => s.setSeed);
+  const addAction = useChatStore((s) => s.addAction);
+  const markActionDone = useChatStore((s) => s.markActionDone);
+
+  // Desktop runs an action as it arrives: the window opens beside the chat.
+  // The phone shows one app at a time, so there the visitor taps to run it.
+  const takeAction = useCallback(
+    (action: DevAction) => {
+      if (variant === 'mobile') {
+        addAction(action, 'pending');
+      } else {
+        runDevAction(action, 'desktop');
+        addAction(action, 'done');
+      }
+    },
+    [variant, addAction],
+  );
 
   const [input, setInput] = useState('');
   const [error, setError] = useState<Err>(null);
@@ -100,23 +125,38 @@ export default function ChatPanel({
         body: JSON.stringify({ messages: thread }),
         signal: ctrl.signal,
       });
-      if (res.status === 503) { setStatus('idle'); setError('offline'); return; }
+      if (res.status === 503) {
+        setStatus('idle');
+        setError('offline');
+        // No AI, but "show me Overhear" still has one obvious answer.
+        const ask = [...useChatStore.getState().messages].reverse().find((m) => m.role === 'user');
+        const local = ask ? matchLocalIntent(ask.content) : null;
+        if (local) {
+          startAssistant();
+          setStatus('idle');
+          takeAction(local);
+        }
+        return;
+      }
       if (res.status === 429) { setStatus('idle'); setError('rate_limited'); return; }
       if (!res.ok || !res.body) { setStatus('idle'); setError('error'); return; }
 
       startAssistant();
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      const feed = createActionStreamParser();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        appendAssistant(decoder.decode(value, { stream: true }));
+        const { text, actions } = feed(decoder.decode(value, { stream: true }));
+        if (text) appendAssistant(text);
+        actions.forEach(takeAction);
       }
       setStatus('idle');
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') { setStatus('idle'); setError('error'); }
     }
-  }, [appendAssistant, setStatus, startAssistant]);
+  }, [appendAssistant, setStatus, startAssistant, takeAction]);
 
   // Stop a reply in flight. A partial answer stays in the thread; a question
   // that never got an answer can be asked again with "Try again".
@@ -282,6 +322,15 @@ export default function ChatPanel({
                       ))
                     )}
                   </div>
+                  {m.actions && m.actions.length > 0 && (
+                    <ActionRows
+                      actions={m.actions}
+                      onRun={(ai, a) => {
+                        runDevAction(a, variant);
+                        markActionDone(i, ai);
+                      }}
+                    />
+                  )}
                 </div>
               );
             })}
@@ -377,6 +426,64 @@ export default function ChatPanel({
 
 const errAction = 'underline underline-offset-2 hover:text-text transition-colors';
 
+/**
+ * What DevAI did to the OS in this reply, one row per action. A run action
+ * says so and can be run again; a pending one (phone) is a button that runs
+ * it. Monochrome like the rest of the panel.
+ */
+function ActionRows({
+  actions,
+  onRun,
+}: {
+  actions: ChatAction[];
+  onRun: (index: number, action: DevAction) => void;
+}) {
+  const base = useId();
+  return (
+    <ul aria-label="Actions" className="flex flex-col gap-2 pt-1">
+      {actions.map(({ action, status }, ai) => {
+        const label = describeAction(action);
+        const doneId = `${base}-action-${ai}`;
+        return (
+          <li
+            key={actionId(action)}
+            data-testid="devai-action"
+            data-action={actionId(action)}
+            data-status={status}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui"
+          >
+            {status === 'done' ? (
+              <>
+                <span id={doneId} className="inline-flex items-center gap-2 text-text">
+                  <Check size={14} aria-hidden className="shrink-0 text-text-secondary" />
+                  {label.done}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRun(ai, action)}
+                  className="min-h-11 px-1 text-text-secondary underline underline-offset-2 hover:text-text transition-colors"
+                  aria-describedby={doneId}
+                >
+                  Open again
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onRun(ai, action)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-text transition-colors hover:border-text-secondary"
+              >
+                <AppWindow size={14} aria-hidden className="shrink-0 text-text-secondary" />
+                {label.todo}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string) => void }) {
   // The shell curve on the base token for the entrance; the children stagger
   // in just behind the container. Reduced-motion drops all movement and shows
@@ -407,7 +514,7 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
           transition={{ ...tween.base, delay: reduced ? 0 : 0.09 }}
           className="text-ui text-text-secondary max-w-[42ch]"
         >
-          Pick a question or type your own.
+          Pick a question, or ask me to open a project.
         </motion.p>
       </div>
 

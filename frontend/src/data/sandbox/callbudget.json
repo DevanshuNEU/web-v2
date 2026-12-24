@@ -1,0 +1,190 @@
+{
+  "source": {
+    "repo": "https://github.com/DevanshuNEU/callbudget",
+    "commit": "145a13a2c57991e9c628300f92cdf0acb24e8ae4",
+    "files": [
+      {
+        "path": "data/boston_pharmacies.json",
+        "tracked": true
+      },
+      {
+        "path": "data/shortage_calendar.json",
+        "tracked": true
+      },
+      {
+        "path": "README.md",
+        "tracked": true
+      },
+      {
+        "path": "scripts/build_chart.py",
+        "tracked": true
+      },
+      {
+        "path": "scripts/reliability_ablation.py",
+        "tracked": true
+      },
+      {
+        "path": "figures/ecf_flywheel.png",
+        "tracked": true
+      },
+      {
+        "path": "runs/ecf_curve.json",
+        "tracked": false
+      }
+    ],
+    "note": "runs/ecf_curve.json is gitignored in the public repo. It is the output of the tracked scripts/build_chart.py, which also renders the tracked figures/ecf_flywheel.png; rerunning that script at 145a13a with CALLBUDGET_OFFLINE=1 reproduces both byte for byte. The vote table is copied from README.md, which matches scripts/reliability_ablation.py rerun at the same commit.",
+    "framing": [
+      "simulated",
+      "19-pharmacy Boston pool",
+      "4.3 to 2.3 expected calls",
+      "call outcomes are synthetic",
+      "Real inputs are NPPES pharmacies, RxNorm and the FDA shortage window; call outcomes are synthetic, with zero PHI."
+    ]
+  },
+  "drug": {
+    "name": "Adderall XR 20 mg",
+    "rxcui": "861226",
+    "shortageStart": "2022-10-12",
+    "shortageSource": "openfda"
+  },
+  "pool": {
+    "recordsRead": 28,
+    "dedupKey": "name and ZIP",
+    "pharmacies": [
+      {
+        "name": "Atrius Health, Inc.",
+        "zip": "02116"
+      },
+      {
+        "name": "Atrius Health, Inc.",
+        "zip": "02109"
+      },
+      {
+        "name": "Atrius Health, Inc.",
+        "zip": "02215"
+      },
+      {
+        "name": "Beth Israel Lahey Health Pharmacy, Inc.",
+        "zip": "02215"
+      },
+      {
+        "name": "Bioscrip Pharamcy Inc",
+        "zip": "02116"
+      },
+      {
+        "name": "Blue Hill Pharmacy Llc",
+        "zip": "02121"
+      },
+      {
+        "name": "Boston Children'S Health Solutions Rx, Llc",
+        "zip": "02115"
+      },
+      {
+        "name": "Boston Children'S Healthsolutions Rx",
+        "zip": "02115"
+      },
+      {
+        "name": "Boston Health Care For The Homeless Program, Inc.",
+        "zip": "02118"
+      },
+      {
+        "name": "Boston Medical Center Corp",
+        "zip": "02118"
+      },
+      {
+        "name": "Boston Medical Center Corporation",
+        "zip": "02118"
+      },
+      {
+        "name": "Brigham & Womens Hospital, Inc.",
+        "zip": "02115"
+      },
+      {
+        "name": "Capsule Pharmacy Boston Llc",
+        "zip": "02116"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02116"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02114"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02111"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02215"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02118"
+      },
+      {
+        "name": "Cvs Pharmacy Inc",
+        "zip": "02108"
+      }
+    ]
+  },
+  "ecf": {
+    "seeds": 5,
+    "shufflesPerSeed": 400,
+    "headlineLevel": 15,
+    "levels": [
+      {
+        "historyPerPharmacy": 1,
+        "shuffled": 4.308,
+        "ranker": 4.9001
+      },
+      {
+        "historyPerPharmacy": 3,
+        "shuffled": 4.308,
+        "ranker": 3.7952
+      },
+      {
+        "historyPerPharmacy": 7,
+        "shuffled": 4.308,
+        "ranker": 2.6828
+      },
+      {
+        "historyPerPharmacy": 15,
+        "shuffled": 4.308,
+        "ranker": 2.2872
+      },
+      {
+        "historyPerPharmacy": 30,
+        "shuffled": 4.308,
+        "ranker": 2.3467
+      }
+    ]
+  },
+  "votes": {
+    "misreadPct": 25,
+    "pharmacies": 19,
+    "trialsPerPharmacy": 20,
+    "calls": 380,
+    "rows": [
+      {
+        "samples": 1,
+        "falseInStockPct": 10.2,
+        "abstainedPct": 26.6,
+        "decidedAccuracyPct": 78.1
+      },
+      {
+        "samples": 3,
+        "falseInStockPct": 0,
+        "abstainedPct": 69.2,
+        "decidedAccuracyPct": 100
+      },
+      {
+        "samples": 5,
+        "falseInStockPct": 0,
+        "abstainedPct": 51.3,
+        "decidedAccuracyPct": 99.5
+      }
+    ]
+  }
+}
