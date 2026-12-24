@@ -149,8 +149,9 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
                 placeholder="Search apps"
                 aria-label="Search apps"
                 // One accent ring on focus, drawn here instead of the global outline.
+                // 44px tall on touch so the field is a full finger target.
                 data-no-focus-ring
-                className="w-full rounded-[10px] bg-window/85 py-2 pl-9 pr-12 text-ui text-text
+                className="w-full rounded-[10px] bg-window/85 py-2 pl-9 pr-12 text-ui text-text touch:min-h-11
                            shadow-[0_0_0_0.5px_var(--edge)] outline-none placeholder:text-text-secondary
                            focus-visible:shadow-[0_0_0_2px_rgb(var(--color-accent))]"
               />

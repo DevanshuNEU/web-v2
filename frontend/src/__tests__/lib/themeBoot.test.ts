@@ -23,6 +23,7 @@ beforeEach(() => {
   localStorage.clear();
   root.className = '';
   delete root.dataset.palette;
+  delete root.dataset.fonts;
   root.removeAttribute('style');
 });
 
@@ -177,6 +178,12 @@ describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
     boot();
     expect(preload()).toBe('/wallpapers/zakim-dark-phone.webp');
+    expect(root.style.getPropertyValue('--boot-wallpaper')).toBe('url("/wallpapers/zakim-dark-phone.webp")');
+  });
+
+  it('leaves --boot-wallpaper unset on the desktop', () => {
+    boot();
+    expect(root.style.getPropertyValue('--boot-wallpaper')).toBe('');
   });
 
   it('preloads a picked still wallpaper, and nothing for a live one', () => {
@@ -185,5 +192,59 @@ describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
     document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
     boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-aurora', type: 'animated', theme: 'dark' } }, version: 3 });
     expect(preload()).toBeUndefined();
+  });
+});
+
+describe('THEME_BOOT_SCRIPT while the page is still loading', () => {
+  const preload = () => document.head.querySelector<HTMLLinkElement>('link[rel="preload"][as="image"]');
+  const setReadyState = (value: DocumentReadyState) =>
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => value });
+  const size = (w: number, h: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+    setReadyState('loading');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setReadyState('complete');
+  });
+
+  it('holds the wallpaper and the web font back on a phone until after the load event', () => {
+    size(390, 844);
+    boot();
+    expect(preload()).toBeNull();
+    expect(root.style.getPropertyValue('--boot-wallpaper')).toBe('');
+    expect(root.dataset.fonts).toBeUndefined();
+
+    window.dispatchEvent(new Event('load'));
+    vi.advanceTimersByTime(99);
+    expect(preload()).toBeNull();
+    expect(root.dataset.fonts).toBeUndefined();
+
+    vi.advanceTimersByTime(1);
+    expect(preload()?.getAttribute('href')).toBe('/wallpapers/zakim-dark-phone.webp');
+    expect(root.style.getPropertyValue('--boot-wallpaper')).toBe('url("/wallpapers/zakim-dark-phone.webp")');
+    expect(root.dataset.fonts).toBe('1');
+  });
+
+  it('does not hold anything back on a desktop', () => {
+    size(1440, 900);
+    boot();
+    // The desktop file follows Boston's sky, so match any phase.
+    expect(preload()?.getAttribute('href')).toMatch(/^\/wallpapers\/zakim-dark-desktop(-\w+)?\.webp$/);
+    expect(root.dataset.fonts).toBe('1');
+  });
+
+  it('does not wait when the page has already loaded', () => {
+    setReadyState('complete');
+    size(390, 844);
+    boot();
+    expect(preload()?.getAttribute('href')).toBe('/wallpapers/zakim-dark-phone.webp');
+    expect(root.dataset.fonts).toBe('1');
   });
 });

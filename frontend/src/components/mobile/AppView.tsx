@@ -20,7 +20,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, MessageSquare } from 'lucide-react';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import { getMobileApp } from '@/lib/mobileAppRegistry';
@@ -134,7 +134,7 @@ export default function AppView() {
   return (
     <AnimatePresence>
       {openAppType && (
-        <motion.div
+        <m.div
           key={openAppType}
           data-app-view={openAppType}
           tabIndex={-1}
@@ -242,7 +242,7 @@ export default function AppView() {
               </Suspense>
             </AppChromeContext.Provider>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

@@ -80,7 +80,7 @@ function Masthead({
 
   const linkBase =
     "about-focus about-link inline-flex items-center justify-center rounded-lg border px-3.5 " +
-    "text-ui font-medium transition-[color,background-color,filter] duration-fast ease-out";
+    "text-ui font-medium transition-[color,background-color,filter] duration-fast ease-out touch:min-h-11";
   // One filled button (the resume, what a recruiter came for); the rest are
   // outlined. Filled uses the accent fill and its own ink, never white.
   const filled = `${linkBase} border-transparent bg-accent-fill text-on-accent hover:brightness-95`;

@@ -23,6 +23,13 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+
+  // Next already rewrites lucide-react and recharts barrel imports to the
+  // single icon or chart file; phosphor is not on its default list. Listing
+  // it keeps one named icon from pulling the whole barrel into dev and build.
+  experimental: {
+    optimizePackageImports: ['@phosphor-icons/react'],
+  },
   
   // Optimize images for better performance
   images: {

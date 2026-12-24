@@ -5,7 +5,9 @@
  *
  * No fake status bar: the phone already draws a real one above the browser,
  * so a second clock cost 44px and repeated it. pt-safe clears the notch when
- * the page runs edge to edge (standalone / viewport-fit=cover).
+ * the page runs edge to edge (standalone / viewport-fit=cover). pl-safe and
+ * pr-safe do the same for the notch on a phone held sideways; both are 0 in
+ * portrait.
  *
  * Uses CSS scroll-snap for the horizontal page swipe (perf-friendly, no
  * Framer here per the plan's perf budget). A scroll listener keeps
@@ -61,7 +63,7 @@ export default function HomeScreen({ onOpenApp, inert = false }: HomeScreenProps
   };
 
   return (
-    <div inert={inert} className="absolute inset-0 flex flex-col text-on-wall touch-pan-x">
+    <div inert={inert} className="absolute inset-0 flex flex-col pl-safe pr-safe text-on-wall touch-pan-x">
       <div className="pt-safe flex-shrink-0" />
 
       {/* Pages */}

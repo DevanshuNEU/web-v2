@@ -30,7 +30,8 @@ describe('AppLibraryPage', () => {
   it('shows inline Spotlight results (with an Ask row) when typing', async () => {
     render(<AppLibraryPage />);
     await userEvent.type(screen.getByLabelText('Search apps or ask a question'), 'terminal');
-    expect(screen.getByText('Ask AI')).toBeInTheDocument();
+    // The results are a lazy chunk, so they appear a tick after typing.
+    expect(await screen.findByText('Ask AI')).toBeInTheDocument();
     expect(screen.getByText('Apps')).toBeInTheDocument();
   });
 

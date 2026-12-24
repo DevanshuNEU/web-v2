@@ -4,7 +4,7 @@ import { useAnalyticsStore } from '@/store/analyticsStore';
 
 const reset = () => {
   useMobileStore.setState({
-    locked: true,
+    locked: false,
     currentPage: 0,
     openApps: [],
     openAppType: null,
@@ -15,11 +15,13 @@ const reset = () => {
 describe('mobileStore', () => {
   beforeEach(reset);
 
-  it('starts locked', () => {
-    expect(useMobileStore.getState().locked).toBe(true);
+  it('starts unlocked, on the home screen', () => {
+    expect(useMobileStore.getState().locked).toBe(false);
   });
 
-  it('unlocks', () => {
+  it('unlocks after a lock', () => {
+    useMobileStore.getState().lock();
+    expect(useMobileStore.getState().locked).toBe(true);
     useMobileStore.getState().unlock();
     expect(useMobileStore.getState().locked).toBe(false);
   });

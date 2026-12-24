@@ -1,5 +1,6 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   darkMode: 'class',
@@ -169,7 +170,16 @@ const config: Config = {
       }
     },
   },
-  plugins: [tailwindcssAnimate],
+  plugins: [
+    tailwindcssAnimate,
+    // touch: styles for a coarse primary pointer (tablets, touch screens), so
+    // the desktop shell can grow its targets to 44px without touching the
+    // mouse layout. A variant rather than a `screens` entry, because an object
+    // screen turns off the max-sm and max-[400px] variants the site pages use.
+    plugin(({ addVariant }) => {
+      addVariant('touch', '@media (pointer: coarse)');
+    }),
+  ],
 };
 
 export default config;

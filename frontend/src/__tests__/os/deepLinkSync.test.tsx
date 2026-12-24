@@ -29,7 +29,7 @@ beforeEach(() => {
   useOSStore.setState({ windows: [], activeWindowId: null, nextZIndex: 1000, windowCounter: 1, isBooted: true });
   useDeepLinkStore.setState({ items: {} });
   useHandoffStore.setState({ pendingProject: null, pendingPost: null, pendingPath: null });
-  useMobileStore.setState({ locked: true, lockedByUser: false, openAppType: null, openApps: [] });
+  useMobileStore.setState({ locked: false, openAppType: null, openApps: [] });
   const spy = vi.spyOn(window.history, 'pushState');
   pushes = () => spy.mock.calls.length;
 });

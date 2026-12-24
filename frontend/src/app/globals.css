@@ -253,6 +253,34 @@ body:has([data-os-root]) {
   width: 100vw;
 }
 
+/* Shell gate. The server cannot see the screen, so it renders the phone home
+   screen inside [data-shell="pending"] and lets CSS decide who sees it: the
+   same test as lib/shellChoice.ts (narrower than 768px, or a touch screen
+   whose short side is under 500px). A phone paints its home screen from the
+   HTML; a desktop paints nothing until its own shell mounts. Once React has
+   chosen, DesktopHome sets data-shell to "phone" or swaps in the desktop. */
+[data-shell="pending"] {
+  display: none;
+}
+@media (max-width: 767px), (pointer: coarse) and (max-width: 499px), (pointer: coarse) and (max-height: 499px) {
+  [data-shell="pending"] {
+    display: block;
+  }
+}
+
+/* Fonts gate (lib/themeBoot.ts sets data-fonts). Until then --font-ui is the
+   system stack, which also stops the browser fetching Mona Sans for the first
+   frame of a phone. Specificity beats the class next/font puts on <html>. */
+html:not([data-fonts]) {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Mono before hydration: the server-rendered phone wallpaper turns gray from
+   the first frame (the boot script sets data-palette). */
+[data-palette="mono"] [data-phone-wallpaper] {
+  filter: grayscale(1);
+}
+
 /* ============================================
    EDITORIAL TYPE (component layer)
    Component classes sit in @layer components, which Tailwind emits BEFORE
@@ -770,6 +798,9 @@ body:has([data-os-root]) {
 }
 .about-rail-row {
   padding: 6px 10px;
+}
+@media (pointer: coarse) {
+  .about-rail-row { min-height: 44px; }
 }
 
 /* Visible keyboard focus for every interactive About element (WCAG 2.4.7):

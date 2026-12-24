@@ -7,8 +7,8 @@ import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { INSTANT, dur, ease, tween } from '@/lib/motion';
 import { getDockIconRect } from '@/lib/dockRegistry';
-import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
-import { DEFAULT_MIN_SIZE, type ResizeDir } from '@/lib/windowGeometry';
+import { DOCK_H } from '@/lib/windowSnap';
+import { DEFAULT_MIN_SIZE, menuBarHeight, type ResizeDir } from '@/lib/windowGeometry';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import { useWindowDrag } from '@/hooks/useWindowDrag';
 import { useWindowResize } from '@/hooks/useWindowResize';
@@ -126,12 +126,14 @@ export default function Window({ window, children }: WindowProps) {
     minimizeWindow(window.id);
   };
 
+  // A maximized window starts under the menu bar, which is taller on touch.
+  const menuBarH = menuBarHeight();
   const windowStyle = window.isMaximized
     ? {
         left: 0,
-        top: MENUBAR_H,
+        top: menuBarH,
         width: '100vw',
-        height: `calc(100vh - ${MENUBAR_H}px - ${DOCK_H}px)`,
+        height: `calc(100vh - ${menuBarH}px - ${DOCK_H}px)`,
       }
     : {
         left: window.position.x,
@@ -213,12 +215,14 @@ export default function Window({ window, children }: WindowProps) {
           maximizeWindow(window.id);
         }}
       >
-        {/* Traffic-light controls. 12px dots inside 20px hit areas. In mono
-            the three dots share one shade that passes 3:1 and always show
-            their glyph, since color can't tell them apart; in Color the glyphs
-            appear on hover or keyboard focus like macOS, and an inactive
-            window's lights go grey with no glyph. */}
-        <div className="group/lights -ml-1 flex items-center">
+        {/* Traffic-light controls. 12px dots inside 20px hit areas, or 44px
+            ones side by side on touch so a finger lands on one light only. In
+            mono the three dots share one shade that passes 3:1 and always
+            show their glyph, since color can't tell them apart; in Color the
+            glyphs appear on hover or keyboard focus like macOS, and an
+            inactive window's lights go grey with no glyph. Touch has no hover,
+            so there the glyphs on the front window always show. */}
+        <div className="group/lights -ml-1 flex items-center touch:-ml-3">
           {TRAFFIC_LIGHTS.map(({ kind, Icon, size, fill, glyph }) => {
             const label = kind === 'close'
               ? 'Close'
@@ -238,7 +242,7 @@ export default function Window({ window, children }: WindowProps) {
                 }}
                 title={label}
                 aria-label={`${label} ${title}`}
-                className="group/btn grid h-5 w-5 place-items-center rounded-full"
+                className="group/btn grid h-5 w-5 place-items-center rounded-full touch:h-11 touch:w-11"
               >
                 <span
                   aria-hidden
@@ -265,8 +269,8 @@ export default function Window({ window, children }: WindowProps) {
                       style={mono ? undefined : { color: glyph }}
                       className={`transition-opacity ${
                         mono
-                          ? 'text-white opacity-70 group-hover/lights:opacity-100 group-focus-within/lights:opacity-100 dark:text-black'
-                          : 'opacity-0 group-hover/lights:opacity-100 group-focus-within/lights:opacity-100'
+                          ? 'text-white opacity-70 group-hover/lights:opacity-100 group-focus-within/lights:opacity-100 touch:opacity-100 dark:text-black'
+                          : 'opacity-0 group-hover/lights:opacity-100 group-focus-within/lights:opacity-100 touch:opacity-100'
                       }`}
                     />
                   )}

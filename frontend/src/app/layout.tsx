@@ -2,7 +2,7 @@
  * Root Layout
  * 
  * App-wide providers and configuration:
- * - PostHog analytics
+ * - PostHog analytics (loads after the page is idle)
  * - Vercel analytics
  * - Theme provider
  * - Toast notifications
@@ -12,8 +12,8 @@ import type { Metadata, Viewport } from "next";
 import { Mona_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { PostHogProvider } from "@/components/providers/PostHogProvider";
-import { Toaster } from "@/components/ui/sonner";
+import { PostHogLoader } from "@/components/providers/PostHogProvider";
+import { DeferredToaster } from "@/components/providers/DeferredToaster";
 import { Analytics } from "@vercel/analytics/react";
 import { SITE_URL, SITE_DESCRIPTION, HOME_TITLE, ROLE_LINE } from "@/lib/site";
 import { THEME_BOOT_SCRIPT } from "@/lib/themeBoot";
@@ -27,7 +27,9 @@ const monaSans = Mona_Sans({
   subsets: ["latin"],
   axes: ["wdth"],
   display: "swap",
-  preload: true,
+  // Not preloaded: lib/themeBoot.ts and globals.css hold the font back on a
+  // phone until the page has loaded, so the first frame is not waiting on it.
+  preload: false,
 });
 
 // Monospace appears only in Terminal and code, so it is not preloaded.
@@ -130,13 +132,12 @@ export default function RootLayout({
         <meta name="google-site-verification" content="F3zO-86yLvebJBNNSRX5vrSEOmQrQVsvZ3Dx5NEJXkI" />
       </head>
       <body className="antialiased">
-        <PostHogProvider>
-          <ThemeProvider>
-            {children}
-            <Toaster />
-          </ThemeProvider>
-        </PostHogProvider>
+        <ThemeProvider>
+          {children}
+          <DeferredToaster />
+        </ThemeProvider>
 
+        <PostHogLoader />
         <Analytics />
       </body>
     </html>

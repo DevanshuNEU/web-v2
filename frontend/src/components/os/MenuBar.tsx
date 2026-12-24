@@ -70,12 +70,14 @@ export default function MenuBar() {
   const isDark = mode === 'dark';
 
   // One ink for everything on the bar: it sits straight on the wallpaper,
-  // over a short shade fade in dark mode (globals.css, SLICE D).
+  // over a short shade fade in dark mode (globals.css, SLICE D). On touch the
+  // bar is 44px and every control fills its height, so each one is a full
+  // finger target; windowGeometry.menuBarHeight() keeps windows below it.
   return (
     <div
       role="banner"
       aria-label="System menu bar"
-      className="menu-bar fixed top-0 inset-x-0 h-7 flex items-center justify-between gap-4 px-4 select-none text-ui text-on-wall"
+      className="menu-bar fixed top-0 inset-x-0 h-7 touch:h-11 flex items-center justify-between gap-4 px-4 select-none text-ui text-on-wall"
       style={{ zIndex: Z.menuBar }}
     >
       {/* Left: the owner's name, always, then the focused app like macOS */}
@@ -107,7 +109,8 @@ export default function MenuBar() {
           href={plainHref}
           title={plainHref}
           className="flex h-6 items-center whitespace-nowrap rounded-md px-2
-                     hover:bg-on-wall/10 transition-colors duration-150"
+                     hover:bg-on-wall/10 transition-colors duration-150
+                     touch:h-11 touch:px-3"
         >
           Plain version
         </a>
@@ -119,7 +122,8 @@ export default function MenuBar() {
           aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
           aria-haspopup="dialog"
           className="flex h-6 items-center gap-1.5 rounded-md px-2
-                     hover:bg-on-wall/10 transition-colors duration-150 cursor-pointer"
+                     hover:bg-on-wall/10 transition-colors duration-150 cursor-pointer
+                     touch:h-11 touch:px-3"
         >
           <Search size={14} strokeWidth={2} aria-hidden />
           <span>Search</span>
@@ -134,7 +138,7 @@ export default function MenuBar() {
         <button
           onClick={handleSoundToggle}
           className="flex items-center justify-center w-7 h-6 rounded-md cursor-pointer
-                     hover:bg-on-wall/10 transition-colors duration-150"
+                     hover:bg-on-wall/10 transition-colors duration-150 touch:h-11 touch:w-11 touch:shrink-0"
           title={soundOn ? 'Mute sounds' : 'Unmute sounds'}
           aria-label={soundOn ? 'Mute sounds' : 'Unmute sounds'}
           aria-pressed={soundOn}
@@ -149,7 +153,8 @@ export default function MenuBar() {
         <button
           onClick={handleThemeToggle}
           className="flex items-center justify-center w-7 h-6 rounded-md
-                     hover:bg-on-wall/10 transition-colors duration-150 cursor-pointer"
+                     hover:bg-on-wall/10 transition-colors duration-150 cursor-pointer
+                     touch:h-11 touch:w-11 touch:shrink-0"
           title={isDark ? 'Light mode' : 'Dark mode'}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         >
