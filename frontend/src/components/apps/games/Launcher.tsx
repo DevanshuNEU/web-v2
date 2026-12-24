@@ -58,14 +58,14 @@ function Place({
       onBlur={() => onActive(false)}
       data-testid="index-row"
       data-place={card.id}
-      className="group flex min-h-[124px] w-full flex-col justify-center rounded-[12px] px-4 text-left
+      className="group flex min-h-[118px] w-full flex-col justify-center rounded-[12px] px-4 text-left
                  transition-[background-color] duration-fast ease-out active:bg-white/[0.04]
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent
                  [@container(min-width:640px)]:min-h-0 [@container(min-width:640px)]:justify-end [@container(min-width:640px)]:px-3"
     >
       <span
         data-words
-        className="block max-w-[56%] [@container(min-width:640px)]:h-[132px] [@container(min-width:640px)]:max-w-none [@container(min-width:900px)]:px-2"
+        className="block max-w-[52%] [@container(min-width:640px)]:h-[132px] [@container(min-width:640px)]:max-w-none [@container(min-width:900px)]:px-2"
       >
         <span
           aria-hidden
@@ -154,12 +154,14 @@ export default function Launcher({
           w: button.offsetWidth,
           h: button.offsetHeight,
           words: grid.offsetTop + (words?.offsetTop ?? button.offsetTop),
+          wordsRight: grid.offsetLeft + (words ? words.offsetLeft + words.offsetWidth : 0),
         };
       }
       layoutRef.current = {
         w: scene.offsetWidth,
         h: scene.offsetHeight,
         columns: places.bridge.y === places.platformer.y,
+        header: grid.offsetTop,
         places,
       };
       setMeasured(n => n + 1);
@@ -207,7 +209,7 @@ export default function Launcher({
 
         <div
           ref={gridRef}
-          className="relative grid flex-1 auto-rows-fr grid-cols-1 p-1 pt-2 [@container(min-width:640px)]:min-h-[268px] [@container(min-width:640px)]:grid-cols-4 [@container(min-width:640px)]:px-3"
+          className="relative grid flex-1 auto-rows-fr grid-cols-1 p-1 pt-8 [@container(min-width:640px)]:pt-2 [@container(min-width:640px)]:min-h-[268px] [@container(min-width:640px)]:grid-cols-4 [@container(min-width:640px)]:px-3"
         >
           {PLACES.map(({ id, line }) => {
             const card = GAMES.find(g => g.id === id)!;

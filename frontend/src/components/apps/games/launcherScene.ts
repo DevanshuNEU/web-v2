@@ -24,19 +24,23 @@ export interface Box {
   h: number;
   /** Top of the words. In columns they sit on the river under the picture. */
   words: number;
+  /** Right edge of the words. Stacked, the picture keeps clear of it. */
+  wordsRight: number;
 }
 
 export interface Layout {
   w: number;
   h: number;
   columns: boolean;
+  /** Bottom of the headline. */
+  header: number;
   places: Record<PlayableId, Box>;
 }
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 /** Where each place stands, worked out from its box. */
-function plan({ columns, places, w, h }: Layout) {
+function plan({ columns, places, w, h, header }: Layout) {
   const { platformer: main, bridge, snake, stacker } = places;
   if (columns) {
     const horizon = main.words - 10;
@@ -79,8 +83,11 @@ function plan({ columns, places, w, h }: Layout) {
   }
   const picture = (box: Box) => ({ x: box.x + box.w * 0.55, w: box.w * 0.45 - 12 });
   const p = { main: picture(main), bridge: picture(bridge), snake: picture(snake), stacker: picture(stacker) };
-  const boardW = Math.min(p.main.w, (main.h - 34) * 1.6, 220);
-  const board = { x: p.main.x + (p.main.w - boardW) / 2, y: main.y + Math.max(8, (main.h - boardW * 0.625) / 2 - 6), w: boardW, h: boardW * 0.625 };
+  // The billboard fits between the words and the edge. Its lamp rail sticks
+  // out 8px each side, and 12px of sky stays between the rail and the words.
+  const room = { left: main.wordsRight + 20, right: w - 16 };
+  const boardW = Math.min(room.right - room.left, (main.h - 34) * 1.6, 220);
+  const board = { x: (room.left + room.right - boardW) / 2, y: main.y + Math.max(8, (main.h - boardW * 0.625) / 2 - 6), w: boardW, h: boardW * 0.625 };
   const deck = bridge.y + bridge.h - 16;
   return {
     horizon: deck,
@@ -88,7 +95,8 @@ function plan({ columns, places, w, h }: Layout) {
     top: main.y,
     area: main.h,
     scale: 1,
-    moon: { x: main.x + main.w * 0.46, y: main.y + 8, r: 9 },
+    // Halfway between the headline and the first words, clear of both.
+    moon: { x: main.x + main.w * 0.46, y: (header + main.words) / 2, r: 9 },
     board,
     roof: board.y + board.h + 24,
     bridge: { x: p.bridge.x - 22, width: p.bridge.w + 30, top: bridge.y + 8, deck, water: deck + 14 },
