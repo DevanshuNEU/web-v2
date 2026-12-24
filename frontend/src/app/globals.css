@@ -7,6 +7,12 @@
    ============================================ */
 
 :root {
+  /* Motion: one curve, three durations (lib/motion.ts mirrors these). */
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-fast: 150ms;
+  --dur-base: 280ms;
+  --dur-slow: 420ms;
+
   /* Zakim, light: the bridge in early morning. Opaque window, one raised
      step, one border. Contrast (WCAG): text 15.4:1 on the window, secondary
      6.4:1 on the window and 5.8:1 on raised, accent text 6.5:1 on the window

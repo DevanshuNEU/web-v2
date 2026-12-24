@@ -120,10 +120,31 @@ const config: Config = {
         '9xl': ['var(--text-name)',   { lineHeight: 'var(--leading-name)' }],
       },
 
+      // Motion: one curve and three durations (globals.css --ease-out and
+      // --dur-*, lib/motion.ts). The stock steps are remapped onto them so no
+      // class can pick an off-system timing.
+      transitionTimingFunction: {
+        DEFAULT: 'var(--ease-out)',
+        out: 'var(--ease-out)',
+      },
+      transitionDuration: {
+        DEFAULT: 'var(--dur-fast)',
+        fast: 'var(--dur-fast)',
+        base: 'var(--dur-base)',
+        slow: 'var(--dur-slow)',
+        '75': 'var(--dur-fast)',
+        '100': 'var(--dur-fast)',
+        '150': 'var(--dur-fast)',
+        '200': 'var(--dur-base)',
+        '300': 'var(--dur-base)',
+        '500': 'var(--dur-slow)',
+        '700': 'var(--dur-slow)',
+      },
+
       animation: {
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'slide-up': 'slideUp 0.4s ease-out',
-        'scale-in': 'scaleIn 0.3s ease-out',
+        'fade-in': 'fadeIn var(--dur-base) var(--ease-out)',
+        'slide-up': 'slideUp var(--dur-slow) var(--ease-out)',
+        'scale-in': 'scaleIn var(--dur-base) var(--ease-out)',
       },
       
       keyframes: {

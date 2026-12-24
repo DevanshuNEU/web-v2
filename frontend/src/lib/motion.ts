@@ -31,11 +31,38 @@ export const spring = {
   bubble: { type: 'spring', damping: 18, stiffness: 240, mass: 0.7 },
 } satisfies Record<string, Transition>;
 
-/** Easing curves (cubic-bezier control points). */
+/**
+ * The one easing curve: fast out, long settle, no overshoot. Mirrored in
+ * globals.css as --ease-out and in Tailwind as the default `ease` and
+ * `ease-out` classes, so CSS and framer-motion move the same way.
+ */
 export const ease = {
-  /** Stripe's most-used curve on stripe.com: fast out, long settle. */
+  out: [0.25, 1, 0.5, 1],
+  /** @deprecated Same curve as `out`; kept so older imports keep working. */
   stripe: [0.25, 1, 0.5, 1],
 } as const;
+
+/**
+ * The three durations, in seconds (framer-motion's unit). Mirrored in
+ * globals.css as --dur-fast, --dur-base and --dur-slow, and in Tailwind as
+ * `duration-fast`, `duration-base` and `duration-slow`.
+ *
+ * - fast: micro feedback (hover, press, a close).
+ * - base: components (a window opening, a menu, Spotlight).
+ * - slow: spatial moves (minimize to the dock, phone screens sliding).
+ */
+export const dur = {
+  fast: 0.15,
+  base: 0.28,
+  slow: 0.42,
+} as const;
+
+/** Ready-made tweens on the one curve. Prefer these over springs in the shell. */
+export const tween = {
+  fast: { type: 'tween', duration: dur.fast, ease: ease.out },
+  base: { type: 'tween', duration: dur.base, ease: ease.out },
+  slow: { type: 'tween', duration: dur.slow, ease: ease.out },
+} satisfies Record<string, Transition>;
 
 /** Collapses any animation to no perceptible motion (reduced-motion path). */
 export const INSTANT: Transition = { duration: 0 };
