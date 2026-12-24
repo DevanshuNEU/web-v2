@@ -1,5 +1,17 @@
 import { create } from 'zustand';
 import type { ChatMessage } from '@/lib/conciergeContext';
+import type { DevAction } from '@/lib/devaiActions';
+
+/** An OS action DevAI proposed in a reply: run, or waiting for a tap (phone). */
+export interface ChatAction {
+  action: DevAction;
+  status: 'done' | 'pending';
+}
+
+/** A turn as the panel shows it. Only role and content go to the API. */
+export interface ChatTurn extends ChatMessage {
+  actions?: ChatAction[];
+}
 
 /**
  * Conversation state for the Chat app. Session-only (not persisted to
@@ -9,7 +21,7 @@ import type { ChatMessage } from '@/lib/conciergeContext';
 export type ChatStatus = 'idle' | 'thinking' | 'streaming';
 
 interface ChatStore {
-  messages: ChatMessage[];
+  messages: ChatTurn[];
   status: ChatStatus;
   /** A question handed off from Spotlight / Terminal, consumed on mount. */
   seed: string | null;
@@ -19,6 +31,10 @@ interface ChatStore {
   /** Push an empty assistant turn to stream deltas into. */
   startAssistant: () => void;
   appendAssistant: (delta: string) => void;
+  /** Attach an action to the latest assistant turn. */
+  addAction: (action: DevAction, status: ChatAction['status']) => void;
+  /** Mark an action as run (the phone runs them on a tap). */
+  markActionDone: (messageIndex: number, actionIndex: number) => void;
   /** Drop the trailing assistant turn (used to undo a placeholder on error). */
   dropLastAssistant: () => void;
   setSeed: (q: string | null) => void;
@@ -50,6 +66,29 @@ export const useChatStore = create<ChatStore>((set) => ({
           break;
         }
       }
+      return { messages };
+    }),
+
+  addAction: (action, status) =>
+    set((s) => {
+      const messages = s.messages.slice();
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        if (messages[i].role === 'assistant') {
+          messages[i] = { ...messages[i], actions: [...(messages[i].actions ?? []), { action, status }] };
+          break;
+        }
+      }
+      return { messages };
+    }),
+
+  markActionDone: (messageIndex, actionIndex) =>
+    set((s) => {
+      const turn = s.messages[messageIndex];
+      if (!turn?.actions?.[actionIndex]) return {};
+      const messages = s.messages.slice();
+      const actions = turn.actions.slice();
+      actions[actionIndex] = { ...actions[actionIndex], status: 'done' };
+      messages[messageIndex] = { ...turn, actions };
       return { messages };
     }),
 

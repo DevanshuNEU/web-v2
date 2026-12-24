@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildConciergeSystem, MAX_QUERY_LENGTH, sanitizeVoice, clampMessages } from '@/lib/conciergeContext';
+import { buildDevTools, DEVAI_TOOL_RULES, encodeActionFrame, stripMarks, MAX_ACTIONS_PER_REPLY } from '@/lib/devaiActions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,6 +73,15 @@ async function getLimiter(): Promise<Limiter> {
   return limiterPromise;
 }
 
+let cachedTools: ReturnType<typeof buildDevTools> | null = null;
+let cachedSystem: string | null = null;
+function getTools() {
+  return (cachedTools ??= buildDevTools());
+}
+function getSystem() {
+  return (cachedSystem ??= `${buildConciergeSystem()}\n\n${DEVAI_TOOL_RULES}`);
+}
+
 export async function POST(req: NextRequest) {
   // Hard gate: without a key the concierge is "offline" and the UI falls back.
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -118,6 +128,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
   }
 
+  // Built once per instance and byte-stable, so tools + system stay one cached
+  // prefix: the tool definitions cost ~0.1x after the first request.
+  const tools = getTools();
+
   let stream: ReturnType<Anthropic['messages']['stream']>;
   try {
     const client = new Anthropic();
@@ -126,29 +140,56 @@ export async function POST(req: NextRequest) {
       max_tokens: MAX_TOKENS,
       // Grounding lives in a cached system block: stable prefix, so repeat
       // questions read it at ~0.1x input cost instead of re-billing it.
+      // Client tools: the browser runs them (open a window, focus a project).
+      // There is no tool_result round trip, so a reply is still one request.
+      tools,
+      tool_choice: { type: 'auto' },
       system: [
         {
           type: 'text',
-          text: buildConciergeSystem(),
+          text: getSystem(),
           cache_control: { type: 'ephemeral' },
         },
       ],
-      messages: thread,
+      // Only role and content go to the API, whatever else the client sent.
+      messages: thread.map((m) => ({ role: m.role, content: m.content })),
     });
   } catch (err) {
     console.error('Concierge request setup failed:', err);
     return NextResponse.json({ error: 'concierge_failed' }, { status: 500 });
   }
 
-  // Stream only the text deltas as plain text — the client just appends them.
+  // Stream text deltas as plain text; each finished tool call goes out as one
+  // action frame (see lib/devaiActions.ts) that the browser validates and runs.
   const encoder = new TextEncoder();
   const readable = new ReadableStream<Uint8Array>({
     async start(controller) {
+      const toolJson = new Map<number, { name: string; json: string }>();
+      let sent = 0;
       try {
         for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-            // Strip em/en dashes server-side too (defense in depth).
-            controller.enqueue(encoder.encode(sanitizeVoice(event.delta.text)));
+          if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
+            toolJson.set(event.index, { name: event.content_block.name, json: '' });
+          } else if (event.type === 'content_block_delta') {
+            if (event.delta.type === 'text_delta') {
+              // Strip em/en dashes server-side too (defense in depth), and the
+              // frame marker so text can never pose as an action.
+              controller.enqueue(encoder.encode(stripMarks(sanitizeVoice(event.delta.text))));
+            } else if (event.delta.type === 'input_json_delta') {
+              const call = toolJson.get(event.index);
+              if (call) call.json += event.delta.partial_json;
+            }
+          } else if (event.type === 'content_block_stop') {
+            const call = toolJson.get(event.index);
+            if (call && sent < MAX_ACTIONS_PER_REPLY) {
+              toolJson.delete(event.index);
+              let input: unknown = null;
+              try { input = JSON.parse(call.json || '{}'); } catch { input = null; }
+              if (input) {
+                controller.enqueue(encoder.encode(encodeActionFrame(call.name, input)));
+                sent += 1;
+              }
+            }
           }
         }
         controller.close();

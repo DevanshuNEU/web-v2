@@ -41,6 +41,7 @@ import { useMobileStore } from '@/store/mobileStore';
 import { projectSlugFromKey } from '@/lib/deepLink';
 import { openAppWindow } from '@/lib/windowFocus';
 import { getPostsForProject } from '@/data/posts';
+import ProjectSandbox, { hasSandbox } from '@/components/sandbox';
 
 // Neutral graphite used for language dots in mono. The language NAME carries
 // the meaning, so hue is decorative here.
@@ -607,6 +608,12 @@ function ProjectDetail({ project, size = 'desktop' }: { project: Project; size?:
           </dl>
         )}
       </header>
+
+      {hasSandbox(project.name) && (
+        <div className="mt-12 max-w-[60rem]">
+          <ProjectSandbox projectKey={project.name} />
+        </div>
+      )}
 
       <div className="mt-12 flex flex-col gap-10 max-w-[68ch]">
         {more.length > 0 && (

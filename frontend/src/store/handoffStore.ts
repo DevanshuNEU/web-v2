@@ -16,6 +16,9 @@ interface HandoffStore {
   /** Post slug for the Writing app to show. */
   pendingPost: string | null;
   setPendingPost: (slug: string | null) => void;
+  /** projectMeta key whose live sandbox the Projects app should scroll to. */
+  pendingSandbox: string | null;
+  setPendingSandbox: (key: string | null) => void;
 }
 
 export const useHandoffStore = create<HandoffStore>((set) => ({
@@ -25,4 +28,6 @@ export const useHandoffStore = create<HandoffStore>((set) => ({
   setPendingPath: (pendingPath) => set({ pendingPath }),
   pendingPost: null,
   setPendingPost: (pendingPost) => set({ pendingPost }),
+  pendingSandbox: null,
+  setPendingSandbox: (pendingSandbox) => set({ pendingSandbox }),
 }));

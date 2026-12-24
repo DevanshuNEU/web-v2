@@ -9,6 +9,8 @@ import MetaLabel from '@/components/editorial/MetaLabel';
 import { PERSON_NAME, ROLE_LINE } from '@/lib/site';
 import JsonLd from '@/components/seo/JsonLd';
 import { graph, projectNode, breadcrumbNode } from '@/lib/structuredData';
+import ProjectSandbox from '@/components/sandbox';
+import { SANDBOX_PROJECTS } from '@/lib/devaiActions';
 
 type Params = { slug: string };
 
@@ -110,6 +112,12 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         )}
         {!meta.repoUrl && <span className="text-text-secondary">Code not public</span>}
       </p>
+
+      {(SANDBOX_PROJECTS as readonly string[]).includes(found.key) && (
+        <div className="mt-12">
+          <ProjectSandbox projectKey={found.key} headingLevel={2} />
+        </div>
+      )}
 
       {meta.descriptionOverride && (
         <Section label="Overview">
