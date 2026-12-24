@@ -132,30 +132,40 @@ describe('useGameLoop', () => {
   });
 });
 
-describe('Sigma Snake, a full round', () => {
-  it('starts, crashes into the wall, shows a fail line and the leaderboard card', async () => {
+describe('Amber Line, a full round', () => {
+  // jsdom lays nothing out, and the scene waits for a box before it moves.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('starts, crashes into the wall, says so and shows the leaderboard card', async () => {
     render(<GamesApp variant="mobile" />);
     await userEvent.click(screen.getByText('Amber Line'));
-    expect(await screen.findByRole('heading', { name: 'Sigma Snake' })).toBeInTheDocument();
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
-    expect(screen.getByRole('button', { name: 'Sound off' })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Amber Line' })).toBeInTheDocument();
+    const realTimeout = globalThis.setTimeout;
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+    // The scene's loop started on a real frame; let it land so the next one is faked.
+    await act(() => new Promise(done => { realTimeout(done, 60); }));
+    expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Start the line' }));
     // Chill speed: 220ms a move from x = 10 heading right, the wall is 10 moves away.
     await act(async () => { vi.advanceTimersByTime(4000); });
-    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run it again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'See the board' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/Game over/);
+    expect(screen.getByRole('status')).toHaveTextContent(/Run over/);
   });
 
   it('pauses when she switches apps', async () => {
     render(<GamesApp variant="mobile" />);
     await userEvent.click(screen.getByText('Amber Line'));
-    await screen.findByRole('heading', { name: 'Sigma Snake' });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]);
+    await screen.findByRole('heading', { name: 'Amber Line' });
+    fireEvent.click(screen.getByRole('button', { name: 'Start the line' }));
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
-    expect(screen.getByRole('heading', { name: 'Paused' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Holding at the platform.' })).toBeInTheDocument();
   });
 });
 
