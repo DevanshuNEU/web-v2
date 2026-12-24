@@ -217,6 +217,7 @@ const createAppUsageRecord = (appType: AppType): AppUsageRecord => ({
 const ALL_APP_TYPES: AppType[] = [
   'about-me',
   'projects', 
+  'writing',
   'skills-dashboard',
   'analytics',
   'contact',

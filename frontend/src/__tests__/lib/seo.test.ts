@@ -89,7 +89,7 @@ describe('robots', () => {
     }
     for (const x of rules) {
       expect(x.allow).toBe('/');
-      expect(x.disallow).toEqual(['/api/', '/mobile-preview']);
+      expect(x.disallow).toEqual(['/api/', '/mobile-preview', '/open']);
     }
   });
 

@@ -22,6 +22,11 @@ export const appLabels: Record<string, { title: string; windowTitle: string; des
     windowTitle: 'Projects',
     description: 'Things I shipped',
   },
+  'writing': {
+    title: 'Writing',
+    windowTitle: 'Writing',
+    description: 'Posts on what I built and what I measured',
+  },
   'skills-dashboard': {
     title: 'Skills',
     windowTitle: 'Skills',

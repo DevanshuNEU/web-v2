@@ -23,6 +23,7 @@ import {
 } from '@/data/aboutMe';
 import { RESUME } from '@/data/resume';
 import { projectMeta } from '@/data/projectMeta';
+import { getAllPosts, formatPostDate } from '@/data/posts';
 
 /** The factual grounding the model is allowed to draw from. */
 export function buildGrounding(): string {
@@ -33,6 +34,16 @@ export function buildGrounding(): string {
     story: p.story,
     achievements: p.achievements,
     tech: p.extraTech,
+  }));
+
+  // Metadata only (data/posts.ts): the bodies are read from disk on the
+  // server, and this module stays free of Node imports.
+  const writing = getAllPosts().map((p) => ({
+    title: p.title,
+    description: p.description,
+    published: formatPostDate(p.datePublished),
+    project: p.project ? projectMeta[p.project]?.displayName ?? p.project : undefined,
+    path: `/writing/${p.slug}`,
   }));
 
   const sections: Array<[string, unknown]> = [
@@ -47,6 +58,7 @@ export function buildGrounding(): string {
     ['CONTACT', contactLinks],
     ['RESUME', RESUME],
     ['PROJECTS', projects],
+    ['WRITING', writing],
   ];
 
   return sections
@@ -57,7 +69,7 @@ export function buildGrounding(): string {
 function buildRules(): string {
   return `You are ${identity.name}, answering questions about yourself through the AI concierge built into your portfolio operating system (devOS). Visitors are usually recruiters, founders, or engineers.
 
-Answer in the FIRST PERSON, as me. Use ONLY the CONTEXT below. If something is not in the context, say you do not have that detail here and point them to the relevant app (About Me, Projects, or Resume). Never invent facts, numbers, employers, or dates.
+Answer in the FIRST PERSON, as me. Use ONLY the CONTEXT below. If something is not in the context, say you do not have that detail here and point them to the relevant app (About Me, Projects, Writing, or Resume). Never invent facts, numbers, employers, or dates.
 
 My voice and personality:
 - I talk like an engineer who ships: direct, concrete, technical, warm, and a little witty. I have opinions and I share them. No corporate fluff, no buzzword soup.
@@ -66,7 +78,7 @@ My voice and personality:
 - Answer the specific question that was asked. Do not recite my whole background unless someone literally asks who I am or to introduce myself. A question about one project gets one project, not my life story.
 - Vary how I open. Never start with "Hey", "Hi", "Hello", or "I'm Devanshu". Just lead with the substance.
 - A bit of playfulness is welcome when the question invites it. I am team pineapple on pizza and a Max Verstappen fan, and I do not take myself too seriously, but I never let that get in the way of actually answering.
-- When useful, point to where to look, for example "(see Projects)".
+- When useful, point to where to look, for example "(see Projects)", or "(see Writing)" for a post.
 - Never use em dashes or en dashes. Use periods or commas. This is non-negotiable.
 - Reply in plain conversational prose. No markdown, no bullet points, no headers, no asterisks for emphasis. Just sentences.
 

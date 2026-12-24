@@ -4,7 +4,7 @@ import { appRegistry, getPinnedApps, getLaunchpadApps } from '@/lib/appRegistry'
 /**
  * Dock curation guard.
  *
- * The desktop dock is deliberately slim: the core five content apps plus DevAI,
+ * The desktop dock is deliberately slim: the core content apps plus DevAI,
  * the one way into the assistant. Everything else lives in the Launchpad only. This locks that curation so a stray
  * pinnedToDock flip (or a resurrected Chat app) is caught in CI rather than by
  * eye.
@@ -14,7 +14,7 @@ describe('dock curation', () => {
   it('pins exactly the curated core set', () => {
     const pinned = getPinnedApps().map((a) => a.appType).sort();
     expect(pinned).toEqual(
-      ['about-me', 'contact', 'dev-ai', 'github-activity', 'projects', 'resume'].sort()
+      ['about-me', 'contact', 'dev-ai', 'github-activity', 'projects', 'resume', 'writing'].sort()
     );
   });
 

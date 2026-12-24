@@ -50,6 +50,11 @@ export const appIntents: Partial<Record<AppType, AppIntent[]>> = {
     { appType: 'projects', kind: 'filter', id: 'projects.filter.tech', label: 'Filter projects by technology', params: ['tech'] },
     { appType: 'projects', kind: 'focus', id: 'projects.focus.project', label: 'Focus a specific project', params: ['projectId'] },
   ],
+  'writing': [
+    { appType: 'writing', kind: 'open', id: 'writing.open', label: 'Open Writing' },
+    { appType: 'writing', kind: 'ask-about', id: 'writing.ask-about', label: 'Ask about the posts' },
+    { appType: 'writing', kind: 'focus', id: 'writing.focus.post', label: 'Open a specific post', params: ['slug'] },
+  ],
   'resume': [
     { appType: 'resume', kind: 'open', id: 'resume.open', label: 'Open Resume' },
     { appType: 'resume', kind: 'ask-about', id: 'resume.ask-about', label: 'Ask about the resume' },

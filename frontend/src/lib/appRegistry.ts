@@ -27,6 +27,7 @@ import {
 import {
   IdentificationCard,
   Folders,
+  Article,
   ReadCvLogo,
   ChartBar as PhChartBar,
   Compass as PhCompass,
@@ -50,6 +51,8 @@ const ProjectsIcon = (props: React.SVGProps<SVGSVGElement> & { size?: number }) 
   React.createElement(Folders, { ...props, weight: 'fill' } as Parameters<typeof Folders>[0]);
 const ResumeIcon = (props: React.SVGProps<SVGSVGElement> & { size?: number }) =>
   React.createElement(ReadCvLogo, { ...props, weight: 'duotone' } as Parameters<typeof ReadCvLogo>[0]);
+const WritingIcon = (props: React.SVGProps<SVGSVGElement> & { size?: number }) =>
+  React.createElement(Article, { ...props, weight: 'duotone' } as Parameters<typeof Article>[0]);
 import { appLabels } from '@/data/copy';
 
 export interface AppRegistration {
@@ -78,6 +81,7 @@ export interface AppRegistration {
 const loaders = {
   'about-me': () => import('@/components/apps/AboutMeApp'),
   'projects': () => import('@/components/apps/ProjectsApp'),
+  'writing': () => import('@/components/apps/WritingApp'),
   'skills-dashboard': () => import('@/components/apps/SkillsDashboardApp'),
   'analytics': () => import('@/components/apps/AnalyticsApp'),
   'contact': () => import('@/components/apps/ContactApp'),
@@ -130,6 +134,16 @@ export const appRegistry: Record<AppType, AppRegistration> = {
     glyph: Folders,
     defaultSize: { width: 1000, height: 700 },
     defaultPosition: { x: 150, y: 70 },
+    pinnedToDock: true,
+    launchpad: true,
+  },
+  'writing': {
+    component: components['writing'],
+    icon: WritingIcon,
+    glyph: Article,
+    // Wide enough for the post list beside a 34rem reading column.
+    defaultSize: { width: 920, height: 700 },
+    defaultPosition: { x: 180, y: 64 },
     pinnedToDock: true,
     launchpad: true,
   },

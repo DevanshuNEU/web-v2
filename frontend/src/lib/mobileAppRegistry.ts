@@ -49,10 +49,11 @@ export const DOCK_ORDER: AppType[] = ['about-me', 'projects', 'resume', 'contact
  * eggs visitors discover by swiping.
  */
 export const HOME_PAGES: AppType[][] = [
-  // Page 1 — supporting evidence. Activity first (top-left) because it's the
-  // single highest-credibility surface: real, live, can't be faked. Browser
-  // sits here too: it shows the shipped products running on the open web.
-  ['dev-ai', 'github-activity', 'skills-dashboard', 'analytics', 'changelog', 'browser'],
+  // Page 1 - supporting evidence. Writing first (top-left): the posts are the
+  // strongest signal of how the work was done. Activity next because it's
+  // real and live. Browser sits here too: it shows the shipped products
+  // running on the open web.
+  ['writing', 'dev-ai', 'github-activity', 'skills-dashboard', 'analytics', 'changelog', 'browser'],
   // Page 2 — utilities, settings, easter eggs
   ['terminal', 'games', 'display-options'],
 ];

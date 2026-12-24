@@ -140,6 +140,10 @@ export default function Spotlight() {
         useHandoffStore.getState().setPendingProject(item.action.projectKey);
         openAppWindow('projects');
         break;
+      case 'openPost':
+        useHandoffStore.getState().setPendingPost(item.action.slug);
+        openAppWindow('writing');
+        break;
       case 'openPage':
         useHandoffStore.getState().setPendingPath(item.action.path);
         openAppWindow('browser');

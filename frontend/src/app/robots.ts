@@ -20,7 +20,8 @@ const CRAWLERS = [
   'Google-Extended', 'Applebot-Extended', 'CCBot', 'meta-externalagent', 'Amazonbot',
 ];
 
-const DISALLOW = ['/api/', '/mobile-preview'];
+// /open is the deep-link metadata route; its pages say canonical is the twin or "/".
+const DISALLOW = ['/api/', '/mobile-preview', '/open'];
 
 export default function robots(): MetadataRoute.Robots {
   return {

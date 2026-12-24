@@ -17,7 +17,7 @@ interface LaunchpadProps {
 }
 
 /** The four apps a recruiter came for lead the grid. */
-const START_HERE: AppType[] = ['about-me', 'projects', 'resume', 'contact'];
+const START_HERE: AppType[] = ['about-me', 'projects', 'writing', 'resume', 'contact'];
 
 export function Launchpad({ open, onClose }: LaunchpadProps) {
   const [query, setQuery] = useState('');

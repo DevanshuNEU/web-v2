@@ -21,6 +21,7 @@ import { useTheme } from '@/store/themeStore';
 import { whenAppReady } from '@/lib/appRegistry';
 import { isFirstVisit, markVisited } from '@/lib/firstVisit';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
+import { usePhoneDeepLinks } from '@/hooks/useDeepLinkSync';
 import LockScreen from './LockScreen';
 import HomeScreen from './HomeScreen';
 import AppView from './AppView';
@@ -34,6 +35,8 @@ export default function PhoneShell() {
   const appOpen = useMobileStore((s) => s.openAppType !== null);
   const syncLockWithSession = useMobileStore((s) => s.syncLockWithSession);
   const { mode } = useTheme();
+  // First, so a deep link opens its app before the first-visit check runs.
+  usePhoneDeepLinks();
 
   // The store's initial lock is read once at module load. If this tab booted
   // on the desktop and was then resized to mobile, skip the lock screen.

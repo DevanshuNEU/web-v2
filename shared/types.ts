@@ -27,7 +27,8 @@ export type AppType =
   | 'github-activity'
   | 'browser'
   | 'help'
-  | 'dev-ai';
+  | 'dev-ai'
+  | 'writing';
 
 // API Types
 export interface AnalyticsEvent {

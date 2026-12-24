@@ -1,6 +1,21 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+/**
+ * Every name a deep link may use for an app: the short names in
+ * lib/deepLink.ts APP_ALIAS and the AppType names. A literal, because the
+ * config loads before the app's path aliases resolve; a test keeps it in step.
+ */
+export const DEEP_LINK_APPS = [
+  'about', 'about-me', 'projects', 'writing', 'resume', 'contact', 'terminal',
+  'arcade', 'games', 'skills', 'skills-dashboard', 'activity', 'github-activity',
+  'devai', 'dev-ai', 'settings', 'display-options', 'changelog', 'browser',
+  'help', 'analytics',
+];
+
+/** Query keys that carry a deep link's item (lib/deepLink.ts parseDeepLink). */
+const DEEP_LINK_ITEM_KEYS = ['item', 'post', 'project'];
+
 const nextConfig: NextConfig = {
   // Tell Next.js the monorepo root so file tracing works correctly on Vercel
   outputFileTracingRoot: path.join(__dirname, ".."),
@@ -18,6 +33,25 @@ const nextConfig: NextConfig = {
   // Enable compression for faster load times
   compress: true,
   
+  // A deep link (/?app=projects&item=saar) renders app/open/[app]/[[...item]]:
+  // the same desktop, with that window's title and preview card. The address
+  // bar keeps the /?app= URL. Unknown apps fall through to the plain home page.
+  async rewrites() {
+    const app = { type: 'query' as const, key: 'app', value: `(?<app>${DEEP_LINK_APPS.join('|')})` };
+    return {
+      beforeFiles: [
+        ...DEEP_LINK_ITEM_KEYS.map(key => ({
+          source: '/',
+          has: [app, { type: 'query' as const, key, value: '(?<item>[a-z0-9][a-z0-9-]*)' }],
+          destination: '/open/:app/:item',
+        })),
+        { source: '/', has: [app], destination: '/open/:app' },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+
   // Headers for security and caching optimization
   async headers() {
     return [
