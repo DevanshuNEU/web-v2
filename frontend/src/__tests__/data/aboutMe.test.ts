@@ -18,6 +18,7 @@ import {
   buildingIntro,
   specs,
   results,
+  nowBuilding,
 } from '../../data/aboutMe';
 import { projectMeta } from '../../data/projectMeta';
 
@@ -66,6 +67,23 @@ describe('masthead one-liner + chip', () => {
   it('chip has a short availability label', () => {
     expect(identity.availabilityShort.trim()).not.toBe('');
     expect(identity.availabilityShort.length).toBeLessThan(identity.availability.length);
+  });
+});
+
+describe('now building and the job search', () => {
+  it('points at a real project', () => {
+    expect(projectMeta[nowBuilding.project]).toBeDefined();
+    expect(projectMeta[nowBuilding.project].displayName).toBe('Overhear');
+  });
+
+  it('keeps the job search in the status line, not the now-building line', () => {
+    expect(identity.availabilityShort).toMatch(/^Looking for /);
+    expect(identity.availability).toMatch(/^Looking for /);
+    expect(nowBuilding.text).not.toMatch(/job|role|hiring|looking/i);
+  });
+
+  it('has no em or en dashes', () => {
+    expect(`${identity.availabilityShort}${identity.availability}${nowBuilding.text}`).not.toMatch(/[–—]/);
   });
 });
 
