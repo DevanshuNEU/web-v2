@@ -10,6 +10,7 @@ import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useTerminalStore } from '@/store/terminalStore';
 import { useTheme } from '@/store/themeStore';
 import { useIsMono, usePalette } from '@/hooks/usePalette';
+import { dur, ease } from '@/lib/motion';
 import {
   resolveCommand,
   getCompletions,
@@ -34,8 +35,56 @@ interface HistoryEntry {
   alt?: string;
 }
 
-// Strong editorial ease-out, mirrored from STANDARDS.md / HireOutput's curve.
-const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+// ---------------------------------------------------------------------------
+// Ink
+//
+// The terminal sits on the window color and follows the theme. Every ink is
+// keyed on it with Tailwind's `dark:` variant and measures at least 4.5:1 on
+// the window (#f8fafa light, #171e21 dark):
+//
+//   fun.body    green-800 6.8 / green-400 9.7
+//   fun.dim     green-700 4.8 / green-400/80 6.7
+//   fun.bright  green-900 8.7 / green-300 12.0
+//   fun.user    blue-700 6.4 / blue-400 6.6
+//   fun.host    purple-700 6.7 / purple-400 6.4
+//   mono.emph   text 15.4 / 14.6
+//   mono.body   text/80 8.2 / 9.7
+//   muted       text-secondary 6.4 / 7.5 (both palettes: separators, ghost)
+//
+// Fun keeps the colored shell; mono is the system ink ramp, with legibility
+// carried by weight and the secondary separators.
+// ---------------------------------------------------------------------------
+
+const INK = {
+  fun: {
+    body: 'text-green-800 dark:text-green-400',
+    dim: 'text-green-700 dark:text-green-400/80',
+    bright: 'text-green-900 dark:text-green-300',
+    emph: 'text-green-900 dark:text-green-300',
+    muted: 'text-text-secondary',
+    user: 'text-blue-700 dark:text-blue-400',
+    host: 'text-purple-700 dark:text-purple-400',
+    caretBorder: 'border-green-700 dark:border-green-400/80',
+    card: 'border-green-700/30 bg-green-700/[0.04] dark:border-green-400/30 dark:bg-green-400/[0.05]',
+    link: 'text-blue-700 dark:text-blue-400',
+  },
+  mono: {
+    body: 'text-text/80',
+    dim: 'text-text-secondary',
+    bright: 'text-text',
+    emph: 'text-text',
+    muted: 'text-text-secondary',
+    user: 'text-text',
+    host: 'text-text-secondary',
+    caretBorder: 'border-text-secondary',
+    card: 'border-border bg-surface',
+    link: 'text-text underline-offset-2',
+  },
+} as const;
+
+type Ink = (typeof INK)[keyof typeof INK];
+
+const inkFor = (mono: boolean): Ink => (mono ? INK.mono : INK.fun);
 
 // Glyphs that mark box-drawing / ASCII-art output. Lines containing any of
 // these must scroll horizontally instead of wrapping (which would shear the
@@ -58,7 +107,7 @@ function MatrixRain({ onDone }: { onDone: () => void }) {
 
   if (active) return <MatrixFullscreen mono={mono} onExit={exit} />;
   return (
-    <p className={mono ? 'text-white/55' : 'text-green-400/70'}>
+    <p className={inkFor(mono).dim}>
       Wake up, recruiter. Follow the white rabbit: hire devanshu
     </p>
   );
@@ -86,18 +135,19 @@ function HireOutput() {
   const [showContact,   setShowContact]   = useState(false);
   const mono = useIsMono();
 
-  // In mono the whole hire payoff is white-on-black graphite: the check glyph
-  // and "ACCESS GRANTED" still carry meaning by glyph + weight, not by green.
-  // Every tier stays at or above 4.5:1 on black.
-  const cmd      = mono ? 'text-white/55'  : 'text-green-400/80';
-  const check    = mono ? 'text-white'     : 'text-green-500';
-  const checkLbl = mono ? 'text-white/60'  : 'text-green-400/80';
-  const checkVal = mono ? 'text-white/80'  : 'text-green-300/80';
-  const cardBox  = mono ? 'border-white/20 bg-white/[0.04]' : 'border-green-500/30 bg-green-500/5';
-  const grant    = mono ? 'text-white'     : 'text-green-400';
-  const sigil    = mono ? 'text-white/55'  : 'text-green-500/80';
-  const link     = mono ? 'text-white underline-offset-2' : 'text-blue-400';
-  const footer   = mono ? 'text-white/60'  : 'text-green-400/80';
+  // In mono the hire payoff is the system ink ramp: the check glyph and
+  // "ACCESS GRANTED" still carry meaning by glyph and weight, not by green.
+  // Labels sit on the tinted card, so they take body ink rather than dim.
+  const ink      = inkFor(mono);
+  const cmd      = ink.dim;
+  const check    = ink.bright;
+  const checkLbl = ink.body;
+  const checkVal = ink.bright;
+  const cardBox  = ink.card;
+  const grant    = ink.emph;
+  const sigil    = ink.muted;
+  const link     = ink.link;
+  const footer   = ink.body;
 
   useEffect(() => {
     // Reveal each check line 150ms apart, then the contact block after a
@@ -120,7 +170,7 @@ function HireOutput() {
           key={label}
           initial={{ opacity: 0, transform: 'translateX(-6px)' }}
           animate={{ opacity: 1, transform: 'translateX(0px)' }}
-          transition={{ duration: 0.18, ease: EASE_OUT }}
+          transition={{ duration: dur.fast, ease: ease.out }}
           className="flex gap-2"
         >
           <span className={check}>✓</span>
@@ -129,13 +179,13 @@ function HireOutput() {
         </motion.div>
       ))}
 
-      {/* Contact block — fades in after all checks */}
+      {/* Contact block: fades in after all checks */}
       <AnimatePresence>
         {showContact && (
           <motion.div
             initial={{ opacity: 0, transform: 'translateY(6px)' }}
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
-            transition={{ duration: 0.28, ease: EASE_OUT }}
+            transition={{ duration: dur.base, ease: ease.out }}
             className={`mt-4 p-4 border rounded-lg ${cardBox}`}
           >
             <div className={`${grant} font-bold mb-3`}>
@@ -174,7 +224,7 @@ function HireOutput() {
                 </a>
               </div>
             </div>
-            <div className={`mt-3 ${footer} italic font-mono-meta`}>
+            <div className={`mt-3 ${footer} italic`}>
               Seriously though, let&apos;s build something.
             </div>
           </motion.div>
@@ -217,8 +267,8 @@ function BootGreeting({ reduced, mono }: { reduced: boolean | null; mono: boolea
   const typing = !reduced && count < BOOT_GREETING.length;
 
   return (
-    <p className={`leading-snug mb-3 ${mono ? 'text-white/70' : 'text-green-400/80'}`}>
-      <span aria-hidden className={`mr-2 ${mono ? 'text-white/55' : 'text-green-500'}`}>&#9656;</span>
+    <p className={`leading-snug mb-3 ${inkFor(mono).dim}`}>
+      <span aria-hidden className={`mr-2 ${inkFor(mono).muted}`}>&#9656;</span>
       {BOOT_GREETING.slice(0, count)}
       {typing && (
         <span aria-hidden className="terminal-caret inline-block">&#9608;</span>
@@ -228,24 +278,24 @@ function BootGreeting({ reduced, mono }: { reduced: boolean | null; mono: boolea
 }
 
 // ---------------------------------------------------------------------------
-// Output line — ink ramp + linkify
+// Output line: ink ramp plus linkify
 //
 // A single output line. Routes through renderLine() so URLs/emails become
 // clickable while preserving whitespace-pre alignment. The ink tier is chosen
 // per-line so the feed reads as edited prose, not flat monospace:
-//   - emphasis (white/90): a header line ("Things I've shipped:") — ends ':'
-//     with no leading space.
-//   - muted (white/45): a parenthetical aside ("(It's better.)").
-//   - body (white/70): everything else.
-// In Fun mode the original green ink is preserved.
+//   - emphasis: a header line ("Things I've shipped:"), ending in ':' with
+//     no leading space.
+//   - muted: a parenthetical aside ("(It's better.)").
+//   - body: everything else.
+// In Fun mode the green ink is kept, re-inked per theme (see INK).
 // ---------------------------------------------------------------------------
 
 function inkClass(line: string, mono: boolean): string {
-  if (!mono) return 'text-green-400';
+  if (!mono) return INK.fun.body;
   const trimmedStart = line.replace(/\s+$/, '');
-  if (trimmedStart.endsWith(':') && !/^\s/.test(line)) return 'text-white/90';
-  if (/^\s*\(.*\)\s*$/.test(line)) return 'text-white/45';
-  return 'text-white/70';
+  if (trimmedStart.endsWith(':') && !/^\s/.test(line)) return INK.mono.emph;
+  if (/^\s*\(.*\)\s*$/.test(line)) return INK.mono.muted;
+  return INK.mono.body;
 }
 
 /**
@@ -282,7 +332,7 @@ function OutputLine({ line, mono, art }: { line: string; mono: boolean; art?: bo
 }
 
 // ---------------------------------------------------------------------------
-// History block — prompt + output, with per-block copy + newest-block reveal
+// History block: prompt and output, with per-block copy and newest-block reveal
 // ---------------------------------------------------------------------------
 
 function HistoryBlock({
@@ -294,6 +344,7 @@ function HistoryBlock({
   promptUser,
   promptHost,
   promptCmd,
+  promptSep,
 }: {
   entry: HistoryEntry;
   mono: boolean;
@@ -303,6 +354,7 @@ function HistoryBlock({
   promptUser: string;
   promptHost: string;
   promptCmd: string;
+  promptSep: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -312,7 +364,7 @@ function HistoryBlock({
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
-    }).catch(() => {/* clipboard unavailable — silently no-op */});
+    }).catch(() => {/* clipboard unavailable: silently no-op */});
   }, [entry.output]);
 
   // Newest block only reveals (opacity + tiny rise), capped at the first six
@@ -332,8 +384,8 @@ function HistoryBlock({
         initial={{ opacity: 0, transform: 'translateY(4px)' }}
         animate={{ opacity: 1, transform: 'translateY(0px)' }}
         transition={{
-          duration: 0.16,
-          ease: EASE_OUT,
+          duration: dur.fast,
+          ease: ease.out,
           delay: Math.min(i, 5) * 0.028,
         }}
       >
@@ -351,7 +403,7 @@ function HistoryBlock({
           type="button"
           onClick={copy}
           aria-label="Copy output"
-          className="terminal-copy absolute right-0 top-0 z-10 p-1 text-white/55 opacity-0 [@media(hover:none)]:hidden transition-[color,opacity] duration-150 hover:text-white/80 focus-visible:opacity-100 focus-visible:text-white/80"
+          className="terminal-copy absolute right-0 top-0 z-10 rounded p-1 text-text-secondary opacity-0 [@media(hover:none)]:hidden transition-[color,opacity] duration-fast ease-out hover:text-text focus-visible:opacity-100 focus-visible:text-text"
         >
           {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
         </button>
@@ -360,11 +412,11 @@ function HistoryBlock({
       {entry.command !== undefined &&
         rowMotion(
           <div className="flex gap-2 mb-1">
-            <span aria-hidden className={mono ? 'text-white/55' : 'text-green-500'}>&#9656;</span>
+            <span aria-hidden className={promptSep}>&#9656;</span>
             <span className={promptUser}>devanshu</span>
-            <span className="text-white/55">@</span>
+            <span className={promptSep}>@</span>
             <span className={promptHost}>devOS</span>
-            <span className="text-white/55">~$</span>
+            <span className={promptSep}>~$</span>
             <span className={`${promptCmd} ml-1`}>{entry.command}</span>
           </div>,
           'cmd'
@@ -417,17 +469,15 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
   );
   const reduced = useReducedMotion();
 
-  // Fun keeps the colored shell prompt; mono is foreground-on-black graphite,
-  // legibility carried by weight and the white/30 separators.
-  const promptUser = mono ? 'text-white'    : 'text-blue-400';
-  const promptHost = mono ? 'text-white/70' : 'text-purple-400';
-  const promptCmd  = mono ? 'text-white'    : 'text-green-300';
-  const feedText   = mono ? 'text-white/70' : 'text-green-400';
-  // Hide the native caret: a steady editorial block caret is rendered at the
-  // prompt instead (see the input line). Color still tracks the palette.
-  const inputText  = mono
-    ? 'text-white caret-transparent'
-    : 'text-green-300 caret-transparent';
+  // Prompt inks from INK, keyed on the palette and the theme.
+  const ink        = inkFor(mono);
+  const promptUser = ink.user;
+  const promptHost = ink.host;
+  const promptCmd  = ink.bright;
+  const promptSep  = ink.muted;
+  const feedText   = ink.body;
+  // The native caret is hidden: a block caret is rendered at the prompt
+  // instead (see the input line). Typed text takes the bright ink.
 
   // On mobile, redirect window-open commands to the mobile app system
   const openWindowOrApp = useCallback((appId: string) => {
@@ -613,7 +663,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
     const caretAtEnd =
       el.selectionStart === input.length && el.selectionEnd === input.length;
 
-    // Ctrl/Cmd+L → clear the screen (same path as `clear`).
+    // Ctrl/Cmd+L: clear the screen (same path as `clear`).
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       clearScreen();
@@ -736,7 +786,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
   return (
     <div
       data-testid="terminal-app"
-      className={`dark h-full bg-bg flex flex-col font-mono ${variant === 'mobile' ? 'text-body' : 'text-ui'}`}
+      className={`h-full bg-bg flex flex-col font-mono ${variant === 'mobile' ? 'text-body' : 'text-ui'}`}
       onClick={() => {
         // Don't steal focus mid text-selection (lets the feed stay copyable).
         if (window.getSelection()?.toString()) return;
@@ -777,31 +827,32 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
             promptUser={promptUser}
             promptHost={promptHost}
             promptCmd={promptCmd}
+            promptSep={promptSep}
           />
         ))}
         </div>
 
-        {/* ── Live input line ──────────────────────────────────────────────
+        {/* Live input line.
             ONE inline run: visible typed text + an inline block caret + an
             inline ghost SUFFIX, with a transparent content-width <input> on
             top driving state. No ch-math, no inset-0, no focus ring. */}
         <div
-          className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-2 transition-opacity duration-150 ${
+          className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-2 transition-opacity duration-fast ease-out ${
             focused ? '' : 'opacity-70'
           }`}
         >
-          <span aria-hidden className={mono ? 'text-white/60' : 'text-green-500'}>&#9656;</span>
+          <span aria-hidden className={promptSep}>&#9656;</span>
           <span className={promptUser}>devanshu</span>
-          <span className="text-white/55">@</span>
+          <span className={promptSep}>@</span>
           <span className={promptHost}>devOS</span>
-          <span className="text-white/55">~$</span>
+          <span className={promptSep}>~$</span>
 
           <span
             className="relative inline-flex items-baseline ml-1 leading-none"
             style={{ lineHeight: 1 }}
           >
             {/* Visible typed text (the source of truth is `input`). */}
-            <span className={`whitespace-pre ${inputText.split(' ')[0]}`}>{input}</span>
+            <span className={`whitespace-pre ${promptCmd}`}>{input}</span>
 
             {/* Inline block caret, right after the typed text so it never
                 collides with the ghost. Unfocused, it becomes a hollow outline
@@ -810,7 +861,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
               <span
                 aria-hidden
                 className={`terminal-caret inline-block ${caretSteady ? 'is-steady' : ''} ${
-                  mono ? 'text-white' : 'text-green-400'
+                  mono ? INK.mono.emph : INK.fun.body
                 }`}
               >
                 &#9608;
@@ -819,9 +870,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
               <span
                 aria-hidden
                 data-testid="terminal-caret-blurred"
-                className={`inline-block h-[1.1em] w-[0.6em] translate-y-[0.15em] border ${
-                  mono ? 'border-white/70' : 'border-green-400/80'
-                }`}
+                className={`inline-block h-[1.1em] w-[0.6em] translate-y-[0.15em] border ${ink.caretBorder}`}
               />
             )}
 
@@ -831,13 +880,13 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
               <span
                 aria-hidden
                 onClick={acceptGhost}
-                className="whitespace-pre text-white/50 cursor-pointer"
+                className={`whitespace-pre cursor-pointer ${ink.muted}`}
               >
                 {ghost}
               </span>
             ) : (
               input === '' && (
-                <span aria-hidden className="whitespace-pre text-white/50">
+                <span aria-hidden className={`whitespace-pre ${ink.muted}`}>
                   {`try: ${emptyHintRef.current}`}
                 </span>
               )
@@ -866,7 +915,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
           </span>
         </div>
 
-        {/* Candidate row — compact, borderless, monochrome. Each entry is
+        {/* Candidate row: compact, borderless, monochrome. Each entry is
             tappable (mobile) and applies the completion on click. */}
         {showCandidates && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 -mt-2 pl-6 font-mono">
@@ -884,10 +933,12 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
                     markTyping();
                     inputRef.current?.focus();
                   }}
-                  className="whitespace-pre text-left transition-colors duration-150"
+                  className={`whitespace-pre text-left transition-colors duration-fast ease-out ${
+                    variant === 'mobile' ? 'min-h-11' : ''
+                  }`}
                 >
-                  <span className="text-white/90">{matched}</span>
-                  <span className="text-white/60">{rest}</span>
+                  <span className="text-text">{matched}</span>
+                  <span className="text-text-secondary">{rest}</span>
                 </button>
               );
             })}

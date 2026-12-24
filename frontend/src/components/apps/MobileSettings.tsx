@@ -16,24 +16,24 @@
  *   Root
  *   ├── About            (Profile row at top -> version and stack)
  *   ├── Sounds & haptics (sound effects toggle)
- *   ├── Display & Bright (System / Light / Dark, palette, accent picker)
+ *   ├── Appearance       (System / Light / Dark, palette, accent picker)
  *   ├── Wallpaper        (three signature wallpapers, then More)
  *   └── Privacy          (usage analytics opt-out)
  *
- * Switches are MonoSwitch: the track fills with the accent when on (ink in
- * mono) and is a faint track when off.
+ * Switches are the shared MobileSwitch: the track fills with the accent when
+ * on (ink in mono) and is a faint track when off, inside a 44px target.
+ * Icons are Phosphor at one weight (bold): 16px in tiles and row carets.
  */
 
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Volume2,
-  Sun,
+  SpeakerHigh,
+  Palette as PaletteIcon,
   Image as ImageIcon,
   ShieldCheck,
-  ChevronRight,
+  CaretRight,
   Check,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTheme, ACCENT_COLORS } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
@@ -52,7 +52,6 @@ import {
   setSoundEnabled,
   playSound,
 } from '@/hooks/useSoundEffects';
-import { spring, withReduced } from '@/lib/motion';
 import MobilePushView, {
   useMobileNavigation,
   type PushViewEntry,
@@ -61,56 +60,19 @@ import MobileSection from '@/components/mobile/ui/MobileSection';
 import MobileListRow from '@/components/mobile/ui/MobileListRow';
 import MobileSegmented from '@/components/mobile/ui/MobileSegmented';
 import IconTile from '@/components/mobile/ui/IconTile';
+import MobileSwitch from '@/components/mobile/ui/MobileSwitch';
 
 /* ────────────────────────────────────────────────────────────────────
  * Primitives - palette-gated chrome reused across the views.
  * ────────────────────────────────────────────────────────────────── */
 
-/**
- * MonoSwitch - the switch used everywhere in mobile Settings.
- *
- * Accent-fill track when on (ink in mono), a faint track when off; the knob
- * springs across. role="switch" + aria-checked so the existing
- * tests (and screen readers) read it exactly like the iOS switch it replaces.
- */
-function MonoSwitch({
-  on,
-  onChange,
-  label,
-}: {
-  on: boolean;
-  onChange?: (on: boolean) => void;
-  label?: string;
-}) {
-  const reduced = useReducedMotion();
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange?.(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200
-                  ${on ? 'bg-accent-fill' : 'bg-text/15'}`}
-    >
-      <motion.span
-        aria-hidden
-        layout
-        transition={withReduced(spring.bubble, reduced)}
-        className="absolute top-1/2 h-[27px] w-[27px] -translate-y-1/2 rounded-full bg-surface shadow-[var(--shadow-sm)] ring-[0.5px] ring-border/40"
-        style={{ left: on ? 'calc(100% - 29px)' : '2px' }}
-      />
-    </button>
-  );
-}
-
-/** Convenience: a MonoSwitch wrapped as a MobileListRow custom accessory. */
+/** Convenience: a MobileSwitch wrapped as a MobileListRow custom accessory. */
 function switchAccessory(
   on: boolean,
   onChange: (on: boolean) => void,
   label: string,
 ) {
-  return <MonoSwitch on={on} onChange={onChange} label={label} />;
+  return <MobileSwitch on={on} onChange={onChange} label={label} />;
 }
 
 /**
@@ -164,17 +126,17 @@ function SettingsRoot() {
 
       <MobileSection inset>
         <MobileListRow
-          icon={<MonoIconTile icon={<Sun size={16} strokeWidth={2.2} />} />}
-          title="Display & brightness"
+          icon={<MonoIconTile icon={<PaletteIcon size={16} weight="bold" />} />}
+          title="Appearance"
           onClick={() => nav.push(DISPLAY_VIEW)}
         />
         <MobileListRow
-          icon={<MonoIconTile icon={<ImageIcon size={16} strokeWidth={2.2} />} />}
+          icon={<MonoIconTile icon={<ImageIcon size={16} weight="bold" />} />}
           title="Wallpaper"
           onClick={() => nav.push(WALLPAPER_VIEW)}
         />
         <MobileListRow
-          icon={<MonoIconTile icon={<Volume2 size={16} strokeWidth={2.2} />} />}
+          icon={<MonoIconTile icon={<SpeakerHigh size={16} weight="bold" />} />}
           title="Sounds & haptics"
           onClick={() => nav.push(SOUNDS_VIEW)}
         />
@@ -182,7 +144,7 @@ function SettingsRoot() {
 
       <MobileSection inset>
         <MobileListRow
-          icon={<MonoIconTile icon={<ShieldCheck size={16} strokeWidth={2.2} />} />}
+          icon={<MonoIconTile icon={<ShieldCheck size={16} weight="bold" />} />}
           title="Privacy & security"
           onClick={() => nav.push(PRIVACY_VIEW)}
         />
@@ -211,7 +173,7 @@ function ProfileRow({ onOpen }: { onOpen: () => void }) {
           {ROLE_LINE}
         </span>
       </span>
-      <ChevronRight size={20} className="shrink-0 text-text-secondary" />
+      <CaretRight size={16} weight="bold" aria-hidden className="shrink-0 text-text-secondary" />
     </button>
   );
 }
@@ -237,7 +199,7 @@ function DisplayBrightnessView() {
     <div className="py-4 flex flex-col gap-6">
       <MobileSection
         inset
-        header="Appearance"
+        header="Theme"
         footer={
           followSystem
             ? `Follows your phone's setting, ${mode} right now.`
@@ -298,7 +260,7 @@ function DisplayBrightnessView() {
                       : 'inset 0 0 0 0.5px rgb(0 0 0 / 0.2)',
                   }}
                 >
-                  {isActive && <Check size={18} strokeWidth={3} aria-hidden style={{ color: swatchInk(color) }} />}
+                  {isActive && <Check size={18} weight="bold" aria-hidden style={{ color: swatchInk(color) }} />}
                 </button>
               );
             })}
@@ -351,11 +313,11 @@ function WallpaperView() {
             title="More wallpapers"
             onClick={() => setMoreOpen((open) => !open)}
             accessory={
-              <ChevronRight
+              <CaretRight
                 aria-hidden
-                size={18}
-                strokeWidth={2.2}
-                className={`text-text-secondary/60 transition-transform duration-150 ${moreOpen ? 'rotate-90' : ''}`}
+                size={16}
+                weight="bold"
+                className={`text-text-secondary/60 transition-transform duration-fast ease-out ${moreOpen ? 'rotate-90' : ''}`}
               />
             }
           />
@@ -407,7 +369,7 @@ function WallpaperGrid({
                   aria-hidden
                   className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent-fill text-on-accent shadow-sm"
                 >
-                  <Check size={14} strokeWidth={3} />
+                  <Check size={14} weight="bold" />
                 </span>
               )}
             </span>
@@ -433,9 +395,9 @@ function SoundsView() {
     setSoundOn(next);
     if (next) {
       setTimeout(() => playSound('notify'), 100);
-      toast.success('Sound on.');
+      toast.success('Sound on');
     } else {
-      toast.success('Sound off.');
+      toast.success('Sound off');
     }
   };
 
@@ -461,11 +423,7 @@ function PrivacyView() {
 
   const toggle = (next: boolean) => {
     setOptOut(!next);
-    toast.success(
-      next
-        ? 'Analytics on. Anonymous usage only.'
-        : 'Analytics off. PostHog stops recording. Vercel still counts anonymous page views.',
-    );
+    toast.success(next ? 'Analytics on' : 'Analytics off');
   };
 
   return (
@@ -540,7 +498,7 @@ const SOUNDS_VIEW: PushViewEntry = {
 
 const DISPLAY_VIEW: PushViewEntry = {
   id: 'display',
-  title: 'Display & brightness',
+  title: 'Appearance',
   element: <DisplayBrightnessView />,
 };
 

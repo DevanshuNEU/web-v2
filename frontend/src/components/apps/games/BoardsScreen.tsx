@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@phosphor-icons/react';
 import { Hairline } from '@/components/editorial';
 import { BoardView } from './leaderboard/Leaderboard';
 import { savedName, type ArcadeGame } from './leaderboard/api';
@@ -22,8 +22,13 @@ export default function BoardsScreen({ onBack, initial = 'platformer' }: { onBac
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex items-center gap-3 px-4 py-3">
-        <button type="button" onClick={onBack} aria-label="Back to arcade" className="min-h-11 min-w-11 -ml-2 flex items-center justify-center text-text-secondary hover:text-text">
-          <ArrowLeft size={18} />
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to arcade"
+          className="min-h-11 min-w-11 -ml-2 flex items-center justify-center rounded-[8px] text-text-secondary transition-colors duration-fast hover:bg-text/[0.06] hover:text-text"
+        >
+          <ArrowLeft size={18} aria-hidden />
         </button>
         <h1 className="font-display text-title text-text">Leaderboards</h1>
       </div>
@@ -36,8 +41,8 @@ export default function BoardsScreen({ onBack, initial = 'platformer' }: { onBac
             type="button"
             aria-selected={game === g.board}
             onClick={() => setGame(g.board)}
-            className={`min-h-11 shrink-0 px-3 text-ui whitespace-nowrap transition-colors duration-150
-                        ${game === g.board ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
+            className={`min-h-11 shrink-0 rounded-[8px] px-3 text-ui whitespace-nowrap transition-colors duration-fast
+                        ${game === g.board ? 'bg-text/[0.08] font-medium text-text' : 'text-text-secondary hover:bg-text/[0.04] hover:text-text'}`}
           >
             {g.title}
           </button>

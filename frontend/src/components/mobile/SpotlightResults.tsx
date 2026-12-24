@@ -147,7 +147,7 @@ function MobileRowView({ row, mono, onRun }: {
       type="button"
       onClick={onRun}
       className={`group flex min-h-[44px] w-full items-center gap-3 px-4 py-3 text-left
-                  rounded-xl transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.99]
+                  rounded-xl transition-transform duration-fast ease-out active:scale-[0.99]
                   ${mono ? 'active:bg-text/[0.06]' : 'active:bg-accent/10'}`}
     >
       <span aria-hidden className={`w-3 shrink-0 text-center text-ui ${askAccent ? 'text-accent' : 'text-text-secondary'}`}>

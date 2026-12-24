@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
 import { useArcadeSound, sfx } from './sound';
 
 /**
@@ -42,7 +42,7 @@ export function TouchButton({
       aria-label={label}
       style={{ width: size, height: size }}
       className={`flex items-center justify-center select-none touch-none [-webkit-touch-callout:none]
-                  [-webkit-tap-highlight-color:transparent] transition-[transform,background-color] duration-75 ease-out
+                  [-webkit-tap-highlight-color:transparent] transition-[transform,background-color] duration-fast ease-out
                   active:scale-95 data-[held=true]:scale-95 ${className}`}
       onPointerDown={(e) => {
         e.preventDefault();
@@ -73,10 +73,10 @@ export function SoundToggle({ className = '' }: { className?: string }) {
       aria-pressed={on}
       aria-label={on ? 'Sound on' : 'Sound off'}
       title={on ? 'Sound on' : 'Sound off'}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-ui text-text-secondary
-                  transition-colors duration-150 hover:text-text ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[8px] px-3 text-ui text-text-secondary
+                  transition-colors duration-fast hover:bg-text/[0.06] hover:text-text ${className}`}
     >
-      {on ? <Volume2 size={18} /> : <VolumeX size={18} />}
+      {on ? <SpeakerHigh size={18} aria-hidden /> : <SpeakerSlash size={18} aria-hidden />}
       <span>{on ? 'Sound on' : 'Sound off'}</span>
     </button>
   );

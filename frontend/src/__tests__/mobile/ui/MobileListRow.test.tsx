@@ -46,7 +46,7 @@ describe('MobileListRow', () => {
 
   it('defaults to chevron accessory when onClick is set', () => {
     render(<MobileListRow title="x" onClick={() => {}} />);
-    // ChevronRight from lucide renders an <svg>
+    // The Phosphor caret renders an <svg>
     expect(screen.getByRole('button').querySelector('svg')).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe('MobileListRow', () => {
 
   it('accessory="check" renders a check icon', () => {
     render(<MobileListRow title="Selected" accessory="check" />);
-    // Check icon from lucide
+    // The Phosphor check renders an <svg>
     const svg = document.querySelector('svg');
     expect(svg).toBeInTheDocument();
   });

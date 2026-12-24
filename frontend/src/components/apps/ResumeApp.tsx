@@ -10,12 +10,17 @@
  *
  * The toolbar carries the only copy of the name (the one h1), the role line,
  * the contacts and a filled "Download PDF" button, so the document opens on
- * content, not on a second masthead.
+ * content, not on a second masthead. It sits over the document column only
+ * (the rail runs the full height beside both), and its content shares the
+ * document's gutter and max width, so the name and the body start on the
+ * same left edge.
  *
  * Window-dynamic: layout keys off the WINDOW through container queries in the
  * scoped <style> below, never the viewport (the root is the `rsroot` query
- * container, as wide as the window). The rail shows from a 720px window; the document scroller is its own query container (`rsdoc`), so date
- * columns sit beside their rows only when the column has room.
+ * container, as wide as the window). The rail shows from a 720px window. The
+ * column right of the rail is `rscol`, which sets the shared gutter; the
+ * document scroller is its own query container (`rsdoc`), so date columns sit
+ * beside their rows only when the column has room.
  *
  * Phone: no PDF mode (iOS cannot embed PDFs). One "Open PDF" button in a
  * slim sticky row; everything else scrolls away.
@@ -27,9 +32,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Download, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, DownloadSimple } from '@phosphor-icons/react';
 import { EditorialSection } from '@/components/editorial';
-import { reveal, withReduced, spring } from '@/lib/motion';
+import { reveal, withReduced, tween } from '@/lib/motion';
 import { RESUME } from '@/data/resume';
 
 // ---------------------------------------------------------------------------
@@ -70,8 +75,16 @@ const SCOPED_CSS = `
   [data-resume-rail] { display: flex; }
 }
 
+/* One gutter for the toolbar and the document, so both start on the same
+   left edge: 20px in a narrow column, 40px once it has room. */
+[data-resume-col] { container: rscol / inline-size; }
+[data-resume-gutter] { padding-inline: 1.25rem; }
+@container rscol (min-width: 520px) {
+  [data-resume-gutter] { padding-inline: 2.5rem; }
+}
+
 [data-resume-doc] { container: rsdoc / inline-size; }
-[data-resume-page] { padding: 1.75rem 1.25rem 3rem; }
+[data-resume-page] { padding-block: 1.75rem 3rem; }
 [data-resume-compact] [data-resume-page] { padding-top: 1.25rem; }
 [data-resume-root] h2.editorial-head {
   overflow-wrap: normal;
@@ -81,7 +94,7 @@ const SCOPED_CSS = `
 [data-resume-skill] { display: flex; flex-direction: column; gap: 0.25rem; }
 
 @container rsdoc (min-width: 520px) {
-  [data-resume-page] { padding: 2.5rem 2.5rem 4rem; }
+  [data-resume-page] { padding-block: 2.5rem 4rem; }
   [data-resume-row] {
     flex-direction: row;
     align-items: baseline;
@@ -109,14 +122,14 @@ function ContactRow() {
     { label: 'LinkedIn', href: `https://${linkedin}` },
   ];
   return (
-    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-ui`}>
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ui">
       {contacts.map(c => (
         <a
           key={c.label}
           href={c.href}
           target={c.href.startsWith('http') ? '_blank' : undefined}
           rel="noopener noreferrer"
-          className="text-text-secondary underline decoration-text/25 underline-offset-4 transition-colors hover:text-text"
+          className="inline-flex items-center text-text underline decoration-text/25 underline-offset-4 transition-colors duration-fast ease-out hover:decoration-text [@media(pointer:coarse)]:min-h-11"
         >
           {c.label}
         </a>
@@ -161,7 +174,7 @@ function ProjectsBody() {
             <p className="max-w-[66ch] text-body text-text">{proj.desc}</p>
             {proj.link && (
               <span className="inline-flex items-center gap-1.5 text-ui text-text underline decoration-text/30 underline-offset-4">
-                {proj.link} <ExternalLink size={12} aria-hidden />
+                {proj.link} <ArrowUpRight size={14} aria-hidden />
               </span>
             )}
           </>
@@ -173,7 +186,7 @@ function ProjectsBody() {
             href={`https://${proj.link}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${cls} -mx-3 px-3 transition-colors focus-visible:-outline-offset-2 rounded-lg [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.04]`}
+            className={`${cls} -mx-3 px-3 transition-colors duration-fast ease-out focus-visible:-outline-offset-2 rounded-lg [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.04]`}
           >
             {inner}
           </a>
@@ -272,11 +285,9 @@ function SectionBody({ id }: { id: SectionId }) {
 function ModeToggle({
   mode,
   onMode,
-  reduced,
 }: {
   mode: ViewMode;
   onMode: (m: ViewMode) => void;
-  reduced: boolean | null;
 }) {
   const items: { id: ViewMode; label: string }[] = [
     { id: 'read', label: 'Text' },
@@ -292,19 +303,11 @@ function ModeToggle({
             type="button"
             onClick={() => onMode(id)}
             aria-pressed={active}
-            className={`relative inline-flex h-8 items-center px-2 text-ui font-medium transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 ${
-              active ? 'text-text' : 'text-text-secondary hover:text-text'
+            className={`inline-flex h-8 items-center rounded-lg px-3 text-ui font-medium transition-[color,background-color,transform] duration-fast ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
+              active ? 'bg-text/[0.08] text-text' : 'text-text-secondary hover:bg-text/[0.04] hover:text-text'
             }`}
           >
             {label}
-            {active && (
-              <motion.span
-                layoutId="resume-mode-active"
-                aria-hidden
-                className="absolute bottom-1 left-2 right-2 h-px bg-text"
-                transition={withReduced(spring.window, reduced)}
-              />
-            )}
           </button>
         );
       })}
@@ -317,11 +320,11 @@ function DownloadButton({ label = 'Download PDF', open = false }: { label?: stri
     <a
       href={PDF_HREF}
       {...(open ? { target: '_blank', rel: 'noopener noreferrer' } : { download: PDF_DOWNLOAD })}
-      className={`inline-flex shrink-0 items-center gap-2 rounded-lg bg-accent-fill px-3 text-ui font-medium text-on-accent transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
+      className={`inline-flex shrink-0 items-center gap-2 rounded-lg bg-accent-fill px-3 text-ui font-medium text-on-accent transition-transform duration-fast ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
         open ? 'h-11' : 'h-8'
       }`}
     >
-      {open ? <ExternalLink size={15} aria-hidden /> : <Download size={15} aria-hidden />}
+      {open ? <ArrowUpRight size={14} aria-hidden /> : <DownloadSimple size={14} aria-hidden />}
       {label}
     </a>
   );
@@ -347,8 +350,8 @@ function usePdfEmbedSupported(): boolean {
 
 const FADE = {
   initial: { opacity: 0 },
-  animate: { opacity: 1, transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] as const } },
-  exit: { opacity: 0, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] as const } },
+  animate: { opacity: 1, transition: tween.base },
+  exit: { opacity: 0, transition: tween.fast },
 };
 
 function PdfSurface() {
@@ -361,8 +364,8 @@ function PdfSurface() {
         {...FADE}
         className="flex flex-1 flex-col items-center justify-center gap-4 px-8"
       >
-        <p className="max-w-[36ch] text-center text-body text-text-secondary">
-          This browser cannot show the PDF inline.
+        <p className="max-w-[36ch] text-center text-body text-text">
+          This browser can&apos;t show a PDF inside the page. Open it in a new tab instead.
         </p>
         <DownloadButton label="Open PDF" open />
       </motion.div>
@@ -399,7 +402,7 @@ function RailRow({
       onClick={onClick}
       data-testid="rail-row"
       aria-current={active ? 'true' : undefined}
-      className="group relative isolate flex w-full origin-left items-center rounded-lg px-3 py-2 text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:-outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="group relative isolate flex w-full origin-left items-center rounded-lg px-3 py-2 text-left transition-transform duration-fast ease-out focus-visible:-outline-offset-2 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       {active && (
         <motion.span
@@ -407,11 +410,11 @@ function RailRow({
           aria-hidden
           data-resume-active-fill
           className="absolute inset-0 -z-10 rounded-lg bg-text/[0.08]"
-          transition={withReduced({ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }, reduced)}
+          transition={withReduced(tween.base, reduced)}
         />
       )}
       <span
-        className={`min-w-0 flex-1 truncate text-ui font-medium transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+        className={`min-w-0 flex-1 truncate text-ui font-medium transition-transform duration-fast ease-out ${
           active
             ? 'text-text'
             : 'text-text-secondary [@media(hover:hover)and(pointer:fine)]:group-hover:text-text'
@@ -497,7 +500,7 @@ function useScrollSpy(scrollRef: React.RefObject<HTMLDivElement | null>, mode: V
 function Intro({ where, compact = false }: { where?: 'toolbar' | 'doc'; compact?: boolean }) {
   return (
     <div data-resume-intro={where} className={`flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
-      <p className="text-ui text-text-secondary">{commas(RESUME.tagline)}</p>
+      <p className="text-ui text-text">{commas(RESUME.tagline)}</p>
       <ContactRow />
     </div>
   );
@@ -507,6 +510,7 @@ function DocumentSections({ reduced, intro = false }: { reduced: boolean | null;
   return (
     <motion.div
       data-resume-page
+      data-resume-gutter
       className="mx-auto flex max-w-3xl flex-col gap-12"
       variants={reveal.container(reduced)}
       initial="hidden"
@@ -533,17 +537,20 @@ function ResumeMobile() {
   return (
     <div data-resume-root data-resume-compact className="flex h-full flex-col overflow-hidden">
       <style>{SCOPED_CSS}</style>
-      <div data-resume-doc className="flex-1 overflow-y-auto">
-        {/* Compact header: the nav bar already says Resume, so one slim
-            sticky row (name + Open PDF) and a two-line intro, then content. */}
-        <div className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-border bg-bg/95 px-[var(--sp-hero-pad)] backdrop-blur">
-          <h1 className="min-w-0 truncate text-body font-medium text-text">{RESUME.name}</h1>
-          <DownloadButton label="Open PDF" open />
+      <div data-resume-col className="flex min-h-0 flex-1 flex-col">
+        <div data-resume-doc className="flex-1 overflow-y-auto">
+          {/* Compact header: the nav bar already says Resume, so one slim
+              sticky row (name + Open PDF) and a two-line intro, then content.
+              All three share the document's gutter. */}
+          <div data-resume-gutter className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-border bg-bg">
+            <h1 className="min-w-0 truncate text-body font-medium text-text">{RESUME.name}</h1>
+            <DownloadButton label="Open PDF" open />
+          </div>
+          <div data-resume-gutter className="pt-3">
+            <Intro compact />
+          </div>
+          <DocumentSections reduced={reduced} />
         </div>
-        <div className="px-[var(--sp-hero-pad)] pt-3">
-          <Intro compact />
-        </div>
-        <DocumentSections reduced={reduced} />
       </div>
     </div>
   );
@@ -578,48 +585,64 @@ export default function ResumeApp({
   }
 
   return (
-    <div data-resume-root className="flex h-full flex-col overflow-hidden">
+    <div data-resume-root className="flex h-full overflow-hidden">
       <style>{SCOPED_CSS}</style>
 
-      {/* Toolbar: the one copy of the name, role line, contacts, controls. */}
-      <div className="app-toolbar flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b px-6 py-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="font-display text-title text-text">{RESUME.name}</h1>
-          <Intro where="toolbar" />
-        </div>
-        <div className="flex shrink-0 items-center gap-4">
-          <ModeToggle mode={mode} onMode={setMode} reduced={reduced} />
-          <DownloadButton />
-        </div>
-      </div>
+      {/* Index rail: full height, beside the toolbar and the document. Text
+          view only; the PDF has its own navigation. */}
+      {mode === 'read' && (
+        <nav
+          data-resume-rail
+          aria-label="Resume sections"
+          className="w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-surface p-2"
+        >
+          {SECTIONS.map(({ id, label }) => (
+            <RailRow
+              key={id}
+              label={label}
+              active={active === id}
+              reduced={reduced}
+              onClick={() => scrollTo(id)}
+            />
+          ))}
+        </nav>
+      )}
 
-      <AnimatePresence mode="wait">
-        {mode === 'pdf' ? (
-          <PdfSurface key="pdf" />
-        ) : (
-          <motion.div key="read" {...FADE} className="flex min-h-0 flex-1 overflow-hidden">
-            <nav
-              data-resume-rail
-              aria-label="Resume sections"
-              className="w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-surface p-2"
-            >
-              {SECTIONS.map(({ id, label }) => (
-                <RailRow
-                  key={id}
-                  label={label}
-                  active={active === id}
-                  reduced={reduced}
-                  onClick={() => scrollTo(id)}
-                />
-              ))}
-            </nav>
-
-            <div ref={scrollRef} data-resume-doc className="min-w-0 flex-1 overflow-y-auto">
-              <DocumentSections reduced={reduced} intro />
+      <div data-resume-col className="flex min-w-0 flex-1 flex-col">
+        {/* Toolbar: the one copy of the name, role line, contacts, controls.
+            Same gutter and max width as the document below it. */}
+        <div className="shrink-0 border-b border-border">
+          <div
+            data-resume-gutter
+            className="mx-auto flex max-w-3xl flex-wrap items-end justify-between gap-x-6 gap-y-3 py-4"
+          >
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h1 className="font-display text-title text-text">{RESUME.name}</h1>
+              <Intro where="toolbar" />
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="flex shrink-0 items-center gap-3">
+              <ModeToggle mode={mode} onMode={setMode} />
+              <DownloadButton />
+            </div>
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          {mode === 'pdf' ? (
+            <PdfSurface key="pdf" />
+          ) : (
+            <motion.div
+              key="read"
+              {...FADE}
+              ref={scrollRef}
+              data-resume-doc
+              className="min-h-0 flex-1 overflow-y-auto"
+            >
+              <DocumentSections reduced={reduced} intro />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

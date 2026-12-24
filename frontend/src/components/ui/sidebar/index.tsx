@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { tween } from '@/lib/motion';
 
 // Sidebar layout component
 interface SidebarLayoutProps {
@@ -86,9 +87,9 @@ interface ContentCardProps {
 export function ContentCard({ children, className, delay = 0 }: ContentCardProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
+      initial={{ opacity: 0, x: 8 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay }}
+      transition={{ ...tween.base, delay }}
       className={cn(
         "bg-white/60 backdrop-blur-sm border border-gray-200/60 shadow-lg rounded-xl",
         className

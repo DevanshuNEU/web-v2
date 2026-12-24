@@ -155,6 +155,6 @@ describe('window chrome', () => {
   });
 
   it('exposes the easing curve', () => {
-    expect(ease.stripe).toEqual([0.25, 1, 0.5, 1]);
+    expect(ease.out).toEqual([0.25, 1, 0.5, 1]);
   });
 });

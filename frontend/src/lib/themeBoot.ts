@@ -13,6 +13,9 @@
  * - Wallpaper: preloads the still image the desktop or phone will paint
  *   first (the largest thing on the first screen), so it downloads before
  *   React mounts. Mirrors the store's wallpaper memory and the v3 migration.
+ *   Zakim on the desktop gets the file for Boston's current sky phase, as
+ *   zakimPhaseUrl and bostonPhase pick it; if the time zone cannot be read it
+ *   keeps the phase-less file, which is also React's fallback.
  * - Accent: mirrors lib/accent.ts. Amber (and a saved blurple default) comes
  *   from globals.css; mono and custom accents are written inline.
  *
@@ -26,6 +29,7 @@ if(!W||W.theme!==mode||old[W.id]){var m=(s.wallpaperByMode||{})[mode];W=m&&!old[
 var phone=window.innerWidth<768,tall=window.innerWidth/window.innerHeight<=0.75,url;
 if(!W)url='/wallpapers/zakim-'+mode+'-'+(phone||tall?'phone':'desktop')+'.webp';
 else if(W.type==='static')url=(phone||tall)&&W.phoneImageUrl?W.phoneImageUrl:W.imageUrl;
+if(url==='/wallpapers/zakim-'+mode+'-desktop.webp')try{var H=parseInt(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date()),10)%24;if(H>=0)url=url.slice(0,-5)+'-'+(H>=5&&H<8?'dawn':H>=8&&H<17?'day':H>=17&&H<20?'dusk':'night')+'.webp';}catch(e){}
 if(!url)return;var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);}
 function set(a,f,o){r.style.setProperty('--color-accent',a);r.style.setProperty('--primary',a);r.style.setProperty('--ring',a);r.style.setProperty('--color-accent-fill',f);r.style.setProperty('--color-on-accent',o);}
 try{

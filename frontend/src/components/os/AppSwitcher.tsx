@@ -26,11 +26,12 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Monitor } from 'lucide-react';
 import { useOSStore } from '@/store/osStore';
 import { useEscapeLayer } from '@/lib/escapeStack';
 import { Z } from '@/lib/zLayers';
+import { tween } from '@/lib/motion';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import AppIcon from '@/components/os/AppIcon';
 import type { AppType } from '../../../../shared/types';
@@ -91,6 +92,7 @@ export default function AppSwitcher() {
   // switcher opens and when it cycles, so commits from dragging or resizing
   // never re-render it or rebind its key listeners.
   const focusWindow    = useOSStore(s => s.focusWindow);
+  const reduced        = useReducedMotion();
 
   const [isOpen,   setIsOpen]   = useState(false);
   const [selIdx,   setSelIdx]   = useState(0);
@@ -203,10 +205,10 @@ export default function AppSwitcher() {
       {isOpen && entries.length > 1 && (
         <motion.div
           key="app-switcher"
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1    }}
-          exit={{ opacity: 0, scale: 0.92    }}
-          transition={{ duration: 0.12, ease: 'easeOut' }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+          transition={tween.fast}
           className="fixed inset-0 flex items-center justify-center pointer-events-none"
           style={{ zIndex: Z.switcher }}
         >

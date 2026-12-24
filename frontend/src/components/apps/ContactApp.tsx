@@ -31,37 +31,33 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { Hairline, MetaLabel } from "@/components/editorial";
 import { useIsMono } from "@/hooks/usePalette";
-import { reveal } from "@/lib/motion";
+import { reveal, tween } from "@/lib/motion";
 import { identity, contactLinks } from "@/data/aboutMe";
 import { useOSStore } from "@/store/osStore";
 import { useMobileStore } from "@/store/mobileStore";
 import { CONTACT_MAX_LEN } from "@/lib/contactLimits";
 
-// Strong ease-out for UI enter/exit (Kowalski). Never ease-in on UI; keep <300ms.
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
 // Pressable surface for the link rows: an ink tint on hover plus a tactile
 // :active settle. Focus is the global 2px ring.
 const PRESSABLE =
-  "rounded-lg transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] " +
-  "active:scale-[0.98] active:duration-100 motion-reduce:active:scale-100 " +
+  "rounded-lg transition-[transform,background-color] duration-fast ease-out " +
+  "active:scale-[0.98] motion-reduce:active:scale-100 " +
   "hover:bg-text/[0.05]";
 
 // Primary action: the accent fill with its own ink (never white on amber).
 const PRIMARY_BTN =
   "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent-fill px-5 py-2.5 " +
-  "text-ui font-medium text-on-accent transition-[transform,filter] duration-150 " +
-  "ease-[cubic-bezier(0.23,1,0.32,1)] hover:brightness-105 active:scale-[0.98] " +
-  "motion-reduce:active:scale-100";
+  "text-ui font-medium text-on-accent transition-[transform,filter] duration-fast ease-out " +
+  "hover:brightness-105 active:scale-[0.98] motion-reduce:active:scale-100";
 
 // Secondary action: hairline border.
 const SECONDARY_BTN =
   "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 " +
-  "text-ui font-medium text-text transition-[transform,border-color] duration-150 " +
-  "ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-text active:scale-[0.98] " +
-  "motion-reduce:active:scale-100";
+  "text-ui font-medium text-text transition-[transform,border-color] duration-fast ease-out " +
+  "hover:border-text active:scale-[0.98] motion-reduce:active:scale-100";
 
 interface FormData {
   name: string;
@@ -169,9 +165,7 @@ function LinkRow({ label, value, href, external }: ReachRow) {
         <span className="text-body text-text [overflow-wrap:anywhere]">{value}</span>
       </span>
       {external && (
-        <span aria-hidden className="shrink-0 pt-0.5 text-ui text-text-secondary">
-          ↗
-        </span>
+        <ArrowUpRight size={14} aria-hidden className="mt-0.5 shrink-0 text-text-secondary" />
       )}
     </a>
   );
@@ -247,16 +241,11 @@ function Field({
             // GPU-composited; ease-out enter, snappier exit (Kowalski).
             initial={{ opacity: 0, transform: "translateY(-4px)" }}
             animate={{ opacity: 1, transform: "translateY(0px)" }}
-            exit={{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }}
-            transition={{ duration: 0.18, ease: EASE_OUT }}
-            className={`flex items-center gap-2 text-ui ${errorCls}`}
+            exit={{ opacity: 0, transition: tween.fast }}
+            transition={tween.fast}
+            className={`flex items-start gap-1.5 text-ui ${errorCls}`}
           >
-            <span
-              aria-hidden
-              className="inline-grid h-4 w-4 shrink-0 place-items-center rounded-full border border-current text-caption font-semibold"
-            >
-              !
-            </span>
+            <WarningCircle size={14} weight="bold" aria-hidden className="mt-0.5 shrink-0" />
             {error}
           </motion.p>
         )}
@@ -271,7 +260,7 @@ function Field({
 const inputCls = (hasError?: boolean) =>
   `contact-input w-full rounded-lg border bg-transparent px-3 py-2.5 text-body text-text outline-none
    placeholder:text-text-tertiary
-   transition-[border-color,box-shadow] duration-150
+   transition-[border-color,box-shadow] duration-fast ease-out
    ${hasError
      ? "border-text shadow-[inset_0_0_0_1px_rgb(var(--color-text))]"
      : "border-border hover:border-text/40 focus:border-text/70"}`;
@@ -372,8 +361,8 @@ function FailBanner({
       data-testid="contact-fail"
       initial={{ opacity: 0, transform: "translateY(-6px)" }}
       animate={{ opacity: 1, transform: "translateY(0px)" }}
-      transition={{ duration: 0.2, ease: EASE_OUT }}
-      className="flex flex-col gap-3 border-l-2 border-text py-1 pl-4 outline-none"
+      transition={tween.base}
+      className="flex flex-col gap-3 rounded-lg bg-surface p-4 outline-none"
     >
       <p className={`text-ui ${mono ? "text-text" : "text-red-700 dark:text-red-400"}`}>
         {FAIL_COPY[kind]}{" "}
@@ -400,7 +389,7 @@ function FailBanner({
         )}
       </div>
       {copied === "failed" && (
-        <p className="text-ui text-text-secondary">Copy is blocked here. Select the address above instead.</p>
+        <p className="text-ui text-text-secondary">This browser blocked the copy. Select the address above instead.</p>
       )}
     </motion.div>
   );
@@ -518,7 +507,7 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
+              transition={tween.base}
             >
               <SuccessView
                 name={sent.name}
@@ -534,7 +523,7 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
               variants={reveal.container(reduced)}
               initial="hidden"
               animate="show"
-              exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } }}
+              exit={{ opacity: 0, transition: tween.fast }}
               className="contact-layout"
             >
               <motion.section variants={reveal.item(reduced)} aria-labelledby="contact-heading" className="flex min-w-0 flex-col gap-5">
@@ -543,8 +532,8 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
                     Send a message
                   </h1>
                   <p className="text-body text-text-secondary max-w-[56ch]">
-                    Hiring for a role or have a project in mind? Send a note. It goes straight to my inbox.
-                    All fields are required unless marked optional.
+                    Hiring, or have a project in mind? Tell me about it here. It goes straight
+                    to my inbox. Everything&apos;s required except Company.
                   </p>
                 </header>
 
@@ -638,12 +627,10 @@ export default function ContactApp({ variant = "desktop" }: ContactAppProps = {}
                       aria-busy={submitting}
                       className={`${PRIMARY_BTN} ${submitting ? "cursor-progress opacity-70" : ""}`}
                     >
-                      {submitting ? "Sending" : "Send message"}
                       {submitting && (
-                        <span aria-hidden className="motion-safe:animate-spin">
-                          ◴
-                        </span>
+                        <CircleNotch size={14} weight="bold" aria-hidden className="motion-safe:animate-spin" />
                       )}
+                      {submitting ? "Sending" : "Send message"}
                     </button>
                   </div>
                 </form>

@@ -323,24 +323,24 @@ describe('drag during the open animation', () => {
     MotionGlobalConfig.skipAnimations = true;
   });
 
-  it('grabbing mid-rise stops the spring and keeps the window under the pointer', async () => {
+  it('grabbing mid-rise stops the open tween and keeps the window under the pointer', async () => {
     MotionGlobalConfig.skipAnimations = false;
     openAboutMe();
     render(<Host />);
     const bar = titlebar();
     const el = windowEl();
-    // Mounted with initial y 30; the rise to 0 has been started but not ticked.
-    expect(el.style.transform).toContain('translateY(30px)');
+    // Mounted with initial y 8; the rise to 0 has been started but not ticked.
+    expect(el.style.transform).toContain('translateY(8px)');
 
     down(bar, 400, 100);
     move(bar, 450, 100);
-    // Long enough for the open spring to have moved y if it were still running.
+    // Long enough for the open tween to have moved y if it were still running.
     await act(() => new Promise((r) => setTimeout(r, 150)));
     expect(el.style.transform).toContain('translateX(50px)');
-    expect(el.style.transform).toContain('translateY(30px)');
+    expect(el.style.transform).toContain('translateY(8px)');
     up(bar, 450, 100);
 
-    expect(stored().position).toEqual({ x: START.x + 50, y: START.y + 30 });
+    expect(stored().position).toEqual({ x: START.x + 50, y: START.y + 8 });
   });
 
   // Stands in for an in-flight open rise: jsdom cannot drive a real Motion
@@ -427,7 +427,7 @@ describe('presses that must not touch x/y', () => {
     render(<Host />);
     const bar = titlebar();
     const el = windowEl();
-    expect(el.style.transform).toContain('translateY(30px)');
+    expect(el.style.transform).toContain('translateY(8px)');
     const { counts, unsub } = trackStore();
 
     down(bar, 400, 100);
@@ -516,7 +516,7 @@ describe('presses that must not touch x/y', () => {
     expect(stored().position).toEqual(START);
   });
 
-  it('a close mid-drag exits 20px below where the drag left the window', async () => {
+  it('a close mid-drag fades where the drag left the window', async () => {
     const id = openAboutMe();
     render(<PresenceHost />);
     await waitFor(() => expect(windowEl().style.opacity).toBe('1'));
@@ -529,14 +529,15 @@ describe('presses that must not touch x/y', () => {
     act(() => useOSStore.getState().closeWindow(id));
 
     await waitFor(() => expect(document.querySelector('[data-window]')).toBeNull());
-    // The detached element keeps the last frame the exit wrote: y ends 20px
-    // below the drag offset, and x stays where the drag put it.
+    // The detached element keeps the last frame the exit wrote: x and y stay
+    // where the drag put them, and the window settles to 98%.
     expect(el.style.transform).toContain('translateX(300px)');
-    expect(el.style.transform).toContain('translateY(220px)');
+    expect(el.style.transform).toContain('translateY(200px)');
+    expect(el.style.transform).toContain('scale(0.98)');
     expect(flag()).toBe(false);
   });
 
-  it('a close with no drag still exits 20px down from rest', async () => {
+  it('a close with no drag settles to 98% in place', async () => {
     const id = openAboutMe();
     render(<PresenceHost />);
     await waitFor(() => expect(windowEl().style.transform).toBe('none'));
@@ -545,8 +546,9 @@ describe('presses that must not touch x/y', () => {
     act(() => useOSStore.getState().closeWindow(id));
 
     await waitFor(() => expect(document.querySelector('[data-window]')).toBeNull());
-    expect(el.style.transform).toContain('translateY(20px)');
+    expect(el.style.transform).toContain('scale(0.98)');
     expect(el.style.transform).not.toContain('translateX');
+    expect(el.style.transform).not.toContain('translateY');
   });
 
   it('releasing a drag after the close started does not cancel the exit', async () => {

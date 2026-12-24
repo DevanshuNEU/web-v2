@@ -26,12 +26,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, RotateCw, Lock, Globe, ExternalLink, Compass } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowClockwise, Lock, Globe, ArrowSquareOut, Compass } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useIsMono } from '@/hooks/usePalette';
 import { Hairline } from '@/components/editorial';
 import { Dither } from '@/components/signature';
-import { reveal } from '@/lib/motion';
+import { reveal, tween, dur } from '@/lib/motion';
 import { useHandoffStore } from '@/store/handoffStore';
 import {
   START_URL,
@@ -43,9 +43,6 @@ import {
   isSecure,
   type StartLink,
 } from '@/lib/browser';
-
-/* Strong ease-out (Emil): "starts fast, feels responsive" for press feedback. */
-const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
 /** History entry for input that is not a site address (a search phrase). */
 const INVALID_PREFIX = 'about:invalid#';
@@ -71,6 +68,8 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
   const [cursor, setCursor] = useState(0);
   const [inputUrl, setInputUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // The loading line waits 250 ms, so a fast page never flashes it.
+  const [showProgress, setShowProgress] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -124,6 +123,15 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
     setIsLoading(true);
   }, [embeddable]);
 
+  useEffect(() => {
+    if (!isLoading) {
+      setShowProgress(false);
+      return;
+    }
+    const t = setTimeout(() => setShowProgress(true), 250);
+    return () => clearTimeout(t);
+  }, [isLoading]);
+
   // Safety net: never let the loading line spin forever if onLoad never fires.
   useEffect(() => {
     if (!isLoading) return;
@@ -176,21 +184,21 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
           <ArrowRight size={16} />
         </NavButton>
         <NavButton label="Reload" onClick={reload} disabled={!embeddable} reduced={reduced}>
-          <RotateCw size={15} />
+          <ArrowClockwise size={16} />
         </NavButton>
 
         {/* Address bar: a clean field on a hairline underline that thickens on focus. */}
         <form onSubmit={submit} className="ml-1.5 min-w-0 flex-1">
           <div
-            className="flex items-center gap-2 border-b border-border px-1 py-1.5 transition-[border-color,box-shadow]
+            className="flex items-center gap-2 border-b border-border px-1 py-1.5 transition-[border-color,box-shadow] duration-fast ease-out
                        focus-within:border-text focus-within:shadow-[0_1px_0_0_rgb(var(--color-text))]"
           >
             {onStart || invalid ? (
-              <Compass size={13} className="shrink-0 text-text-secondary" aria-hidden />
+              <Compass size={16} className="shrink-0 text-text-secondary" aria-hidden />
             ) : isSecure(url) ? (
-              <Lock size={12} className="shrink-0 text-text-secondary" aria-hidden />
+              <Lock size={16} className="shrink-0 text-text-secondary" aria-hidden />
             ) : (
-              <Globe size={12} className="shrink-0 text-text-secondary" aria-hidden />
+              <Globe size={16} className="shrink-0 text-text-secondary" aria-hidden />
             )}
             <input
               value={inputUrl}
@@ -209,12 +217,12 @@ export default function BrowserApp({ variant = 'desktop' }: { variant?: 'desktop
 
       {/* ── Progress line ── monochrome ink, opacity-only, calm, never accent. ── */}
       <div className="relative h-px w-full overflow-hidden bg-transparent" aria-hidden>
-        {isLoading && (
+        {showProgress && (
           <motion.div
             className="absolute inset-y-0 left-0 bg-text"
             style={reduced ? { left: 0, right: 0, opacity: 0.35 } : { width: '32%', opacity: 0.55 }}
             animate={reduced ? undefined : { transform: ['translateX(-100%)', 'translateX(312.5%)'] }}
-            transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: dur.slow * 2.5, repeat: Infinity, ease: 'linear' }}
           />
         )}
       </div>
@@ -264,8 +272,8 @@ function NavButton({
       onClick={onClick}
       disabled={disabled}
       whileTap={reduced ? undefined : { scale: 0.97 }}
-      transition={{ duration: 0.1, ease: EASE_OUT }}
-      className="grid h-8 w-8 place-items-center text-text-secondary transition-colors
+      transition={tween.fast}
+      className="grid h-8 w-8 place-items-center rounded-lg text-text-secondary transition-colors duration-fast ease-out
                  hover:text-text disabled:opacity-40 disabled:hover:text-text-secondary"
     >
       {children}
@@ -329,7 +337,7 @@ function LinkGroup({ title, reduced, children }: { title: string; reduced: boole
 }
 
 const ROW_CLASS =
-  'group flex min-h-[56px] w-full items-center gap-4 border-b border-border py-3.5 text-left transition-colors';
+  'group flex min-h-[56px] w-full items-center gap-4 border-b border-border py-3 text-left transition-colors duration-fast ease-out';
 
 /** Name with a hairline that grows on hover, over a one-line note. */
 function RowText({ link, reduced }: { link: StartLink; reduced: boolean | null }) {
@@ -340,7 +348,7 @@ function RowText({ link, reduced }: { link: StartLink; reduced: boolean | null }
         <span
           aria-hidden
           className={cn(
-            'block h-px origin-left scale-x-0 bg-text/50 transition-transform duration-200',
+            'block h-px origin-left scale-x-0 bg-text/50 transition-transform duration-fast ease-out',
             reduced ? '' : '[@media(hover:hover)and(pointer:fine)]:group-hover:scale-x-100',
           )}
         />
@@ -357,7 +365,7 @@ function SiteRow({ link, reduced, onOpen }: { link: StartLink; reduced: boolean 
       type="button"
       onClick={onOpen}
       whileTap={reduced ? undefined : { scale: 0.99 }}
-      transition={{ duration: 0.12, ease: EASE_OUT }}
+      transition={tween.fast}
       data-testid="start-tile"
       className={ROW_CLASS}
     >
@@ -379,14 +387,14 @@ function ExternalRow({ link, reduced }: { link: StartLink; reduced: boolean | nu
       target="_blank"
       rel="noopener noreferrer"
       whileTap={reduced ? undefined : { scale: 0.99 }}
-      transition={{ duration: 0.12, ease: EASE_OUT }}
+      transition={tween.fast}
       data-testid="start-tile"
       className={ROW_CLASS}
     >
       <RowText link={link} reduced={reduced} />
-      <span className="flex shrink-0 items-center gap-1.5 text-text-secondary transition-colors group-hover:text-text">
+      <span className="flex shrink-0 items-center gap-1.5 text-text-secondary transition-colors duration-fast ease-out group-hover:text-text">
         <span className="hidden text-caption [@container(min-width:480px)]:inline">{host}</span>
-        <ExternalLink size={13} aria-hidden />
+        <ArrowSquareOut size={16} aria-hidden />
         <span className="sr-only">(opens in a new tab)</span>
       </span>
     </motion.a>
@@ -403,20 +411,18 @@ function CardShell({ reduced, children }: { reduced: boolean | null; children: R
     <motion.div
       initial={reduced ? false : { opacity: 0, transform: 'translateY(8px)' }}
       animate={{ opacity: 1, transform: 'translateY(0px)' }}
-      transition={{ duration: 0.25, ease: EASE_OUT }}
-      className="relative w-full max-w-sm rounded-xl border border-border bg-surface p-7 text-center"
+      transition={tween.base}
+      className="relative flex w-full max-w-sm flex-col items-center text-center"
     >
-      <div className="mb-4 inline-grid h-11 w-11 place-items-center rounded-lg border border-border">
-        <Globe size={20} className="text-text-secondary" aria-hidden />
-      </div>
+      <Globe size={32} className="mb-4 text-text-secondary" aria-hidden />
       {children}
     </motion.div>
   );
 }
 
 const CARD_BUTTON =
-  'mt-5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-accent-fill px-3.5 py-2 text-ui font-medium text-on-accent ' +
-  'transition-[transform,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+  'mt-6 inline-flex min-h-[36px] items-center gap-2 rounded-lg bg-accent-fill px-4 py-2 text-ui font-medium text-on-accent ' +
+  'transition-[transform,filter] duration-fast ease-out ' +
   'hover:brightness-105 motion-safe:active:scale-[0.97]';
 
 function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduced: boolean | null }) {
@@ -437,12 +443,12 @@ function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduc
       )}
 
       <CardShell reduced={reduced}>
-        <h2 className="text-lead font-medium text-text [overflow-wrap:anywhere]">{host} opens in a new tab</h2>
+        <h2 className="text-lead font-medium text-text [overflow-wrap:anywhere]">{host} opens in a new tab.</h2>
         <p className="mt-2 text-ui leading-relaxed text-text-secondary">
-          This site does not allow being shown inside another page.
+          It doesn&rsquo;t allow being shown inside another page, so it can&rsquo;t load here.
         </p>
         <a href={url} target="_blank" rel="noopener noreferrer" className={CARD_BUTTON}>
-          Open in new tab <ExternalLink size={13} aria-hidden />
+          Open {host} <ArrowSquareOut size={16} aria-hidden />
         </a>
       </CardShell>
     </div>
@@ -453,9 +459,9 @@ function NotAnAddressCard({ query, reduced }: { query: string; reduced: boolean 
   return (
     <div className="relative grid h-full w-full place-items-center overflow-hidden p-8">
       <CardShell reduced={reduced}>
-        <h2 className="text-lead font-medium text-text">That is not a site address</h2>
+        <h2 className="text-lead font-medium text-text [overflow-wrap:anywhere]">&ldquo;{query}&rdquo; isn&rsquo;t a site address.</h2>
         <p className="mt-2 text-ui leading-relaxed text-text-secondary">
-          Enter one like opencodeintel.com, or a page on this site like /writing.
+          Try one like opencodeintel.com, or a page here like /writing.
         </p>
         <a
           href={`https://duckduckgo.com/?q=${encodeURIComponent(query)}`}
@@ -463,7 +469,7 @@ function NotAnAddressCard({ query, reduced }: { query: string; reduced: boolean 
           rel="noopener noreferrer"
           className={CARD_BUTTON}
         >
-          Search the web in a new tab <ExternalLink size={13} aria-hidden />
+          Search the web <ArrowSquareOut size={16} aria-hidden />
         </a>
       </CardShell>
     </div>

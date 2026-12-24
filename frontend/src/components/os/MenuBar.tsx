@@ -6,6 +6,7 @@ import { useTheme } from '@/store/themeStore';
 import { useSpotlightStore } from '@/store/spotlightStore';
 import { identity } from '@/data/aboutMe';
 import { Z } from '@/lib/zLayers';
+import { tween } from '@/lib/motion';
 import { useOSStore } from '@/store/osStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { getAppLabel } from '@/lib/appRegistry';
@@ -81,7 +82,7 @@ export default function MenuBar() {
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              transition={tween.fast}
               className="truncate"
             >
               {activeAppLabel}

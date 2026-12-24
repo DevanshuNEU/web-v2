@@ -117,14 +117,6 @@
   --text-head: 32px;     --leading-head: 38px;
   --text-name: 48px;     --leading-name: 50px;
 
-  /* Motion easing — single source of truth for the interaction curves the apps
-     use. Strong custom curves (built-in CSS easings are too weak); ease-out for
-     enter/exit so the first frame moves immediately, ease-in-out for on-screen
-     movement. Apps reference these instead of re-inlining the literal bezier. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-
   /* Fluid type — clamp upper bounds match existing Tailwind sizes so desktop ≥768px is byte-identical */
   --fs-display: clamp(28px, 4vw + 14px, 48px);
   --fs-hero:    clamp(20px, 2.5vw + 12px, 30px);
@@ -593,7 +585,7 @@ body:has([data-os-root]) {
 }
 
 /* ============================================
-   REDUCED MOTION — global safety net
+   REDUCED MOTION: global safety net
    JS surfaces gate on framer-motion's useReducedMotion(); this neutralizes
    any remaining CSS animations/transitions (e.g. the dock pulse, loading bar)
    so the whole shell honors the OS "Reduce Motion" setting.
@@ -627,14 +619,14 @@ body:has([data-os-root]) {
 /* ============================================
    MAGNETIC FLAT BUTTONS
    useMagneticField() writes --mag-x / --mag-y on hovered [data-magnetic="button"]
-   elements; this rule applies the translate and a spring-like settle. Scoped to
+   elements; this rule applies the translate on the shell curve, no overshoot. Scoped to
    the ="button" value only, so dock app icons (bare [data-magnetic], now inert, which
    run their own magnification scale transform) are never translated. Vars default to
    0px, so the rule rests at no offset under reduced motion / coarse pointer.
    ============================================ */
 [data-magnetic='button'] {
   transform: translate(var(--mag-x, 0px), var(--mag-y, 0px));
-  transition: transform 200ms cubic-bezier(0.18, 0.9, 0.32, 1.2);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 /* ============================================

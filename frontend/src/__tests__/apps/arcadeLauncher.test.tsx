@@ -26,19 +26,16 @@ describe('Arcade launcher', () => {
     expect(screen.getByText('Five small games.')).toBeInTheDocument();
   });
 
-  it('shows the phone controls line on mobile and the keyboard line on desktop', () => {
-    const { unmount } = render(<GamesApp variant="mobile" />);
-    expect(screen.getByText('Left thumb runs, right thumb jumps')).toBeInTheDocument();
-    unmount();
+  it('leaves the controls to each game, so the list shows no instructions', () => {
     render(<GamesApp variant="desktop" />);
-    expect(screen.getByText('Arrows to run. Space to jump, again in the air to double jump.')).toBeInTheDocument();
+    expect(screen.queryByText(/Space to jump|Swipe anywhere|Tap anywhere/)).not.toBeInTheDocument();
   });
 
   it('shows the best score saved on this device', () => {
     localStorage.setItem('devos-stacker-hs', '27');
     render(<GamesApp variant="mobile" />);
     expect(screen.getByText('27')).toBeInTheDocument();
-    expect(screen.getByText('Best floors')).toBeInTheDocument();
+    expect(screen.getByText('Your best')).toBeInTheDocument();
   });
 
   it('opens the leaderboards with a tab per game and returns focus to the row on Back', async () => {
@@ -174,10 +171,9 @@ describe('TouchButton when the browser refuses pointer capture', () => {
 });
 
 describe('Arcade launcher: Main Character is the featured game', () => {
-  it('tells the story and teaches the double jump in its copy', () => {
+  it('starts its story where Chapter 1 does, in Austin', () => {
     render(<GamesApp variant="desktop" />);
-    expect(screen.getByText('A night run across Austin, before sunrise.')).toBeInTheDocument();
-    expect(screen.getByText('Arrows to run. Space to jump, again in the air to double jump.')).toBeInTheDocument();
+    expect(screen.getByText('Four chapters, from a night run across Austin to Boston.')).toBeInTheDocument();
   });
 
   it('marks the first game as featured and the rest as the grid', () => {

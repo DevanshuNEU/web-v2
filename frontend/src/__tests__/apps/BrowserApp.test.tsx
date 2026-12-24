@@ -50,7 +50,7 @@ describe('BrowserApp', () => {
     const user = userEvent.setup();
     render(<BrowserApp />);
     await user.type(screen.getByRole('textbox', { name: 'Address' }), 'react hooks{Enter}');
-    expect(screen.getByText('That is not a site address')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /react hooks.*isn.t a site address/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /search the web/i })).toHaveAttribute(
       'href',
       'https://duckduckgo.com/?q=react%20hooks',
@@ -61,7 +61,8 @@ describe('BrowserApp', () => {
     const user = userEvent.setup();
     render(<BrowserApp />);
     await user.type(screen.getByRole('textbox', { name: 'Address' }), 'getsaar.com{Enter}');
-    expect(screen.getByText('getsaar.com opens in a new tab')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'getsaar.com opens in a new tab.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open getsaar\.com/i })).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled();
   });
 

@@ -3,7 +3,8 @@
 /**
  * MobileSwitch - iOS-style toggle.
  *
- * Pure CSS, no JS animation. Spec-accurate dimensions (51×31, 27px handle).
+ * Pure CSS, no JS animation. Spec-accurate track (51x31, 27px handle)
+ * inside a 51x44 button.
  * Stateless: parent owns the `on` value and reacts to `onChange`.
  *
  * Uses native button semantics + role="switch" + aria-checked so screen
@@ -42,18 +43,22 @@ export default function MobileSwitch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange?.(!on)}
-      // The before: layer widens the hit area to 65x45 without changing the
-      // 51x31 iOS track you see.
-      className={`relative inline-flex items-center w-[51px] h-[31px] rounded-full flex-shrink-0 before:absolute before:-inset-[7px] before:content-[''] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50 ${
-        on ? onFill : 'bg-text/15'
-      } ${className}`}
+      // The button is the 44px touch target; the 51x31 iOS track is drawn
+      // inside it, so a measured hit box and the tap area agree.
+      className={`group relative inline-flex h-11 w-[51px] flex-shrink-0 items-center rounded-full focus:outline-none disabled:opacity-50 ${className}`}
     >
       <span
         aria-hidden
-        className={`absolute top-0.5 left-0.5 w-[27px] h-[27px] rounded-full bg-surface shadow-[var(--shadow-sm)] transition-transform duration-200 ease-out ${
-          on ? 'translate-x-[20px]' : 'translate-x-0'
+        className={`relative block h-[31px] w-[51px] rounded-full transition-colors duration-fast ease-out group-focus-visible:ring-2 group-focus-visible:ring-accent/40 ${
+          on ? onFill : 'bg-text/15'
         }`}
-      />
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 h-[27px] w-[27px] rounded-full bg-surface shadow-[var(--shadow-sm)] transition-transform duration-base ease-out ${
+            on ? 'translate-x-[20px]' : 'translate-x-0'
+          }`}
+        />
+      </span>
     </button>
   );
 }

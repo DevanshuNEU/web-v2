@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { reveal } from '@/lib/motion';
+import { reveal, tween, dur } from '@/lib/motion';
 import { getLaunchpadApps, getAppLabel } from '@/lib/appRegistry';
 import { openAppWindow } from '@/lib/windowFocus';
 import { useEscapeLayer } from '@/lib/escapeStack';
@@ -92,7 +92,7 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
         title={label.description}
         className="flex flex-col items-center gap-2.5 cursor-pointer group rounded-xl"
       >
-        <div className="transition-transform duration-150 ease-out group-hover:scale-110">
+        <div className="transition-transform duration-fast ease-out group-hover:scale-110 motion-reduce:group-hover:scale-100">
           <AppIcon appType={appType} size={72} />
         </div>
         <span className="max-w-[96px] truncate select-none text-center text-ui font-medium text-on-wall [text-shadow:var(--on-wall-shadow)]">
@@ -119,8 +119,8 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
           aria-label="All apps"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.15 } }}
-          transition={{ duration: 0.25 }}
+          exit={{ opacity: 0, transition: tween.fast }}
+          transition={tween.base}
           className="launchpad-scrim fixed inset-0 flex flex-col items-center overflow-y-auto"
           style={{ zIndex: Z.launchpad }}
           onClick={dismiss}
@@ -128,9 +128,9 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
         >
           {/* Search bar */}
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05, duration: 0.2 }}
+            transition={reduced ? tween.fast : { ...tween.base, delay: dur.fast / 3 }}
             className="mt-12 sm:mt-16 mb-10 sm:mb-12 w-[min(86vw,300px)]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -167,7 +167,9 @@ export function Launchpad({ open, onClose }: LaunchpadProps) {
             variants={reveal.container(reduced)}
             initial="hidden"
             animate="show"
-            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.12 } }}
+            exit={reduced
+              ? { opacity: 0, transition: tween.fast }
+              : { opacity: 0, scale: 0.98, transition: tween.fast }}
             className="flex flex-col items-center gap-8 px-6 sm:px-8 pb-28 max-w-[900px]"
             onClick={(e) => e.stopPropagation()}
           >

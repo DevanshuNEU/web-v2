@@ -4,15 +4,15 @@
  * MobileBottomSheet - iOS-style modal sheet that slides up from the bottom.
  *
  * Built on top of Radix Dialog (handles focus trap, Escape key,
- * body-scroll-lock, ARIA roles) and Framer Motion (slide + drag-to-dismiss
- * gesture with spring physics). Reach for this when you'd reach for a
+ * body-scroll-lock, ARIA roles) and Framer Motion (slide on the slow token,
+ * drag-to-dismiss that settles without a bounce). Reach for this when you'd reach for a
  * UIPresentationController .pageSheet on iOS: lightweight modal that the
  * user can swipe down to dismiss.
  *
  * Drag mechanics:
  *  • Only the handle area starts a drag (content underneath scrolls freely)
  *  • Releasing past 100px OR with velocity > 500px/s dismisses
- *  • Otherwise the sheet springs back to its rest position
+ *  • Otherwise the sheet settles back to its rest position, no bounce
  *  • Dragging up is rigid (no rubber-band) - sheet is at max height
  *
  * v1 limitation: single rest position sized to content (max 90vh).
@@ -28,7 +28,7 @@ import {
   useReducedMotion,
   type PanInfo,
 } from 'framer-motion';
-import { spring, withReduced, INSTANT } from '@/lib/motion';
+import { dragSettle, tween } from '@/lib/motion';
 
 export interface MobileBottomSheetProps {
   open: boolean;
@@ -71,7 +71,7 @@ export default function MobileBottomSheet({
     if (info.offset.y > DRAG_DISMISS_OFFSET_PX || info.velocity.y > DRAG_DISMISS_VELOCITY) {
       onClose();
     }
-    // Otherwise: Framer Motion's `animate={{ y: 0 }}` springs it back automatically.
+    // Otherwise dragSnapToOrigin settles it home on dragSettle (no bounce).
   };
 
   return (
@@ -89,8 +89,8 @@ export default function MobileBottomSheet({
                 className="fixed inset-0 z-[60] bg-black/40"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={reduced ? INSTANT : { duration: 0.2 }}
+                exit={{ opacity: 0, transition: tween.fast }}
+                transition={tween.base}
               />
             </Dialog.Overlay>
 
@@ -114,11 +114,17 @@ export default function MobileBottomSheet({
                 dragListener={false}
                 dragConstraints={{ top: 0 }}
                 dragElastic={{ top: 0, bottom: 0.15 }}
+                dragSnapToOrigin
+                dragTransition={dragSettle}
                 onDragEnd={handleDragEnd}
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
-                exit={{ y: '100%' }}
-                transition={withReduced(spring.bubble, reduced)}
+                // Rises on the slow token, drops on the base one. Reduced
+                // motion cross-fades in place.
+                initial={reduced ? { opacity: 0 } : { y: '100%' }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced
+                  ? { opacity: 0, transition: tween.fast }
+                  : { y: '100%', transition: tween.base }}
+                transition={reduced ? tween.fast : tween.slow}
                 // Upward-cast variant of --shadow-lg (same 8px/32px geometry,
                 // theme-matched 0.10 light / 0.40 dark opacity). A bottom sheet
                 // must cast its shadow up, so we can't use the downward shadow-lg

@@ -24,7 +24,7 @@ import { useOSStore } from "@/store/osStore";
 import { useMobileStore } from "@/store/mobileStore";
 import { useIsMono } from "@/hooks/usePalette";
 import { EditorialSection } from "@/components/editorial";
-import { reveal } from "@/lib/motion";
+import { reveal, tween, withReduced } from "@/lib/motion";
 import {
   identity,
   mastheadSpecLine,
@@ -79,8 +79,8 @@ function Masthead({
   const reduced = useReducedMotion();
 
   const linkBase =
-    "about-focus about-link inline-flex items-center justify-center rounded-[8px] border px-3.5 " +
-    "text-ui font-medium transition-colors duration-150";
+    "about-focus about-link inline-flex items-center justify-center rounded-lg border px-3.5 " +
+    "text-ui font-medium transition-[color,background-color,filter] duration-fast ease-out";
   // One filled button (the resume, what a recruiter came for); the rest are
   // outlined. Filled uses the accent fill and its own ink, never white.
   const filled = `${linkBase} border-transparent bg-accent-fill text-on-accent hover:brightness-95`;
@@ -147,8 +147,9 @@ function Masthead({
           <button
             type="button"
             onClick={onJumpToContact}
-            className="about-focus group inline-flex w-fit items-center gap-2 rounded-md py-1
-                       text-ui text-text-secondary transition-colors duration-150 hover:text-text"
+            className="about-focus group inline-flex w-fit items-center gap-2 rounded-lg py-1
+                       text-ui text-text-secondary transition-colors duration-fast ease-out hover:text-text
+                       [@media(pointer:coarse)]:min-h-11"
           >
             <span
               aria-hidden
@@ -228,19 +229,15 @@ function RailRow({
       onClick={onClick}
       data-testid="index-row"
       aria-current={active ? "true" : undefined}
-      className="about-rail-row about-focus group relative flex w-full items-center rounded-[8px] text-left
-                 transition-colors duration-150 hover:bg-text/[0.04]"
+      className="about-rail-row about-focus group relative flex w-full items-center rounded-lg text-left
+                 transition-colors duration-fast ease-out hover:bg-text/[0.04]"
     >
       {active && (
         <motion.span
           layoutId={RAIL_MARKER_ID}
           aria-hidden
-          className="absolute inset-0 rounded-[8px] bg-text/[0.08]"
-          transition={
-            reduced
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 520, damping: 40, mass: 0.6 }
-          }
+          className="absolute inset-0 rounded-lg bg-text/[0.08]"
+          transition={withReduced(tween.base, reduced)}
         />
       )}
 

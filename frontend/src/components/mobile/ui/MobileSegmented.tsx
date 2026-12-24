@@ -52,7 +52,7 @@ function MobileSegmented<T extends string = string>({
     <div
       role="group"
       aria-label={label}
-      className={`relative inline-flex p-[2px] rounded-[9px] bg-text/[0.06] ${
+      className={`relative inline-flex p-[2px] rounded-[10px] bg-text/[0.06] ${
         fullWidth ? 'w-full' : ''
       } ${className}`}
     >
@@ -61,7 +61,7 @@ function MobileSegmented<T extends string = string>({
       <span
         aria-hidden
         data-testid="segmented-thumb"
-        className="absolute top-[2px] bottom-[2px] rounded-[7px] bg-surface shadow-[var(--shadow-sm)] ring-[0.5px] ring-border/40 transition-transform duration-200 ease-out"
+        className="absolute top-[2px] bottom-[2px] rounded-[8px] bg-surface shadow-[var(--shadow-sm)] ring-[0.5px] ring-border/40 transition-transform duration-base ease-out"
         style={{
           width: `calc((100% - 4px) / ${options.length})`,
           transform: `translateX(calc(${selectedIndex} * 100%))`,
@@ -77,7 +77,7 @@ function MobileSegmented<T extends string = string>({
             aria-pressed={isActive}
             aria-label={opt.ariaLabel}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 flex-1 min-h-[40px] px-3 py-1 text-ui font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-[7px] ${
+            className={`relative z-10 flex-1 min-h-11 px-3 py-1 text-ui font-medium transition-colors duration-fast ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-[8px] ${
               isActive ? 'text-text' : 'text-text-secondary'
             }`}
             style={{ minWidth: fullWidth ? undefined : 60 }}

@@ -17,6 +17,7 @@ import { motion } from 'framer-motion';
 import { useOSStore } from '@/store/osStore';
 import { identity, mastheadSpecLine } from '@/data/aboutMe';
 import { Z } from '@/lib/zLayers';
+import { tween } from '@/lib/motion';
 
 /** ms the name holds before the role line joins it. */
 const ROLE_AT = 450;
@@ -62,7 +63,7 @@ export default function BootSequence() {
       role="status"
       aria-label={`Loading ${identity.name}'s desktop`}
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, filter: 'blur(4px)', transition: { duration: 0.4, ease: 'easeOut' } }}
+      exit={{ opacity: 0, filter: 'blur(4px)', transition: tween.slow }}
       className="fixed inset-0 bg-bg flex flex-col items-center justify-center px-6"
       style={{ zIndex: Z.boot }}
     >
@@ -70,7 +71,7 @@ export default function BootSequence() {
         aria-hidden
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: 'easeOut' }}
+        transition={tween.slow}
         className="font-display text-name text-text text-center select-none"
       >
         {identity.name}
@@ -80,7 +81,7 @@ export default function BootSequence() {
         aria-hidden
         initial={{ opacity: 0 }}
         animate={{ opacity: showRole ? 1 : 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
+        transition={tween.base}
         className="mt-4 text-body text-text-secondary text-center select-none"
       >
         {mastheadSpecLine[0]}
