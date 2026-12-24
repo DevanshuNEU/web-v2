@@ -171,10 +171,11 @@ describe('sound', () => {
 });
 
 describe('registry', () => {
-  it('lists five games with unique ids and best-score keys', () => {
-    expect(GAMES).toHaveLength(5);
-    expect(new Set(GAMES.map(g => g.id)).size).toBe(5);
-    expect(new Set(GAMES.map(g => g.hsKey)).size).toBe(5);
+  it('lists four games with unique ids, links and best-score keys', () => {
+    expect(GAMES).toHaveLength(4);
+    expect(new Set(GAMES.map(g => g.id)).size).toBe(4);
+    expect(new Set(GAMES.map(g => g.slug)).size).toBe(4);
+    expect(new Set(GAMES.map(g => g.hsKey)).size).toBe(4);
   });
 
   it('puts the three arcade games on the global board, the platformer first', () => {

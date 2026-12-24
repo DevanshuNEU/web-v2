@@ -18,12 +18,12 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('Arcade launcher', () => {
-  it('lists the five games, the platformer first, then the leaderboards', () => {
+  it('lists the four games, the platformer first, then the leaderboards', () => {
     render(<GamesApp variant="mobile" />);
     const rows = screen.getAllByTestId('index-row').map(r => r.querySelector('.font-display')?.textContent);
-    expect(rows).toEqual(['Main Character', 'Sigma Snake', 'Aura Tower', 'Tetris', 'Type Racer']);
+    expect(rows).toEqual(['Main Character', 'Amber Line', 'Topping Out', 'Light the Bridge']);
     expect(screen.getByRole('button', { name: /Leaderboards/ })).toBeInTheDocument();
-    expect(screen.getByText('Five small games.')).toBeInTheDocument();
+    expect(screen.getByText('Four small games.')).toBeInTheDocument();
   });
 
   it('leaves the controls to each game, so the list shows no instructions', () => {
@@ -42,10 +42,10 @@ describe('Arcade launcher', () => {
     render(<GamesApp variant="mobile" />);
     await userEvent.click(screen.getByRole('button', { name: /Leaderboards/ }));
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['Main Character', 'Endless', 'Sigma Snake', 'Aura Tower', 'This week', 'All time']);
+    expect(tabs.map(t => t.textContent)).toEqual(['Main Character', 'Endless', 'Amber Line', 'Topping Out', 'This week', 'All time']);
     expect(await screen.findByText('No scores this week yet.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Aura Tower' }));
-    expect(screen.getByRole('tab', { name: 'Aura Tower' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Topping Out' }));
+    expect(screen.getByRole('tab', { name: 'Topping Out' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Back to arcade' }));
     expect(await screen.findByRole('button', { name: /Leaderboards/ })).toHaveFocus();
   });
@@ -135,7 +135,7 @@ describe('useGameLoop', () => {
 describe('Sigma Snake, a full round', () => {
   it('starts, crashes into the wall, shows a fail line and the leaderboard card', async () => {
     render(<GamesApp variant="mobile" />);
-    await userEvent.click(screen.getByText('Sigma Snake'));
+    await userEvent.click(screen.getByText('Amber Line'));
     expect(await screen.findByRole('heading', { name: 'Sigma Snake' })).toBeInTheDocument();
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     expect(screen.getByRole('button', { name: 'Sound off' })).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('Sigma Snake, a full round', () => {
 
   it('pauses when she switches apps', async () => {
     render(<GamesApp variant="mobile" />);
-    await userEvent.click(screen.getByText('Sigma Snake'));
+    await userEvent.click(screen.getByText('Amber Line'));
     await screen.findByRole('heading', { name: 'Sigma Snake' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]);
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });

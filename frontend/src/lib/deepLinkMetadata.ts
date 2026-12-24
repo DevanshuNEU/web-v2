@@ -16,6 +16,7 @@ import { twinPathFor, type DeepLink } from '@/lib/deepLink';
 import { getProjectBySlug } from '@/data/projectMeta';
 import { getPostBySlug } from '@/data/posts';
 import { appLabels } from '@/data/copy';
+import { gameBySlug } from '@/components/apps/games/registry';
 import { SITE_PAGES, projectDescription } from '@/lib/seoContent';
 import { PERSON_NAME } from '@/lib/site';
 
@@ -76,7 +77,8 @@ export function deepLinkMetadata(link: DeepLink | null): Metadata {
   const image = twin ? twinImageUrl(link) : null;
 
   if (!twin || !copy || !image) {
-    const label = appLabels[link.app];
+    const game = link.app === 'games' && link.item ? gameBySlug(link.item) : undefined;
+    const label = game ? { title: game.title, description: game.subtitle } : appLabels[link.app];
     if (!label) return { alternates: { canonical: '/' } };
     return {
       title: label.title,

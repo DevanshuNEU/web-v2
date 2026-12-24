@@ -248,7 +248,7 @@ describe('Main Character layouts and the phone shell', () => {
     const root = await open('mobile');
     sizeRoot(root, 844, 346);
     await userEvent.click(screen.getByRole('button', { name: 'Back to arcade' }));
-    expect(await screen.findByText('Sigma Snake')).toBeInTheDocument();
+    expect(await screen.findByText('Amber Line')).toBeInTheDocument();
     expect(useMobileStore.getState().immersive).toBe(false);
   });
 

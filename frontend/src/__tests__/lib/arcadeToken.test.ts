@@ -108,7 +108,7 @@ describe('games and weeks', () => {
     expect(['snake', 'platformer', 'stacker', 'endless'].every(isGame)).toBe(true);
     // Brainrot Evolution was removed from the arcade.
     expect(isGame('merge')).toBe(false);
-    expect(isGame('tetris')).toBe(false);
+    expect(isGame('bridge')).toBe(false);
     expect(isGame(undefined)).toBe(false);
   });
 

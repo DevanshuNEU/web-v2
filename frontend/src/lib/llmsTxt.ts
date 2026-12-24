@@ -10,6 +10,8 @@ import { RESUME } from '@/data/resume';
 import { projectMeta, getAllProjectKeys } from '@/data/projectMeta';
 import { getAllPosts } from '@/data/writing';
 import { SITE_PAGES, projectDescription, projectPath, writingPath } from '@/lib/seoContent';
+import { buildDeepLink } from '@/lib/deepLink';
+import { GAMES } from '@/components/apps/games/registry';
 import { absoluteUrl, PERSON_NAME, SITE_DESCRIPTION } from '@/lib/site';
 
 export function buildLlmsTxt(): string {
@@ -37,6 +39,10 @@ export function buildLlmsTxt(): string {
     '## Writing',
     '',
     ...getAllPosts().map(post => `- [${post.title}](${absoluteUrl(writingPath(post.slug))}): ${post.description}`),
+    '',
+    '## Arcade',
+    '',
+    ...GAMES.map(g => `- [${g.title}](${absoluteUrl(buildDeepLink({ app: 'games', item: g.slug }))}): ${g.subtitle}`),
     '',
     '## Experience',
     '',

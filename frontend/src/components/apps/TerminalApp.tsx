@@ -6,6 +6,7 @@ import { Copy, Check } from 'lucide-react';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { useOSStore } from '@/store/osStore';
 import { useMobileStore } from '@/store/mobileStore';
+import { useHandoffStore } from '@/store/handoffStore';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useTerminalStore } from '@/store/terminalStore';
 import { useTheme } from '@/store/themeStore';
@@ -488,6 +489,11 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
     }
   }, [variant, openApp, openWindow]);
 
+  const openGame = useCallback((slug: string) => {
+    useHandoffStore.getState().setPendingGame(slug);
+    openWindowOrApp('games');
+  }, [openWindowOrApp]);
+
   // The boot greeting is the only intro; the feed starts empty.
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [input, setInput] = useState('');
@@ -582,7 +588,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
       return;
     }
 
-    const ctx = { openWindow: openWindowOrApp, toggleTheme: toggleMode, currentTheme: mode, palette };
+    const ctx = { openWindow: openWindowOrApp, openGame, toggleTheme: toggleMode, currentTheme: mode, palette };
     const result = resolved.handler(resolved.args, ctx);
 
     if (Array.isArray(result)) {
@@ -603,7 +609,7 @@ export default function TerminalApp({ variant }: { variant?: 'desktop' | 'mobile
     }
 
     setInput('');
-  }, [trackEvent, openWindowOrApp, openAssistant, toggleMode, mode, palette]);
+  }, [trackEvent, openWindowOrApp, openGame, openAssistant, toggleMode, mode, palette]);
 
   // Consume a Spotlight / App Library "command" handoff: if a command was
   // stashed in terminalStore before this mount (e.g. "hire devanshu"), run it

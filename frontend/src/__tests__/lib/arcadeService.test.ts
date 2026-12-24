@@ -49,7 +49,7 @@ describe('submitScore', () => {
   });
 
   it('rejects a bad game at start', () => {
-    expect(startRun('tetris')).toMatchObject({ ok: false, status: 400, code: 'bad_game' });
+    expect(startRun('bridge')).toMatchObject({ ok: false, status: 400, code: 'bad_game' });
   });
 
   it('rejects a forged or expired token', async () => {

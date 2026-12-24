@@ -7,7 +7,9 @@ import { tween, withReduced } from '@/lib/motion';
 
 import Launcher from './Launcher';
 import BoardsScreen from './BoardsScreen';
-import type { GameId, PlayableId } from './registry';
+import { gameBySlug, GAMES, type GameId, type PlayableId } from './registry';
+import { useDeepLinkStore } from '@/store/deepLinkStore';
+import { useHandoffStore } from '@/store/handoffStore';
 
 // Each game is its own chunk, fetched when the visitor picks it, so opening
 // the Arcade downloads the launcher and nothing else.
@@ -16,8 +18,7 @@ const GAME_VIEWS: Record<PlayableId, GameView> = {
   platformer: lazy(() => import('./platformer/PlatformerGame')),
   snake: lazy(() => import('./snake/SnakeGame')),
   stacker: lazy(() => import('./stacker/StackerGame')),
-  tetris: lazy(() => import('./tetris/TetrisGame')),
-  typeracer: lazy(() => import('./typeracer/TypeRacerGame')),
+  bridge: lazy(() => import('./bridge/BridgeGame')),
 };
 
 /**
@@ -38,13 +39,33 @@ function GameLoading() {
   );
 }
 
+/** Where a link, a search result or the terminal asked the Arcade to open. */
+function requested(slug: string | null): GameId | null {
+  if (!slug) return null;
+  return slug === 'launcher' ? 'launcher' : gameBySlug(slug)?.id ?? null;
+}
+
 export default function GamesApp({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' }) {
-  const [game, setGame] = useState<GameId>('launcher');
+  const pendingGame = useHandoffStore(s => s.pendingGame);
+  const [game, setGame] = useState<GameId>(() => requested(useHandoffStore.getState().pendingGame) ?? 'launcher');
   // The game the visitor just left, so Back returns focus to its row.
   const [lastGame, setLastGame] = useState<GameId | null>(null);
   const back = useCallback(() => { setLastGame(game); setGame('launcher'); }, [game]);
   const reduced = useReducedMotion();
   const isMobile = variant === 'mobile';
+
+  // An Arcade that is already open goes to the requested game.
+  useEffect(() => {
+    if (!pendingGame) return;
+    useHandoffStore.getState().setPendingGame(null);
+    const next = requested(pendingGame);
+    if (next) setGame(next);
+  }, [pendingGame]);
+
+  // The address bar and the window's Copy link name the game on screen.
+  useEffect(() => {
+    useDeepLinkStore.getState().setItem('games', GAMES.find(g => g.id === game)?.slug ?? null);
+  }, [game]);
 
   // Selector to game: one short slide on the system curve (tween.base), instant
   // under reduced motion. A game enters from the right; going back, the
@@ -56,7 +77,7 @@ export default function GamesApp({ variant = 'desktop' }: { variant?: 'desktop' 
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <AnimatePresence mode="wait">
-        {game === 'launcher'  && <motion.div key="launcher"  className="h-full"               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={tx}><Launcher onSelect={setGame} lastGame={lastGame} /></motion.div>}
+        {game === 'launcher'  && <motion.div key="launcher"  className="h-full"               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={tx}><Launcher onSelect={setGame} lastGame={lastGame} isMobile={isMobile} /></motion.div>}
         {game === 'boards'     && <motion.div key="boards"     className="h-full flex flex-col" initial={slideIn} animate={{ opacity: 1, x: 0 }} exit={slideOut} transition={tx}><BoardsScreen   onBack={back} /></motion.div>}
         {game !== 'launcher' && game !== 'boards' && (
           <motion.div key={game} className="h-full flex flex-col" initial={slideIn} animate={{ opacity: 1, x: 0 }} exit={slideOut} transition={tx}>

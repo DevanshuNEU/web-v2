@@ -14,7 +14,7 @@ export const DEEP_LINK_APPS = [
 ];
 
 /** Query keys that carry a deep link's item (lib/deepLink.ts parseDeepLink). */
-const DEEP_LINK_ITEM_KEYS = ['item', 'post', 'project'];
+const DEEP_LINK_ITEM_KEYS = ['item', 'post', 'project', 'game'];
 
 const nextConfig: NextConfig = {
   // Tell Next.js the monorepo root so file tracing works correctly on Vercel

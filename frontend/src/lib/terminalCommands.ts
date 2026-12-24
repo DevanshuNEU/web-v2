@@ -7,6 +7,7 @@
  *   - { type: 'special'; id: string }  — renders a custom component in the terminal
  */
 
+import { GAMES } from '@/components/apps/games/registry';
 import { runRecruiterTour, isRecruiterTourRunning } from './recruiterTour';
 import { opinions } from '@/data/aboutMe';
 import { ROLE_LINE } from '@/lib/site';
@@ -24,6 +25,8 @@ export type CommandResult =
 
 export type TerminalContext = {
   openWindow: (appType: AppType) => void;
+  /** Open the Arcade on one game. */
+  openGame?: (slug: string) => void;
   toggleTheme: () => void;
   currentTheme: 'light' | 'dark';
   /** Current palette, so neofetch reports the real one. */
@@ -65,6 +68,13 @@ export const OPEN_APP_ALIASES: Record<string, AppType> = {
   'browser': 'browser',
   'activity': 'github-activity',
   'github': 'github-activity',
+};
+
+/** `open` aliases for one game in the Arcade. */
+export const OPEN_GAME_ALIASES: Record<string, string> = {
+  ...Object.fromEntries(GAMES.map(g => [g.slug, g.slug])),
+  'bridge': 'light-the-bridge',
+  'typeracer': 'light-the-bridge',
 };
 
 /** `open` aliases that start a chat with the AI instead of opening a window. */
@@ -247,6 +257,11 @@ export const commandRegistry: Record<string, CommandHandler> = {
     const name = args[0]?.toLowerCase() ?? '';
     if ((OPEN_CHAT_ALIASES as readonly string[]).includes(name)) {
       return { type: 'action', action: 'openAssistant', payload: '' };
+    }
+    const game = OPEN_GAME_ALIASES[name];
+    if (game && ctx.openGame) {
+      ctx.openGame(game);
+      return [`Opening ${args[0]}...`, ''];
     }
     const app = OPEN_APP_ALIASES[name];
     if (!app) {
@@ -504,7 +519,7 @@ export function getCompletions(input: string): {
     const base = parts[0].toLowerCase();
     const arg = parts[1];
     if (base === 'open') {
-      return completeToken(arg, Object.keys(OPEN_APP_ALIASES));
+      return completeToken(arg, [...Object.keys(OPEN_APP_ALIASES), 'light-the-bridge']);
     }
     if (base === 'theme') {
       return completeToken(arg, [...THEME_ARGS]);

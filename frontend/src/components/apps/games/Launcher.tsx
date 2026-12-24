@@ -7,7 +7,11 @@ import { Hairline } from '@/components/editorial';
 import { Plotter } from '@/components/signature';
 import { strokeSet } from '@/lib/signature/plotter';
 import { reveal } from '@/lib/motion';
+import { useTheme } from '@/store/themeStore';
 import { bestScore } from './shared/chrome';
+import BridgeThumb from './scene/BridgeThumb';
+import { sceneColors } from './scene/palette';
+import { readBest } from './bridge/run';
 import { GAMES, type GameCard, type GameId } from './registry';
 
 // The game list: each name, one plain line about it, and the best score on
@@ -19,15 +23,20 @@ function SelectorEntry({
   autoFocus,
   featured,
   onSelect,
+  isMobile,
 }: {
   card: GameCard;
+  isMobile: boolean;
   /** The first game: spans the full width and gets larger type in a wide window. */
   featured: boolean;
   /** Focus this row on mount (the game the visitor just left). */
   autoFocus: boolean;
   onSelect: () => void;
 }) {
-  const best = bestScore(card.hsKey);
+  // Light the Bridge keeps code and sentence bests apart; show this device's.
+  const best = card.id === 'bridge'
+    ? readBest(isMobile ? 'prose' : 'code') || readBest(isMobile ? 'code' : 'prose')
+    : bestScore(card.hsKey);
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (autoFocus) ref.current?.focus({ preventScroll: true }); }, [autoFocus]);
   return (
@@ -42,7 +51,7 @@ function SelectorEntry({
                  hover:bg-text/[0.06] active:bg-text/[0.08] active:scale-[0.985]"
     >
       <span className="flex-1 min-w-0">
-        <span className={`block font-display truncate text-text ${featured ? 'text-title' : 'text-lead'}`}>
+        <span className={`block font-display truncate leading-tight text-text ${featured ? 'text-title' : 'text-lead'}`}>
           {card.title}
         </span>
         <span className="mt-1 block text-ui text-text-secondary">{card.subtitle}</span>
@@ -56,7 +65,19 @@ function SelectorEntry({
           <span className="text-caption text-text-secondary">Your best</span>
         </span>
       )}
+
+      {card.id === 'bridge' && <BridgePicture />}
     </button>
+  );
+}
+
+/** A still of the scene, so the row shows what the game looks like. */
+function BridgePicture() {
+  const { mode, palette } = useTheme();
+  return (
+    <span className="block h-14 w-28 shrink-0 overflow-hidden rounded-[8px] [@container(min-width:520px)]:h-20 [@container(min-width:520px)]:w-40">
+      <BridgeThumb colors={sceneColors(mode, palette === 'mono')} className="h-full w-full" />
+    </span>
   );
 }
 
@@ -79,7 +100,13 @@ function BoardsButton({ autoFocus, onSelect }: { autoFocus: boolean; onSelect: (
   );
 }
 
-export default function Launcher({ onSelect, lastGame }: { onSelect: (id: GameId) => void; lastGame: GameId | null }) {
+export default function Launcher({
+  onSelect, lastGame, isMobile = false,
+}: {
+  onSelect: (id: GameId) => void;
+  lastGame: GameId | null;
+  isMobile?: boolean;
+}) {
   const reduced = useReducedMotion();
 
   return (
@@ -95,7 +122,7 @@ export default function Launcher({ onSelect, lastGame }: { onSelect: (id: GameId
       <div className="relative z-10 w-full max-w-3xl [@container(min-width:900px)]:mx-auto [@container(min-width:900px)]:max-w-[72rem] px-6 pt-6 pb-4">
         <div className="flex items-center justify-between gap-4">
           <h1 className="editorial-head text-text [overflow-wrap:normal] [text-wrap:balance]">
-            Five small games.
+            Four small games.
           </h1>
           <BoardsButton autoFocus={lastGame === 'boards'} onSelect={() => onSelect('boards')} />
         </div>
@@ -121,11 +148,13 @@ export default function Launcher({ onSelect, lastGame }: { onSelect: (id: GameId
             <motion.div
               key={card.id}
               variants={reveal.item(reduced)}
-              className={i === 0 ? '[@container(min-width:900px)]:col-span-2' : ''}
+              // The featured game and the one with a picture span both columns.
+              className={i === 0 || card.id === 'bridge' ? '[@container(min-width:900px)]:col-span-2' : ''}
             >
               <SelectorEntry
                 card={card}
                 featured={i === 0}
+                isMobile={isMobile}
                 autoFocus={lastGame === card.id}
                 onSelect={() => onSelect(card.id)}
               />

@@ -18,6 +18,7 @@ import { appRegistry, getAppLabel } from './appRegistry';
 import { projectMeta } from '@/data/projectMeta';
 import { SKILLS, CAT_LABEL } from '@/data/skills';
 import { getAllPosts } from '@/data/posts';
+import { GAMES } from '@/components/apps/games/registry';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -41,6 +42,7 @@ export type SpotlightAction =
   | { type: 'openTerminal'; command: string }
   | { type: 'openProject';  projectKey: string }
   | { type: 'openPost';     slug: string }
+  | { type: 'openGame';     slug: string }
   | { type: 'openPage';     path: string };
 
 // ---------------------------------------------------------------------------
@@ -71,6 +73,25 @@ function buildAppItems(): SpotlightItem[] {
       keywords: [appType, label.windowTitle, ...(APP_KEYWORDS[appType] ?? [])],
     };
   });
+}
+
+/** Words visitors type for a game that its name and line do not contain. */
+const GAME_KEYWORDS: Record<string, string[]> = {
+  'light-the-bridge': ['typing', 'type racer', 'typeracer', 'wpm', 'zakim'],
+  'amber-line': ['snake', 'train'],
+  'topping-out': ['tower', 'stack'],
+};
+
+/** Each game opens straight in the Arcade. The Arcade itself is app:games. */
+function buildGameItems(): SpotlightItem[] {
+  return GAMES.map((game): SpotlightItem => ({
+    id:       `game:${game.slug}`,
+    category: 'app',
+    title:    game.title,
+    subtitle: game.subtitle,
+    action:   { type: 'openGame', slug: game.slug },
+    keywords: ['arcade', 'game', ...(GAME_KEYWORDS[game.slug] ?? [])],
+  }));
 }
 
 function buildProjectItems(): SpotlightItem[] {
@@ -148,6 +169,7 @@ export function getSpotlightIndex(): SpotlightItem[] {
   if (!_index) {
     _index = [
       ...buildAppItems(),
+      ...buildGameItems(),
       ...buildProjectItems(),
       ...buildSkillItems(),
       ...buildWritingItems(),

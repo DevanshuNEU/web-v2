@@ -25,6 +25,7 @@ import {
 import { RESUME } from '@/data/resume';
 import { projectMeta } from '@/data/projectMeta';
 import { getAllPosts, formatPostDate } from '@/data/posts';
+import { GAMES } from '@/components/apps/games/registry';
 
 /** The factual grounding the model is allowed to draw from. */
 export function buildGrounding(): string {
@@ -47,6 +48,12 @@ export function buildGrounding(): string {
     path: `/writing/${p.slug}`,
   }));
 
+  const arcade = GAMES.map((g) => ({
+    name: g.title,
+    whatItIs: g.subtitle,
+    link: `/?app=arcade&game=${g.slug}`,
+  }));
+
   const sections: Array<[string, unknown]> = [
     ['IDENTITY', identity],
     ['NOW', { building: projectMeta[nowBuilding.project].displayName, whatItDoes: nowBuilding.text, lookingFor: identity.availability }],
@@ -61,6 +68,7 @@ export function buildGrounding(): string {
     ['RESUME', RESUME],
     ['PROJECTS', projects],
     ['WRITING', writing],
+    ['ARCADE (SMALL GAMES ON THIS SITE, IN THE ARCADE APP)', arcade],
   ];
 
   return sections

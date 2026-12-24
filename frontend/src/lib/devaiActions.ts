@@ -296,7 +296,7 @@ const APP_WORDS: Array<[RegExp, OpenableApp]> = [
   [/\bskills?\b/i, 'skills-dashboard'],
   [/\bgithub\b/i, 'github-activity'],
   [/\bterminal\b/i, 'terminal'],
-  [/\barcade|games?\b/i, 'games'],
+  [/\barcade|games?\b|light the bridge/i, 'games'],
   [/\bchangelog\b/i, 'changelog'],
   [/\bwriting|blog|posts?|essays?\b/i, 'writing'],
   [/\bprojects\b/i, 'projects'],

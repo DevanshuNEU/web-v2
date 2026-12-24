@@ -66,6 +66,20 @@ export const CHANGE_TYPE_LABEL: Record<ChangeType, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.0',
+    date: 'Dec 2026',
+    codename: 'Cable Stay',
+    summary:
+      'Type Racer is now Light the Bridge: type a line and the Zakim lights up, one cable at a time.',
+    highlight: true,
+    changes: [
+      { type: 'feature', text: 'Light the Bridge replaces Type Racer. You type on the code itself, every right key lights a cable, and a ghost car drives your best run' },
+      { type: 'feature', text: 'Every game has its own link, and search and the terminal open it directly' },
+      { type: 'fix', text: 'A pasted snippet no longer counts as a run, and WPM no longer spikes in the first seconds' },
+      { type: 'fix', text: 'Tetris is gone. The name and the look belong to someone else' },
+    ],
+  },
+  {
     version: '2.4.0',
     date: 'Dec 2026',
     codename: 'Clear Path',

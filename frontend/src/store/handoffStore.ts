@@ -19,6 +19,9 @@ interface HandoffStore {
   /** projectMeta key whose live sandbox the Projects app should scroll to. */
   pendingSandbox: string | null;
   setPendingSandbox: (key: string | null) => void;
+  /** Game slug for the Arcade to open, or 'launcher' for its game list. */
+  pendingGame: string | null;
+  setPendingGame: (slug: string | null) => void;
 }
 
 export const useHandoffStore = create<HandoffStore>((set) => ({
@@ -30,4 +33,6 @@ export const useHandoffStore = create<HandoffStore>((set) => ({
   setPendingPost: (pendingPost) => set({ pendingPost }),
   pendingSandbox: null,
   setPendingSandbox: (pendingSandbox) => set({ pendingSandbox }),
+  pendingGame: null,
+  setPendingGame: (pendingGame) => set({ pendingGame }),
 }));

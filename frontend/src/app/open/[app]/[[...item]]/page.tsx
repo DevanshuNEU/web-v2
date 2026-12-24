@@ -3,6 +3,7 @@ import { APP_ALIAS, parseDeepLink } from '@/lib/deepLink';
 import { deepLinkMetadata } from '@/lib/deepLinkMetadata';
 import { projectMeta, getAllProjectKeys } from '@/data/projectMeta';
 import { posts } from '@/data/posts';
+import { GAMES } from '@/components/apps/games/registry';
 
 /**
  * Deep links (/?app=projects&item=saar) land here through a rewrite in
@@ -22,6 +23,7 @@ export function generateStaticParams(): Params[] {
     ...Object.values(APP_ALIAS).map(app => ({ app, item: [] })),
     ...getAllProjectKeys().map(key => ({ app: 'projects', item: [projectMeta[key].slug] })),
     ...posts.map(post => ({ app: 'writing', item: [post.slug] })),
+    ...GAMES.map(game => ({ app: 'arcade', item: [game.slug] })),
   ];
 }
 

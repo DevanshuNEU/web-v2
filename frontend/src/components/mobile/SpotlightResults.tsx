@@ -94,6 +94,10 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
         useHandoffStore.getState().setPendingPost(item.action.slug);
         openApp('writing');
         break;
+      case 'openGame':
+        useHandoffStore.getState().setPendingGame(item.action.slug);
+        openApp('games');
+        break;
       case 'openPage':
         // The phone already is a browser, so pages open in a real tab (as they
         // do from the Browser app's phone view).

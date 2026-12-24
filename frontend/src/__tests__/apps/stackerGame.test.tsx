@@ -27,7 +27,7 @@ async function openTower(variant: 'mobile' | 'desktop' = 'mobile') {
       <GamesApp variant={variant} />
     </>,
   );
-  await userEvent.click(screen.getByText('Aura Tower'));
+  await userEvent.click(screen.getByText('Topping Out'));
   return screen.findByTestId('stacker-root');
 }
 
@@ -179,7 +179,7 @@ describe('Aura Tower: keyboard and pausing', () => {
   it('opens and closes the leaderboard from the start screen', async () => {
     await openTower();
     await userEvent.click(screen.getByRole('button', { name: 'See the board' }));
-    expect(screen.getByRole('dialog', { name: 'Aura Tower leaderboard' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Topping Out leaderboard' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close leaderboard' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

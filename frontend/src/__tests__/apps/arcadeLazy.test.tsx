@@ -18,17 +18,16 @@ const { loaded, stub } = vi.hoisted(() => {
 vi.mock('@/components/apps/games/platformer/PlatformerGame', () => stub('platformer', 'Platformer'));
 vi.mock('@/components/apps/games/snake/SnakeGame', () => stub('snake', 'Snake'));
 vi.mock('@/components/apps/games/stacker/StackerGame', () => stub('stacker', 'Stacker'));
-vi.mock('@/components/apps/games/tetris/TetrisGame', () => stub('tetris', 'Tetris'));
-vi.mock('@/components/apps/games/typeracer/TypeRacerGame', () => stub('typeracer', 'Type Racer'));
+vi.mock('@/components/apps/games/bridge/BridgeGame', () => stub('bridge', 'Light the Bridge'));
 
 import GamesApp from '@/components/apps/GamesApp';
 
 describe('arcade lazy loading', () => {
   it('opening the launcher loads no game; picking one loads only that one', async () => {
     render(<GamesApp variant="mobile" />);
-    expect(screen.getAllByTestId('index-row')).toHaveLength(5);
+    expect(screen.getAllByTestId('index-row')).toHaveLength(4);
     expect([...loaded]).toEqual([]);
-    await userEvent.click(screen.getByText('Sigma Snake'));
+    await userEvent.click(screen.getByText('Amber Line'));
     expect(await screen.findByRole('heading', { name: 'Snake stub' })).toBeInTheDocument();
     expect([...loaded]).toEqual(['snake']);
     await userEvent.click(screen.getByRole('button', { name: 'Back to arcade' }));

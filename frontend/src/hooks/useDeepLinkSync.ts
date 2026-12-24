@@ -62,6 +62,11 @@ export function isDeepLinkVisit(): boolean {
 
 /** Tell the app where to land before it opens. Apps consume this once. */
 function handOff(link: DeepLink): void {
+  // An Arcade link with no game means its game list, so Back leaves a game.
+  if (link.app === 'games') {
+    useHandoffStore.getState().setPendingGame(link.item ?? 'launcher');
+    return;
+  }
   if (!link.item) return;
   if (link.app === 'projects') {
     const known = projectKeyFromSlug(link.item);

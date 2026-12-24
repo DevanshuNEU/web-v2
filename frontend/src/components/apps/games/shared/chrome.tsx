@@ -18,8 +18,6 @@ export function bestScore(key: string): number {
 // Tailwind 500 greens measured 2.3:1).
 export const FUN = {
   snake:  { fill: '#15803d', hover: '#166534' },
-  tetris: { fill: '#4f46e5', hover: '#4338ca' },
-  typer:  { fill: '#047857', hover: '#065f46' },
 } as const;
 
 // Keys a game handles while its root has focus. Space and Enter are left to a
