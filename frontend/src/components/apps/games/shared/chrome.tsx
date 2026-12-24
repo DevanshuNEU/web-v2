@@ -1,9 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { Hairline, MetaLabel } from '@/components/editorial';
-import { withReduced } from '@/lib/motion';
+import { ease, tween, withReduced } from '@/lib/motion';
 
 export function bestScore(key: string): number {
   if (typeof window === 'undefined') return 0;
@@ -36,9 +36,6 @@ export function leftRoot(e: React.FocusEvent) {
   return !next || !e.currentTarget.contains(next);
 }
 
-// One numbered, ruled index entry. Serif name, mono caption line, mono best on
-// the right. Hover is a graphite tint + tiny translate (transform/opacity only,
-// ease-out); the row presses to 0.985 on :active. No per-frame motion.
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared game header
 // ─────────────────────────────────────────────────────────────────────────────
@@ -65,14 +62,14 @@ export function GameHeader({
   scoreLabel?: string; bestLabel?: string; bestNarrowHidden?: boolean;
   onBack: () => void; onReset: () => void; children?: React.ReactNode;
 }) {
-  // Mono editorial HUD frame: a single hairline rule under a quiet bar.
+  // A quiet bar on the window color with one hairline under it.
   const iconBtn =
-    'inline-flex min-h-11 min-w-11 items-center justify-center text-text-secondary transition-[color,transform] duration-150 ease-out hover:text-text active:scale-95';
+    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-text-secondary transition-[color,background-color,transform] duration-fast ease-out hover:bg-text/[0.06] hover:text-text active:scale-95';
   return (
     <div className="flex-shrink-0">
-      <div className="flex items-center gap-3 px-2 py-1 bg-surface/20">
+      <div className="flex items-center gap-3 px-2 py-1">
         <button onClick={onBack} className={iconBtn} aria-label="Back to arcade">
-          <ArrowLeft size={15} />
+          <ArrowLeft size={18} aria-hidden />
         </button>
         <span className="font-display text-lead text-text leading-none whitespace-nowrap">{title}</span>
         <div className="flex-1" />
@@ -82,7 +79,7 @@ export function GameHeader({
           {best !== undefined && <HudStat label={bestLabel} value={best} narrowHidden={bestNarrowHidden} />}
         </div>
         <button onClick={onReset} className={iconBtn} aria-label="Reset game">
-          <RotateCcw size={14} />
+          <ArrowCounterClockwise size={18} aria-hidden />
         </button>
       </div>
       <Hairline />
@@ -98,11 +95,12 @@ export function GameHeader({
 // ease-out, never from scale(0); it collapses to instant under reduced motion.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const OVERLAY_EASE = [0.23, 1, 0.32, 1] as const;
+/** @deprecated The system curve; use `ease.out` or `tween` from '@/lib/motion'. */
+export const OVERLAY_EASE = ease.out;
 
-// Pressable editorial button. Default = the ink primary (filled bg-text/text-bg);
-// 'ghost' = hairline outline. Mono palette keeps it monochrome; Fun keeps the
-// per-game accent passed in via `accent`/`accentHover`.
+// A pressable button, radius 8. Default is the filled primary: ink in the mono
+// palette, or the game's own fill passed in as `accent`/`accentHover`.
+// 'ghost' is a hairline outline.
 export function OverlayButton({
   children, onClick, variant = 'primary', mono, accent, accentHover, size = 'lg', type = 'button',
 }: {
@@ -117,9 +115,8 @@ export function OverlayButton({
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex items-center justify-center gap-2 min-h-11 rounded-lg border border-border px-5 py-2 text-text font-medium
-                   transition-[transform,border-color] duration-150 ease-out hover:border-text/45 active:scale-[0.97]
-                   font-mono-meta"
+        className="inline-flex items-center justify-center gap-2 min-h-11 rounded-[8px] border border-border px-5 py-2 text-ui font-medium text-text
+                   transition-[transform,background-color] duration-fast ease-out hover:bg-text/[0.06] active:scale-[0.97]"
       >
         {children}
       </button>
@@ -132,9 +129,9 @@ export function OverlayButton({
     <button
       onClick={onClick}
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold
-                  transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[0.97]
-                  font-mono-meta ${size === 'sm' ? 'min-h-11 px-4' : 'min-h-11 px-6 py-2.5'} ${colorCls}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[8px] text-ui font-semibold
+                  transition-[transform,opacity,background-color] duration-fast ease-out active:scale-[0.97]
+                  ${size === 'sm' ? 'min-h-11 px-4' : 'min-h-11 px-6 py-2.5'} ${colorCls}`}
       style={mono ? undefined : { background: accent }}
       onMouseEnter={mono || !accentHover ? undefined : (e) => { (e.currentTarget as HTMLButtonElement).style.background = accentHover; }}
       onMouseLeave={mono || !accent ? undefined : (e) => { (e.currentTarget as HTMLButtonElement).style.background = accent; }}
@@ -156,7 +153,7 @@ export function GameOverlay({ reduced, children }: { reduced: boolean | null; ch
       <motion.div
         initial={reduced ? false : { opacity: 0, y: 8, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={withReduced({ duration: 0.24, ease: OVERLAY_EASE }, reduced)}
+        transition={withReduced(tween.base, reduced)}
         className="m-auto flex flex-col items-center gap-4 px-6 py-6 text-center"
       >
         {children}
@@ -165,12 +162,13 @@ export function GameOverlay({ reduced, children }: { reduced: boolean | null; ch
   );
 }
 
-// Editorial controls hint strip - a sentence-case label, single hairline above.
+// The controls line under a game: sentence case, one hairline above. The
+// launcher does not repeat it, so the instructions show on the chosen game only.
 export function ControlsHint({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex-shrink-0">
       <Hairline />
-      <div className="flex items-center justify-center px-4 py-2.5 bg-surface/10 text-center">
+      <div className="flex items-center justify-center px-4 py-2.5 text-center">
         <MetaLabel className="text-text-secondary">{children}</MetaLabel>
       </div>
     </div>

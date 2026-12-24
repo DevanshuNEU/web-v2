@@ -21,7 +21,7 @@
  * sound effects and the analytics opt-out write to their stores as before.
  *
  * Animation contract (shared with AboutMeApp / ResumeApp): content reveals
- * ONCE on mount via a staggered container, never on scroll - a windowed inner
+ * ONCE on mount via a staggered container, never on scroll, since a windowed inner
  * scroll container makes in-view triggers unreliable. Scroll-spy is a pure
  * scroll computation with a bottom-of-scroll fallback so the last group still
  * highlights; no IntersectionObserver, no global listeners.
@@ -34,7 +34,7 @@
  * Micro-interactions (restrained, reduced-motion gated, mono-safe):
  *   (a) a LIVE PREVIEW tile that reflects the current mode / palette / accent /
  *       wallpaper choice in real time - a tiny editorial "window" mockup;
- *   (b) a spring on the toggle knob;
+ *   (b) the toggle knob slides on the one ease-out curve;
  *   (c) a one-shot hairline pulse and a transient "Applied" tag on the row
  *       whose value last changed.
  */
@@ -47,7 +47,7 @@ import React, {
 } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, CaretRight } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTheme, ACCENT_COLORS } from '@/store/themeStore';
 import type { Wallpaper } from '@/store/themeStore';
@@ -68,7 +68,7 @@ import {
   playSound,
 } from '@/hooks/useSoundEffects';
 import { Hairline, MetaLabel } from '@/components/editorial';
-import { reveal, spring, withReduced } from '@/lib/motion';
+import { reveal, tween, withReduced } from '@/lib/motion';
 import MobileSettings from './MobileSettings';
 
 interface SettingsAppProps {
@@ -147,7 +147,7 @@ function AppliedTag({ show, reduced }: { show: boolean; reduced: boolean | null 
             initial={reduced ? false : { opacity: 0, x: -4 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
+            transition={withReduced(tween.fast, reduced)}
             className="text-ui font-medium text-text-secondary"
           >
             Applied
@@ -208,7 +208,7 @@ function SettingRow({
               initial={{ scaleX: 0, opacity: 0.9 }}
               animate={{ scaleX: 1, opacity: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.9, ease: [0.23, 1, 0.32, 1] }}
+              transition={tween.slow}
               className="absolute inset-x-0 top-0 h-px origin-left bg-text"
             />
           )}
@@ -221,7 +221,7 @@ function SettingRow({
 /* ------------------------------------------------------------------ */
 /*  MonoToggle - the switch. On fills the track with the accent fill   */
 /*  (ink in mono, which rewrites the accent tokens); off is a hairline */
-/*  track. The knob springs across.                                     */
+/*  track. The knob slides across.                                      */
 /* ------------------------------------------------------------------ */
 
 function MonoToggle({
@@ -242,19 +242,16 @@ function MonoToggle({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full border transition-[background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition-[background-color,border-color,transform] duration-fast ease-out active:scale-[0.97]
                   ${on ? 'border-accent-fill bg-accent-fill' : 'border-text-secondary bg-transparent'}`}
     >
       <motion.span
         aria-hidden
         // GPU-only: animate the transform string (not framer's `x` shorthand or
-        // a `left` layout prop) so the thumb stays on the compositor. A snappy
-        // interruptible spring lets a rapid double-toggle retarget mid-travel.
+        // a `left` layout prop) so the thumb stays on the compositor. A
+        // short tween lets a rapid double-toggle retarget mid-travel.
         animate={{ transform: `translate(${on ? 20 : 0}px, -50%)` }}
-        transition={withReduced(
-          { type: 'spring', damping: 22, stiffness: 420, mass: 0.6 },
-          reduced,
-        )}
+        transition={withReduced(tween.fast, reduced)}
         className={`absolute left-1 top-1/2 h-4 w-4 rounded-full shadow-sm
                     ${on ? 'bg-on-accent' : 'bg-text-secondary'}`}
       />
@@ -304,7 +301,7 @@ function EditorialChoice<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`min-h-[32px] min-w-[4.5rem] rounded-md px-3.5 text-ui font-medium transition-colors duration-150
+            className={`min-h-[32px] min-w-[4.5rem] rounded-md px-3.5 text-ui font-medium transition-colors duration-fast ease-out
                         ${active ? 'bg-accent-fill text-on-accent' : 'text-text-secondary hover:bg-text/[0.06] hover:text-text'}`}
           >
             {optionLabel}
@@ -364,7 +361,7 @@ function LivePreview({
               : { opacity: 0, transform: 'translateY(6px) scale(0.985)', filter: 'blur(3px)' }
           }
           animate={{ opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' }}
-          transition={withReduced(spring.window, reduced)}
+          transition={withReduced(tween.base, reduced)}
           className="absolute inset-[14%] flex flex-col overflow-hidden rounded-md shadow-lg"
           style={{ background: surface }}
         >
@@ -420,7 +417,7 @@ function WallpaperThumb({
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg text-left"
     >
       <span
-        className={`relative block w-full overflow-hidden rounded-lg transition-[box-shadow,transform] duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] group-active:scale-[0.98]
+        className={`relative block w-full overflow-hidden rounded-lg transition-[box-shadow,transform] duration-fast ease-out group-active:scale-[0.98]
                     ${selected ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'ring-1 ring-border [@media(hover:hover)and(pointer:fine)]:group-hover:ring-text-secondary'}`}
         style={{ aspectRatio: '16/10', filter: mono ? 'grayscale(1)' : undefined }}
       >
@@ -435,7 +432,7 @@ function WallpaperThumb({
             aria-hidden
             className="absolute right-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full bg-accent-fill text-on-accent shadow-sm"
           >
-            <Check size={13} strokeWidth={2.5} />
+            <Check size={12} weight="bold" />
           </span>
         )}
       </span>
@@ -551,7 +548,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
                 initial={reduced ? false : { opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                transition={{ duration: reduced ? 0 : 0.2, ease: [0.23, 1, 0.32, 1] }}
+                transition={withReduced(tween.base, reduced)}
                 className="overflow-hidden"
               >
                 <div className="flex flex-col gap-3 py-4">
@@ -575,7 +572,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
                           }}
                           aria-label={`Set accent ${name}`}
                           aria-pressed={isActive}
-                          className="relative grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] [@media(hover:hover)and(pointer:fine)]:hover:scale-110 active:scale-[0.97]"
+                          className="relative grid h-8 w-8 place-items-center rounded-full transition-transform duration-fast ease-out [@media(hover:hover)and(pointer:fine)]:hover:scale-110 active:scale-[0.97]"
                           style={{
                             background: color,
                             boxShadow: isActive
@@ -584,7 +581,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
                           }}
                         >
                           {isActive && (
-                            <Check size={15} strokeWidth={3} aria-hidden style={{ color: swatchInk(color) }} />
+                            <Check size={16} weight="bold" aria-hidden style={{ color: swatchInk(color) }} />
                           )}
                         </button>
                       );
@@ -636,11 +633,10 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
               aria-controls="settings-more-wallpapers"
               className="inline-flex min-h-[32px] items-center gap-1.5 self-start rounded-md text-ui font-medium text-text-secondary hover:text-text"
             >
-              <ChevronRight
-                size={14}
-                strokeWidth={2.25}
+              <CaretRight
+                size={16}
                 aria-hidden
-                className={`transition-transform duration-150 ${moreOpen ? 'rotate-90' : ''}`}
+                className={`transition-transform duration-fast ease-out ${moreOpen ? 'rotate-90' : ''}`}
               />
               More
             </button>
@@ -732,8 +728,8 @@ function PrivacyBody({ reduced }: { reduced: boolean | null }) {
   return (
     <div className="flex flex-col gap-6">
       <p className="max-w-[60ch] text-body text-text-secondary">
-        This portfolio records anonymous, session-only usage to understand which
-        apps people open. No accounts, no personal data, no cross-site tracking.
+        I record anonymous usage for this visit only, so I can see which apps
+        people open. No accounts, no personal data, no tracking across sites.
       </p>
       <div className="flex flex-col">
         <Hairline />
@@ -778,14 +774,14 @@ function AboutBody() {
       <div className="flex flex-col gap-1.5">
         <p className="font-display text-title text-text">devOS {CURRENT_VERSION}</p>
         <p className="max-w-[60ch] text-body text-text-secondary">
-          Built by Devanshu Chicholikar with {STACK.slice(0, -1).join(', ')} and {STACK[STACK.length - 1]}.
+          I built it with {STACK.slice(0, -1).join(', ')} and {STACK[STACK.length - 1]}.
         </p>
       </div>
       <button
         type="button"
         onClick={() => useOSStore.getState().openWindow('changelog')}
         className="inline-flex min-h-[32px] items-center self-start rounded-lg border border-border px-3.5 text-ui font-medium text-text
-                   transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.25,1,0.5,1)]
+                   transition-[transform,background-color] duration-fast ease-out
                    hover:bg-text/[0.06] active:scale-[0.97]"
       >
         See what changed
@@ -838,10 +834,7 @@ function RailRow({
           layoutId={RAIL_MARKER_ID}
           aria-hidden
           className="absolute inset-0 rounded-lg bg-text/[0.08]"
-          transition={withReduced(
-            { type: 'spring', stiffness: 520, damping: 40, mass: 0.6 },
-            reduced,
-          )}
+          transition={withReduced(tween.base, reduced)}
         />
       )}
       <span

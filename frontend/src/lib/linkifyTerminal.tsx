@@ -1,5 +1,5 @@
 /**
- * linkifyTerminal — turn plain terminal output lines into rendered nodes with
+ * linkifyTerminal: turn plain terminal output lines into rendered nodes with
  * clickable, keyboard-focusable links, while preserving every space exactly so
  * the surrounding `whitespace-pre` alignment (ASCII boxes, neofetch columns)
  * is never disturbed.
@@ -39,7 +39,7 @@ function hrefFor(match: string): { href: string; external: boolean } {
   if (/^https?:\/\//i.test(match)) {
     return { href: match, external: true };
   }
-  // Bare domain → assume https.
+  // Bare domain: assume https.
   return { href: `https://${match}`, external: true };
 }
 
@@ -49,9 +49,11 @@ function hrefFor(match: string): { href: string; external: boolean } {
  * spacing of the original line is preserved byte-for-byte.
  */
 export function renderLine(line: string, mono: boolean): React.ReactNode {
+  // Inks follow the theme (the terminal sits on the window color). Both link
+  // inks measure at least 6.8:1 on the window in light and dark.
   const linkClass = mono
-    ? 'underline decoration-white/25 underline-offset-2 hover:decoration-white/70 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60 transition-colors duration-150 rounded-[1px]'
-    : 'text-green-300 hover:text-green-200 underline decoration-green-300/30 underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-green-300/60 transition-colors duration-150 rounded-[1px]';
+    ? 'text-text underline decoration-text/30 underline-offset-2 hover:decoration-text focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent transition-colors duration-fast ease-out rounded-[1px]'
+    : 'text-green-800 dark:text-green-300 underline decoration-green-800/40 dark:decoration-green-300/40 underline-offset-2 hover:decoration-green-800 dark:hover:decoration-green-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent transition-colors duration-fast ease-out rounded-[1px]';
 
   const segments: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -66,7 +68,7 @@ export function renderLine(line: string, mono: boolean): React.ReactNode {
     // Trim trailing punctuation off the match, leaving it as plain text.
     const trimmed = raw.replace(TRAILING_PUNCT, '');
     if (trimmed === '') {
-      // Pure-punctuation match (shouldn't happen given the regex) — skip.
+      // Pure-punctuation match (shouldn't happen given the regex): skip.
       continue;
     }
 
@@ -99,7 +101,7 @@ export function renderLine(line: string, mono: boolean): React.ReactNode {
     segments.push(line.slice(lastIndex));
   }
 
-  // No links found → return the original string untouched.
+  // No links found: return the original string untouched.
   if (segments.length === 0) return line;
 
   return <>{segments.map((seg, i) => <React.Fragment key={i}>{seg}</React.Fragment>)}</>;

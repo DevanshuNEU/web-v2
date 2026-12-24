@@ -1,15 +1,15 @@
 'use client';
 
 /**
- * useMagneticField — one global driver for "magnetic" flat buttons.
+ * useMagneticField: one global driver for "magnetic" flat buttons.
  *
  * Mount once (in Desktop). It attaches a single set of passive pointer listeners
  * and, while the cursor is over an element matching `[data-magnetic="button"]`,
  * nudges that element toward the cursor: offset = (cursor - center) * MAGNETIC_PULL,
  * clamped to ±MAGNETIC_MAX. The offset is written as CSS vars --mag-x / --mag-y on
  * the element; the actual translate + settle is done by the CSS rule in globals.css
- * (transform + transition), which approximates spring.magnetic's feel without a
- * per-element React spring.
+ * (transform on --dur-fast and --ease-out), so the pull and the release ease
+ * out on the shell curve with no overshoot and no per-element React spring.
  *
  * Scope note: the selector is `[data-magnetic="button"]`, NOT bare `[data-magnetic]`.
  * Dock app icons carry a bare `data-magnetic` (now inert, kept until the dock cleanup)
@@ -52,7 +52,7 @@ export function useMagneticField() {
         MAGNETIC_SELECTOR
       ) as HTMLElement | null;
 
-      // Left the previously magnetized element — settle it back to rest.
+      // Left the previously magnetized element: settle it back to rest.
       if (active && active !== target) {
         reset(active);
         active = null;

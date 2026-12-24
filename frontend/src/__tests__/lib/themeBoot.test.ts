@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { THEME_BOOT_SCRIPT } from '@/lib/themeBoot';
+import { bostonPhase } from '@/lib/livingDesktop';
+import { zakimPhaseUrl } from '@/data/wallpapers';
+import { ZAKIM_WALLPAPERS } from '@/store/themeStore';
 
 /**
  * The boot script runs before first paint. It must pick the same palette and
@@ -127,9 +130,46 @@ describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
   });
 
-  it('preloads the Zakim desktop still for a first-time visitor', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("preloads the Zakim desktop still for Boston's sky phase", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-23T23:00:00Z')); // 18:00 in Boston
     boot();
-    expect(preload()).toBe('/wallpapers/zakim-dark-desktop.webp');
+    expect(preload()).toBe('/wallpapers/zakim-dark-desktop-dusk.webp');
+  });
+
+  it('picks the same file React paints, every hour of a DST day', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (let h = 0; h < 25; h++) {
+      const now = new Date(Date.UTC(2026, 2, 8, 0, 30) + h * 3600_000);
+      vi.setSystemTime(now);
+      document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
+      boot({ state: { mode: 'light', followSystem: false }, version: 3 });
+      expect(preload()).toBe(zakimPhaseUrl(ZAKIM_WALLPAPERS.light.imageUrl, bostonPhase(now)));
+    }
+  });
+
+  it('maps a saved Zakim pick to its phase file too', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-23T15:00:00Z')); // 10:00 in Boston
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: ZAKIM_WALLPAPERS.dark }, version: 3 });
+    expect(preload()).toBe('/wallpapers/zakim-dark-desktop-day.webp');
+  });
+
+  it('keeps the baked still when the time zone cannot be read', () => {
+    const real = Intl.DateTimeFormat;
+    (Intl as { DateTimeFormat: unknown }).DateTimeFormat = function () {
+      throw new RangeError('no time zone data');
+    };
+    try {
+      boot();
+      expect(preload()).toBe('/wallpapers/zakim-dark-desktop.webp');
+    } finally {
+      Intl.DateTimeFormat = real;
+    }
   });
 
   it('preloads the phone crop on a phone', () => {

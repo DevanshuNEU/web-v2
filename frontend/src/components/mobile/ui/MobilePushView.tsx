@@ -46,7 +46,7 @@ import {
   useReducedMotion,
   type PanInfo,
 } from 'framer-motion';
-import { spring, withReduced } from '@/lib/motion';
+import { dragSettle, tween } from '@/lib/motion';
 import MobileNavBar from './MobileNavBar';
 import { useAppChrome } from './AppChromeContext';
 import {
@@ -265,11 +265,18 @@ function StackedView({
       dragListener={false}
       dragConstraints={{ left: 0 }}
       dragElastic={0}
+      // A short swipe that does not pop settles home without a bounce.
+      dragSnapToOrigin
+      dragTransition={dragSettle}
       onDragEnd={handleDragEnd}
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={withReduced(spring.window, reduced)}
+      // Pushes slide in from the right on the slow token and pop on the base
+      // one. Reduced motion cross-fades in place.
+      initial={reduced ? { opacity: 0 } : { x: '100%' }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reduced
+        ? { opacity: 0, transition: tween.fast }
+        : { x: '100%', transition: tween.base }}
+      transition={reduced ? tween.fast : tween.slow}
       style={{ zIndex: index + 1 }}
       className="absolute inset-0 flex flex-col bg-bg"
     >

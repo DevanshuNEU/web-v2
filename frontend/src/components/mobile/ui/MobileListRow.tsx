@@ -15,7 +15,7 @@
  */
 
 import React from 'react';
-import { ChevronRight, Check } from 'lucide-react';
+import { CaretRight, Check } from '@phosphor-icons/react';
 import MobileSwitch from './MobileSwitch';
 
 export type MobileListRowAccessory =
@@ -138,10 +138,10 @@ function Accessory({
 
   if (kind === 'chevron') {
     return (
-      <ChevronRight
+      <CaretRight
         aria-hidden
-        size={18}
-        strokeWidth={2.2}
+        size={16}
+        weight="bold"
         className="text-text-secondary/60 flex-shrink-0"
       />
     );
@@ -151,8 +151,8 @@ function Accessory({
     return (
       <Check
         aria-hidden
-        size={18}
-        strokeWidth={2.5}
+        size={16}
+        weight="bold"
         className="text-accent flex-shrink-0"
       />
     );

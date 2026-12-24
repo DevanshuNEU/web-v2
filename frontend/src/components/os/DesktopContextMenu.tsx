@@ -57,7 +57,7 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
           openedApp.current = false;
         }}
         className="w-64 rounded-[10px] border-0 bg-window p-1.5 font-sans text-ui shadow-window
-                   duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                   duration-fast ease-out"
       >
         <ContextMenuItem onClick={() => useSpotlightStore.getState().open()} className={ITEM_CLASS}>
           <span className="flex-1">Search devOS</span>

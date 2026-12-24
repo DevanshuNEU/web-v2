@@ -65,7 +65,7 @@ describe('MobileSettings - structure', () => {
   it('shows only rows that do something real on the root', () => {
     render(<MobileSettings />);
     expect(screen.getByText('Sounds & haptics')).toBeInTheDocument();
-    expect(screen.getByText('Display & brightness')).toBeInTheDocument();
+    expect(screen.getByText('Appearance')).toBeInTheDocument();
     expect(screen.getByText('Wallpaper')).toBeInTheDocument();
     expect(screen.getByText('Privacy & security')).toBeInTheDocument();
     for (const fake of ['Airplane Mode', 'Wi-Fi', 'Bluetooth', 'Notifications', 'Accessibility']) {
@@ -113,7 +113,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
     useThemeStore.setState({ mode: 'dark' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     // MobileSegmented renders <button aria-pressed=...>; pressed=true → selected.
     expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute(
@@ -129,7 +129,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
   it('offers System, Light and Dark, with System selected while it follows the system', async () => {
     useThemeStore.setState({ followSystem: true });
     render(<MobileSettings />);
-    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^appearance$/i }));
     const system = screen.getByRole('button', { name: 'System' });
     const light = screen.getByRole('button', { name: 'Light' });
     const dark = screen.getByRole('button', { name: 'Dark' });
@@ -142,7 +142,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
   it('a manual pick stops following the system, and System turns it back on', async () => {
     useThemeStore.setState({ followSystem: true });
     render(<MobileSettings />);
-    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^appearance$/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Light' }));
     expect(useThemeStore.getState()).toMatchObject({ mode: 'light', followSystem: false });
     await userEvent.click(screen.getByRole('button', { name: 'System' }));
@@ -153,7 +153,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
     useThemeStore.setState({ mode: 'dark' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     await userEvent.click(screen.getByRole('button', { name: 'Light' }));
     expect(useThemeStore.getState().mode).toBe('light');
@@ -163,7 +163,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
     useThemeStore.setState({ mode: 'light' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     await userEvent.click(screen.getByRole('button', { name: 'Dark' }));
     expect(useThemeStore.getState().mode).toBe('dark');
@@ -172,7 +172,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
   it('tapping an accent swatch updates themeStore.accentColor', async () => {
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     // ACCENT_COLORS includes named colors; pick one that isn't the default.
     const swatches = screen.getAllByRole('button', { name: /set accent/i });
@@ -185,7 +185,7 @@ describe('MobileSettings - Display & Brightness (REAL theme wiring)', () => {
   it('lists amber first and names the accent in sentence case', async () => {
     useThemeStore.setState({ accentColor: ACCENT_COLORS.amber });
     render(<MobileSettings />);
-    await userEvent.click(screen.getByRole('button', { name: /display & brightness/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^appearance$/i }));
     const swatches = screen.getAllByRole('button', { name: /set accent/i });
     expect(swatches[0]).toHaveAccessibleName('Set accent amber');
     expect(screen.getByText(/^Amber\. Used for buttons/)).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
   it('offers Color before Mono and never says Fun', async () => {
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     const color = screen.getByRole('button', { name: 'Color' });
     const mono = screen.getByRole('button', { name: 'Mono' });
@@ -209,7 +209,7 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
     useThemeStore.setState({ palette: 'mono' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     expect(screen.getByRole('button', { name: 'Mono' })).toHaveAttribute(
       'aria-pressed',
@@ -225,7 +225,7 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
     useThemeStore.setState({ palette: 'mono' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     await userEvent.click(screen.getByRole('button', { name: 'Color' }));
     expect(useThemeStore.getState().palette).toBe('color');
@@ -235,7 +235,7 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
     useThemeStore.setState({ palette: 'mono' });
     render(<MobileSettings />);
     await userEvent.click(
-      screen.getByRole('button', { name: /display & brightness/i })
+      screen.getByRole('button', { name: /^appearance$/i })
     );
     // Mono: no accent swatches.
     expect(screen.queryAllByRole('button', { name: /set accent/i })).toHaveLength(0);

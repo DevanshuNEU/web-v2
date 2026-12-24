@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Crown, X } from 'lucide-react';
+import { Crown, X } from '@phosphor-icons/react';
+import { ease, tween, withReduced } from '@/lib/motion';
 import { OverlayButton } from '../shared/chrome';
 import { sfx, buzz } from '../shared/sound';
 import {
@@ -35,7 +36,7 @@ function Confetti({ reduced }: { reduced: boolean }) {
           style={{ width: p.w, height: p.w * 0.45, background: p.c }}
           initial={reduced ? { x: p.x, y: p.y, rotate: p.r, opacity: 1 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
           animate={reduced ? undefined : { x: p.x, y: [0, p.y, p.y + 160], rotate: p.r + 360, opacity: [1, 1, 0] }}
-          transition={reduced ? undefined : { duration: 1.8, ease: 'easeOut', times: [0, 0.35, 1] }}
+          transition={reduced ? undefined : { duration: 1.8, ease: ease.out, times: [0, 0.35, 1] }}
         />
       ))}
     </div>
@@ -46,23 +47,37 @@ function fmt(n: number) { return n.toLocaleString('en-US'); }
 
 function ordinalRank(n: number) { return `#${n}`; }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Board list
-// ─────────────────────────────────────────────────────────────────────────────
+// Board list: plain rows on the window color. Your own row is the one filled
+// row (8% ink, radius 8); the crown is the accent.
 
 function Row({ e, me }: { e: BoardEntry; me: boolean }) {
   return (
     <li
-      className={`flex items-center gap-3 px-3 min-h-11 text-body ${me ? 'bg-white/[0.08] text-text' : 'text-text-secondary'}`}
+      className={`flex min-h-11 items-center gap-3 rounded-[8px] px-3 text-body text-text ${me ? 'bg-text/[0.08] font-medium' : ''}`}
       aria-current={me ? 'true' : undefined}
     >
-      <span className="w-8 shrink-0 tabular-nums text-text-tertiary">{e.rank}</span>
-      <span className="flex-1 min-w-0 truncate text-text">
+      <span className="w-8 shrink-0 tabular-nums text-text-secondary">{e.rank}</span>
+      <span className="flex-1 min-w-0 truncate">
         {e.name}
-        {e.crown && <Crown size={14} className="ml-1.5 inline -mt-0.5 text-[#ffd23f]" aria-label="Crowned" />}
+        {e.crown && <Crown size={16} weight="fill" className="ml-1.5 inline -mt-0.5 text-accent" aria-label="Crowned" />}
       </span>
-      <span className="tabular-nums text-text">{fmt(e.score)}</span>
+      <span className="tabular-nums">{fmt(e.score)}</span>
     </li>
+  );
+}
+
+/** Stand-in rows while a slow board loads. */
+function SkeletonRows() {
+  return (
+    <ol aria-hidden className="flex flex-col">
+      {[64, 52, 72, 44, 58].map((w, i) => (
+        <li key={i} className="flex min-h-11 items-center gap-3 px-3">
+          <span className="h-3 w-5 shrink-0 rounded-[4px] bg-text/[0.06]" />
+          <span className="h-3 flex-1 rounded-[4px] bg-text/[0.06]" style={{ maxWidth: `${w}%` }} />
+          <span className="ml-auto h-3 w-10 rounded-[4px] bg-text/[0.06]" />
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -76,7 +91,9 @@ export function BoardView({ game, name, refreshKey = 0 }: { game: ArcadeGame; na
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     const r = await fetchBoard(game, name);
-    if (isError(r)) setError(r.error.message); else setBoard(r);
+    // Offline gets one plain sentence; anything else is the server's own line.
+    if (isError(r)) setError(r.error.code === 'offline' ? "The leaderboard didn't load." : r.error.message);
+    else setBoard(r);
     setLoading(false);
   }, [game, name]);
 
@@ -95,7 +112,7 @@ export function BoardView({ game, name, refreshKey = 0 }: { game: ArcadeGame; na
 
   return (
     <div className="flex flex-col gap-2 w-full">
-      <div role="tablist" aria-label="Leaderboard period" className="flex border border-border self-start">
+      <div role="tablist" aria-label="Leaderboard period" className="inline-flex gap-0.5 self-start rounded-[8px] border border-border p-0.5">
         {(['week', 'all'] as const).map(t => (
           <button
             key={t}
@@ -103,28 +120,40 @@ export function BoardView({ game, name, refreshKey = 0 }: { game: ArcadeGame; na
             type="button"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`min-h-11 px-4 text-ui transition-colors duration-150 ${tab === t ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
+            className={`min-h-11 rounded-[6px] px-4 text-ui transition-colors duration-fast
+                        ${tab === t ? 'bg-text/[0.08] font-medium text-text' : 'text-text-secondary hover:bg-text/[0.04] hover:text-text'}`}
           >
             {t === 'week' ? 'This week' : 'All time'}
           </button>
         ))}
       </div>
 
-      {loading && !board && slow && <p className="px-1 py-3 text-ui text-text-secondary">Loading the board</p>}
+      {loading && !board && slow && (
+        <div aria-busy="true">
+          <span className="sr-only">Loading the leaderboard</span>
+          <SkeletonRows />
+        </div>
+      )}
       {error && !loading && (
-        <div className="flex flex-col items-start gap-2 py-2">
-          <p className="text-ui text-text-secondary">{error}</p>
-          <button type="button" onClick={() => void load()} className="min-h-11 text-ui text-text underline underline-offset-4">Load again</button>
+        <div className="flex flex-col items-start gap-3 px-3 py-3">
+          <p className="text-body text-text">{error}</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex min-h-11 items-center rounded-[8px] border border-border px-4 text-ui font-medium text-text transition-colors duration-fast hover:bg-text/[0.06]"
+          >
+            Retry
+          </button>
         </div>
       )}
       {board && !error && list.length === 0 && (
-        <div className="py-3">
+        <div className="px-3 py-3">
           <p className="text-body text-text">{tab === 'week' ? 'No scores this week yet.' : 'No scores yet.'}</p>
-          <p className="text-ui text-text-secondary">Finish a round to take first place.</p>
+          <p className="mt-1 text-ui text-text-secondary">Finish a round and your score lands here.</p>
         </div>
       )}
       {board && !error && list.length > 0 && (
-        <ol className="flex flex-col divide-y divide-border border-y border-border" aria-label={`${GAME_NAMES[game]}, ${tab === 'week' ? 'this week' : 'all time'}`}>
+        <ol className="flex flex-col gap-px" aria-label={`${GAME_NAMES[game]}, ${tab === 'week' ? 'this week' : 'all time'}`}>
           {list.map(e => <Row key={`${e.rank}-${e.name}`} e={e} me={!!meLower && e.name.toLowerCase() === meLower} />)}
           {mine && !meInList && board.me && (
             <Row e={{ rank: mine.rank, name: board.me.name, score: mine.score, crown: false }} me />
@@ -147,14 +176,20 @@ export function BoardSheet({ game, onClose }: { game: ArcadeGame; onClose: () =>
       aria-label={`${GAME_NAMES[game]} leaderboard`}
       initial={reduced ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+      transition={withReduced(tween.base, reduced)}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
-      className="dark absolute inset-0 z-20 flex flex-col bg-[#0c0a12]/95 backdrop-blur-sm text-text"
+      className="absolute inset-0 z-20 flex flex-col bg-bg text-text"
     >
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <h2 className="flex-1 font-display text-title">{GAME_NAMES[game]}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="Close leaderboard" className="min-h-11 min-w-11 flex items-center justify-center text-text-secondary hover:text-text">
-          <X size={20} />
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Close leaderboard"
+          className="min-h-11 min-w-11 flex items-center justify-center rounded-[8px] text-text-secondary transition-colors duration-fast hover:bg-text/[0.06] hover:text-text"
+        >
+          <X size={18} aria-hidden />
         </button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
@@ -164,9 +199,7 @@ export function BoardSheet({ game, onClose }: { game: ArcadeGame; onClose: () =>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Game-over card: post the score, show the rank, celebrate first place
-// ─────────────────────────────────────────────────────────────────────────────
+// Game-over card: post the score, show the rank, celebrate first place.
 
 type Phase =
   | { kind: 'idle' }
@@ -289,14 +322,14 @@ export function RunResult({
             className="flex flex-col items-center gap-1"
           >
             <Confetti reduced={!!reduced} />
-            <Crown size={36} className="text-[#ffd23f]" aria-hidden />
+            <Crown size={36} weight="fill" className="text-accent" aria-hidden />
             <p className="font-display text-title text-text">First place on the board.</p>
           </motion.div>
         )}
 
         {phase.kind === 'done' && (
           <p className="text-body text-text">
-            {phase.result.crowned && !phase.result.isTop && <Crown size={14} className="mr-1 inline -mt-0.5 text-[#ffd23f]" aria-label="Crowned" />}
+            {phase.result.crowned && !phase.result.isTop && <Crown size={16} weight="fill" className="mr-1 inline -mt-0.5 text-accent" aria-label="Crowned" />}
             {phase.result.rank.week !== null ? `${ordinalRank(phase.result.rank.week)} this week` : 'Posted'}
             {phase.result.rank.all !== null && <span className="text-text-secondary">{`, ${ordinalRank(phase.result.rank.all)} all time`}</span>}
           </p>
@@ -309,7 +342,11 @@ export function RunResult({
           <>
             <p className="text-ui text-text-secondary">{phase.message}</p>
             {phase.retryable && (
-              <button type="button" onClick={() => { posted.current = false; const n = savedName() ?? draft.trim(); void post(n); }} className="min-h-11 text-ui text-text underline underline-offset-4">
+              <button
+                type="button"
+                onClick={() => { posted.current = false; const n = savedName() ?? draft.trim(); void post(n); }}
+                className="inline-flex min-h-11 items-center rounded-[8px] border border-border px-4 text-ui font-medium text-text transition-colors duration-fast hover:bg-text/[0.06]"
+              >
                 Post again
               </button>
             )}
@@ -334,14 +371,15 @@ export function RunResult({
               enterKeyHint="send"
               aria-invalid={!!nameError}
               aria-describedby={nameError ? `arcade-name-err-${game}` : undefined}
-              className="min-h-11 min-w-0 flex-1 border border-border bg-black/40 px-3 text-[16px] text-text outline-none focus:border-text/60"
+              // 16px on touch screens so iOS doesn't zoom into the field.
+              className="min-h-11 min-w-0 flex-1 rounded-[8px] border border-border bg-bg px-3 text-body text-text outline-none focus:border-accent [@media(pointer:coarse)]:[font-size:16px]"
               placeholder="2 to 12 characters"
             />
             <OverlayButton size="sm" mono={mono} accent={accent} accentHover={accentHover} onClick={() => { /* form submit */ }} type="submit">
               {phase.kind === 'rename' ? 'Save name' : 'Post score'}
             </OverlayButton>
           </div>
-          {nameError && <p id={`arcade-name-err-${game}`} className="text-ui text-[#ff8a8a] text-left">{nameError}</p>}
+          {nameError && <p id={`arcade-name-err-${game}`} className="text-ui text-red-700 dark:text-red-400 text-left">{nameError}</p>}
         </form>
       )}
 
@@ -353,7 +391,7 @@ export function RunResult({
         <button
           type="button"
           onClick={() => { setDraft(''); setPhase({ kind: 'rename', previous: phase.result }); }}
-          className="min-h-11 text-caption text-text-tertiary underline underline-offset-4"
+          className="min-h-11 px-3 text-ui text-text-secondary underline underline-offset-4 transition-colors duration-fast hover:text-text"
         >
           Change name
         </button>

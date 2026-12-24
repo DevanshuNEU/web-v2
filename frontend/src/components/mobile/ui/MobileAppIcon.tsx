@@ -72,7 +72,7 @@ export default function MobileAppIcon({
       <div className="relative">
         <div
           data-testid="app-icon-squircle"
-          className="flex items-center justify-center group-active:scale-95 group-active:opacity-90 transition-transform duration-100"
+          className="flex items-center justify-center group-active:scale-95 group-active:opacity-90 transition-transform duration-fast ease-out"
           style={{
             width: size,
             height: size,

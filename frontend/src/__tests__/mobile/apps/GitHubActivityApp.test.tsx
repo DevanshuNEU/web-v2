@@ -90,9 +90,9 @@ describe('GitHubActivityApp - render states', () => {
     await waitFor(() =>
       expect(screen.getByTestId('activity-error')).toBeInTheDocument()
     );
-    expect(screen.getByText(/Activity is unavailable right now/i)).toBeInTheDocument();
+    expect(screen.getByText(/GitHub activity didn't load/i)).toBeInTheDocument();
     // A way forward: the profile link and a retry, never zero tiles.
-    expect(screen.getByRole('link', { name: /github\.com\/DevanshuNEU/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Open my GitHub/i })).toHaveAttribute(
       'href',
       'https://github.com/DevanshuNEU',
     );
@@ -212,7 +212,7 @@ describe('GitHubActivityApp - populated mobile render', () => {
     expect(stats).not.toHaveTextContent('--');
     expect(stats).not.toHaveTextContent('Contributions');
     expect(stats).toHaveTextContent('Active repos');
-    expect(screen.getByText(/Some GitHub data did not load/i)).toBeInTheDocument();
+    expect(screen.getByText(/Part of this didn't load from GitHub/i)).toBeInTheDocument();
   });
 
   it('says the feed failed instead of showing an empty feed', async () => {
@@ -223,8 +223,8 @@ describe('GitHubActivityApp - populated mobile render', () => {
     });
     render(<GitHubActivityApp variant="mobile" />);
     await waitFor(() => screen.getByTestId('activity-stats'));
-    expect(screen.getByText(/did not return recent events/i)).toBeInTheDocument();
-    expect(screen.queryByText(/No recent public events/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Recent events didn't load from GitHub/i)).toBeInTheDocument();
+    expect(screen.queryByText(/No public events in the last 90 days/i)).not.toBeInTheDocument();
   });
 
   it('labels a PR without a title by number and branch, never "PR: " alone', async () => {
@@ -294,7 +294,7 @@ describe('GitHubActivityApp - populated mobile render', () => {
     });
     render(<GitHubActivityApp variant="mobile" />);
     await waitFor(() => screen.getByTestId('activity-stats'));
-    expect(screen.getByText(/No recent public events/i)).toBeInTheDocument();
+    expect(screen.getByText(/No public events in the last 90 days/i)).toBeInTheDocument();
   });
 });
 
@@ -306,7 +306,7 @@ describe('GitHubActivityApp - desktop empty states', () => {
     });
     render(<GitHubActivityApp variant="desktop" />);
     await waitFor(() => screen.getByTestId('activity-stats'));
-    expect(screen.getByText(/No recent public events/i)).toBeInTheDocument();
+    expect(screen.getByText(/No public events in the last 90 days/i)).toBeInTheDocument();
   });
 
   it('shows an empty-state row when desktop activeRepos array is empty', async () => {
@@ -317,7 +317,7 @@ describe('GitHubActivityApp - desktop empty states', () => {
     render(<GitHubActivityApp variant="desktop" />);
     await waitFor(() => screen.getByTestId('activity-stats'));
     expect(
-      screen.getByText(/No recently-pushed repositories/i)
+      screen.getByText(/No public pushes in the last 60 days/i)
     ).toBeInTheDocument();
   });
 });

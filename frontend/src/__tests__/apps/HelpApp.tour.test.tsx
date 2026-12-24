@@ -89,7 +89,7 @@ describe('walkthrough exits', () => {
     const { unmount } = render(<HelpApp variant="desktop" />);
     await userEvent.click(screen.getByRole('button', { name: /^skip$/i }));
     expect(localStorage.getItem(TOUR_SEEN_KEY)).toBe('1');
-    expect(screen.getByRole('heading', { level: 1, name: /new here/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /how this site works/i })).toBeInTheDocument();
     unmount();
     render(<HelpApp variant="desktop" />);
     expect(screen.queryByText('Walkthrough')).toBeNull();

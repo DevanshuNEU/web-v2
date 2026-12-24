@@ -27,14 +27,14 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Github, ExternalLink, Star, GitFork, ChevronRight, FileText, Database } from 'lucide-react';
+import { ArrowUpRight, CaretRight, Database, FileText, GitFork, GithubLogo, Star } from '@phosphor-icons/react';
 import type { EnrichedRepo } from '@/app/api/github/repos/route';
 import { projectMeta, getAllProjectKeys, type Achievement, type ProjectMeta } from '@/data/projectMeta';
 import MobilePushView, { useMobileNavigation } from '@/components/mobile/ui/MobilePushView';
 import MobileSection from '@/components/mobile/ui/MobileSection';
 import { useIsMono } from '@/hooks/usePalette';
 import { Hairline, MetaLabel } from '@/components/editorial';
-import { reveal, withReduced, INSTANT } from '@/lib/motion';
+import { reveal, withReduced, INSTANT, tween } from '@/lib/motion';
 import { useHandoffStore } from '@/store/handoffStore';
 
 // Neutral graphite used for language dots in mono. The language NAME carries
@@ -252,25 +252,22 @@ const SCOPED_CSS = `
 `;
 
 // ---------------------------------------------------------------------------
-// Status - a word in a hairline box. In the color palette the whole label
-// takes the tint (dot and word), in both light and dark.
+// Status - a dot and a word. Only the dot takes a hue (success for active,
+// the accent for experimental, neutral for completed), so the word passes
+// AA in both themes. Mono drops the hue.
 // ---------------------------------------------------------------------------
 
 function StatusLabel({ status }: { status: Project['status'] }) {
   const mono = useIsMono();
   const label = { active: 'Active', completed: 'Completed', experimental: 'Experimental' }[status];
-  const tint = mono
-    ? 'text-text-secondary'
-    : {
-        active: 'text-green-700 dark:text-green-400',
-        completed: 'text-blue-700 dark:text-blue-400',
-        experimental: 'text-amber-700 dark:text-amber-400',
-      }[status];
+  const dot = mono
+    ? 'bg-text-secondary'
+    : { active: 'bg-success', completed: 'bg-text-tertiary', experimental: 'bg-accent-fill' }[status];
 
   return (
-    <span className={`inline-flex items-center gap-2 rounded border border-border px-2 py-0.5 ${tint}`}>
-      <span aria-hidden className={`h-1.5 w-1.5 ${mono ? 'bg-text' : 'bg-current'}`} />
-      <MetaLabel className="[color:inherit]">{label}</MetaLabel>
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+      <MetaLabel>{label}</MetaLabel>
     </span>
   );
 }
@@ -313,8 +310,8 @@ function IndexEntry({
       data-testid="index-row"
       aria-current={active ? 'true' : undefined}
       className={`group relative isolate flex w-full flex-col rounded-lg px-3 py-3 text-left
-                  transition-[transform,background-color] duration-150 ease-out
-                  ${active ? '' : 'hover:bg-text/[0.05]'}
+                  transition-[transform,background-color] duration-fast ease-out
+                  ${active ? '' : 'hover:bg-text/[0.04]'}
                   active:scale-[0.985] focus-visible:-outline-offset-2`}
     >
       {active && (
@@ -323,14 +320,14 @@ function IndexEntry({
           aria-hidden
           data-pj-active-fill
           className="absolute inset-0 -z-10 rounded-lg bg-text/[0.08]"
-          transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
+          transition={withReduced(tween.base, reduced)}
         />
       )}
 
       <span
         data-pj-name
-        className={`block text-lead font-medium [overflow-wrap:normal]
-                    transition-colors
+        className={`block font-sans text-lead font-medium [overflow-wrap:normal]
+                    transition-colors duration-fast ease-out
                     ${active ? 'text-text' : 'text-text-secondary group-hover:text-text'}`}
       >
         {project.displayName}
@@ -345,7 +342,7 @@ function IndexEntry({
           {live && <span className="font-medium text-text">{live}</span>}
           {project.stars > 0 && (
             <span className="inline-flex items-center gap-1 text-text-secondary tabular-nums">
-              <Star size={10} aria-hidden /> {project.stars}
+              <Star size={12} aria-hidden /> {project.stars}
               <span className="sr-only"> GitHub stars</span>
             </span>
           )}
@@ -375,13 +372,13 @@ function FilterTabs({
             type="button"
             onClick={() => onFilter(f.key)}
             aria-pressed={on}
-            className={`group relative inline-flex items-center font-medium transition-colors active:scale-[0.97] ${pad}
+            className={`group relative inline-flex items-center font-medium transition-colors duration-fast ease-out active:scale-[0.97] ${pad}
                         ${on ? 'text-text' : 'text-text-secondary hover:text-text'}`}
           >
             {f.label}
             <span
               aria-hidden
-              className={`absolute bottom-0.5 left-0 right-0 h-px bg-text origin-left transition-transform duration-200 ease-out
+              className={`absolute bottom-0.5 left-0 right-0 h-px bg-text origin-left transition-transform duration-base ease-out
                           ${on ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`}
             />
           </button>
@@ -441,7 +438,7 @@ function IndexColumn({
           href={GITHUB_REPOS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-5 py-4 text-ui text-text-secondary underline underline-offset-4 hover:text-text focus-visible:-outline-offset-2"
+          className="px-5 py-4 text-ui text-text-secondary underline underline-offset-4 transition-colors duration-fast ease-out hover:text-text focus-visible:-outline-offset-2"
         >
           More on GitHub
         </a>
@@ -457,8 +454,9 @@ function IndexColumn({
 function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 'desktop' | 'mobile' }) {
   const pad = size === 'mobile' ? 'min-h-[44px] px-4 text-body' : 'min-h-[36px] px-3 text-ui';
   const outline = `inline-flex items-center gap-2 rounded-lg border border-border text-text font-medium
-                   transition-[transform,border-color] duration-150 ease-out
+                   transition-[transform,border-color] duration-fast ease-out
                    hover:border-text/40 active:scale-[0.98] ${pad}`;
+  const icon = size === 'mobile' ? 16 : 14;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {project.liveUrl && (
@@ -467,25 +465,25 @@ function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center gap-2 rounded-lg bg-accent-fill text-on-accent font-medium
-                      transition-transform duration-150 ease-out active:scale-[0.98] ${pad}`}
+                      transition-[transform,filter] duration-fast ease-out hover:brightness-105 active:scale-[0.98] ${pad}`}
         >
-          <ExternalLink size={14} aria-hidden /> {project.liveLabel ?? 'Live site'}
+          <ArrowUpRight size={icon} aria-hidden /> {project.liveLabel ?? 'Live site'}
         </a>
       )}
       {project.repoUrl && (
         <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={outline}>
-          <Github size={14} aria-hidden /> GitHub
+          <GithubLogo size={icon} aria-hidden /> GitHub
         </a>
       )}
       {project.researchUrl && (
         <a href={project.researchUrl} target="_blank" rel="noopener noreferrer" className={outline}>
-          <Database size={14} aria-hidden /> Research data
+          <Database size={icon} aria-hidden /> Research data
         </a>
       )}
       <a href={`/projects/${project.slug}`} target="_blank" rel="noopener" className={outline}>
-        <FileText size={14} aria-hidden /> Open as page
+        <FileText size={icon} aria-hidden /> Open as page
       </a>
-      {!project.repoUrl && <span className="px-1 text-ui text-text-secondary">Code not public</span>}
+      {!project.repoUrl && <span className="px-1 text-ui text-text-secondary">Code isn&apos;t public</span>}
     </div>
   );
 }
@@ -651,12 +649,12 @@ function DetailStage({ project, reduced }: { project: Project; reduced: boolean 
       animate={{
         opacity: 1,
         transform: 'translateY(0px)',
-        transition: withReduced({ duration: 0.24, ease: [0.23, 1, 0.32, 1] }, reduced),
+        transition: withReduced(tween.base, reduced),
       }}
       exit={
         reduced
           ? { opacity: 0, transition: INSTANT }
-          : { opacity: 0, transform: 'translateY(-5px)', transition: { duration: 0.16, ease: [0.23, 1, 0.32, 1] } }
+          : { opacity: 0, transform: 'translateY(-4px)', transition: tween.fast }
       }
       data-projects-stage-scroll
       className="flex-1 min-h-0 min-w-0 overflow-y-auto"
@@ -730,8 +728,8 @@ function ProjectListMobile() {
               key={p.name}
               type="button"
               onClick={() => openDetail(p)}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors
-                          active:bg-text/[0.06]`}
+              className="w-full flex min-h-11 items-center gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out
+                          active:bg-text/[0.08]"
             >
               <span className="flex-1 min-w-0">
                 <span className="block text-lead font-medium text-text">{p.displayName}</span>
@@ -741,21 +739,26 @@ function ProjectListMobile() {
                     {live && <span className="font-medium text-text">{live}</span>}
                     {p.stars > 0 && (
                       <span className="inline-flex items-center gap-1 text-text-secondary tabular-nums">
-                        <Star size={10} aria-hidden /> {p.stars}
+                        <Star size={12} aria-hidden /> {p.stars}
                         <span className="sr-only"> GitHub stars</span>
                       </span>
                     )}
                   </span>
                 )}
               </span>
-              <ChevronRight size={18} strokeWidth={2.2} aria-hidden className="text-text-tertiary flex-shrink-0" />
+              <CaretRight size={16} weight="bold" aria-hidden className="text-text-tertiary flex-shrink-0" />
             </button>
           );
         })}
       </MobileSection>
 
       <p className="px-4 pt-4">
-        <a href={GITHUB_REPOS_URL} target="_blank" rel="noopener noreferrer" className="text-body text-text-secondary underline underline-offset-4">
+        <a
+          href={GITHUB_REPOS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-body text-text-secondary underline underline-offset-4"
+        >
           More on GitHub
         </a>
       </p>

@@ -26,6 +26,7 @@ import { useChatStore } from '@/store/chatStore';
 import { useOSStore } from '@/store/osStore';
 import { useMobileStore } from '@/store/mobileStore';
 import { TypingDots, StreamCaret } from '@/components/os/TypingDots';
+import { tween } from '@/lib/motion';
 
 const STARTERS = [
   'What do you build?',
@@ -272,7 +273,7 @@ export default function ChatPanel({
                           key={pi}
                           initial={reduced ? false : { opacity: 0, y: 3 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          transition={tween.base}
                           className="whitespace-pre-wrap"
                         >
                           {p}
@@ -377,15 +378,14 @@ export default function ChatPanel({
 const errAction = 'underline underline-offset-2 hover:text-text transition-colors';
 
 function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string) => void }) {
-  // Strong custom ease-out (the shell's --ease-out token) for the entrance; the
-  // children stagger in just behind the container. Reduced-motion drops all
-  // movement and shows everything at rest.
-  const ease = [0.23, 1, 0.32, 1] as const;
+  // The shell curve on the base token for the entrance; the children stagger
+  // in just behind the container. Reduced-motion drops all movement and shows
+  // everything at rest.
   return (
     <motion.div
       initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25, ease }}
+      transition={tween.base}
       // Editorial, calm: a single left-aligned column that sits a fluid distance
       // from the top (off-centre reads as a real surface, not a cramped sheet),
       // with rhythm that opens up on the full-screen app and tightens in the orb
@@ -396,7 +396,7 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
         <motion.p
           initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, delay: reduced ? 0 : 0.04, ease }}
+          transition={{ ...tween.base, delay: reduced ? 0 : 0.04 }}
           className="text-lead font-medium text-text text-balance"
         >
           Ask me anything about what I build.
@@ -404,7 +404,7 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
         <motion.p
           initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, delay: reduced ? 0 : 0.09, ease }}
+          transition={{ ...tween.base, delay: reduced ? 0 : 0.09 }}
           className="text-ui text-text-secondary max-w-[42ch]"
         >
           Pick a question or type your own.
@@ -418,9 +418,9 @@ function EmptyState({ reduced, onPick }: { reduced: boolean; onPick: (q: string)
             type="button"
             initial={reduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.26, delay: reduced ? 0 : 0.14 + i * 0.05, ease }}
+            transition={{ ...tween.base, delay: reduced ? 0 : 0.14 + i * 0.05 }}
             onClick={() => onPick(s)}
-            className="flex w-full items-center border-t border-border px-1 py-3 text-left text-body text-text-secondary transition-[color,background-color] duration-150 ease-[var(--ease-out)] hover:bg-text/[0.04] hover:text-text focus-visible:-outline-offset-2"
+            className="flex w-full items-center border-t border-border px-1 py-3 text-left text-body text-text-secondary transition-[color,background-color] duration-fast ease-out hover:bg-text/[0.04] hover:text-text focus-visible:-outline-offset-2"
           >
             {s}
           </motion.button>

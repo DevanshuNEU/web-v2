@@ -11,9 +11,8 @@ export type PlayableId = Exclude<GameId, 'launcher' | 'boards'>;
 export interface GameCard {
   id: PlayableId;
   title: string;
+  /** One plain line in the launcher. Each game shows its own controls once it's open. */
   subtitle: string;
-  controls: string;
-  controlsMobile: string;
   /** localStorage key for the best score on this device. */
   hsKey: string;
   hsLabel: string;
@@ -24,29 +23,23 @@ export const GAMES: readonly GameCard[] = [
   {
     id: 'platformer',
     title: 'Main Character',
-    subtitle: 'A night run across Austin, before sunrise.',
-    controls: 'Arrows to run. Space to jump, again in the air to double jump.',
-    controlsMobile: 'Left thumb runs, right thumb jumps',
+    subtitle: 'Four chapters, from a night run across Austin to Boston.',
     hsKey: 'devos-platformer-hs',
-    hsLabel: 'pts',
+    hsLabel: 'points',
     board: 'platformer',
   },
   {
     id: 'snake',
     title: 'Sigma Snake',
-    subtitle: 'Eat the memes. Do not eat yourself.',
-    controls: 'Arrow keys or WASD. Space pauses.',
-    controlsMobile: 'Swipe anywhere to steer',
+    subtitle: "Eat to grow. Don't run into yourself.",
     hsKey: 'devos-snake-hs',
-    hsLabel: 'pts',
+    hsLabel: 'points',
     board: 'snake',
   },
   {
     id: 'stacker',
     title: 'Aura Tower',
-    subtitle: 'Stack the cursed slabs as high as your aura allows.',
-    controls: 'Space or click to drop.',
-    controlsMobile: 'Tap anywhere to drop',
+    subtitle: 'Drop each slab on the last. Whatever hangs over falls off.',
     hsKey: 'devos-stacker-hs',
     hsLabel: 'floors',
     board: 'stacker',
@@ -54,18 +47,14 @@ export const GAMES: readonly GameCard[] = [
   {
     id: 'tetris',
     title: 'Tetris',
-    subtitle: "The programmer's meditation",
-    controls: 'Arrows move and rotate. Space drops. P pauses.',
-    controlsMobile: 'Tap controls',
+    subtitle: 'Clear lines before the stack reaches the top.',
     hsKey: 'devos-tetris-hs',
-    hsLabel: 'pts',
+    hsLabel: 'points',
   },
   {
     id: 'typeracer',
     title: 'Type Racer',
-    subtitle: 'Code faster than your linter',
-    controls: 'Type the snippet. The timer starts on your first key.',
-    controlsMobile: 'Tap to type',
+    subtitle: 'Type one of five code snippets. Scored in words per minute.',
     hsKey: 'devos-typeracer-hs',
     hsLabel: 'WPM',
   },

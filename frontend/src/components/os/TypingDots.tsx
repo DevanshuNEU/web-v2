@@ -1,10 +1,12 @@
 'use client';
 
 /**
- * Monochrome thinking indicator + streaming caret, driven by framer-motion so
- * they share the shell's physics. Both use the theme text color (via CSS var)
- * at low alpha, so they read correctly in light and dark with zero accent.
- * Reduced-motion freezes them.
+ * Monochrome thinking indicator + streaming caret. Both use the theme text
+ * color (via CSS var) at low alpha, so they read correctly in light and dark
+ * with zero accent. They are the one deliberate loop in the shell: each is
+ * mounted only while a reply is pending or streaming, so the motion is the
+ * status and stops the moment the work does. The dots only breathe opacity
+ * (no scale) so the loop stays quiet. Reduced motion shows them at rest.
  */
 
 import { motion } from 'framer-motion';
@@ -17,7 +19,7 @@ export function TypingDots({ reduced }: { reduced: boolean }) {
           key={i}
           className="w-1.5 h-1.5 rounded-full"
           style={{ background: 'rgb(var(--color-text) / 0.5)' }}
-          animate={reduced ? undefined : { opacity: [0.3, 0.9, 0.3], scale: [0.85, 1, 0.85] }}
+          animate={reduced ? undefined : { opacity: [0.3, 0.9, 0.3] }}
           transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
         />
       ))}

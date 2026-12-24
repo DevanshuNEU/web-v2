@@ -2,22 +2,20 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Trophy } from 'lucide-react';
-import { Hairline, MetaLabel } from '@/components/editorial';
+import { Trophy } from '@phosphor-icons/react';
+import { Hairline } from '@/components/editorial';
 import { Plotter } from '@/components/signature';
 import { strokeSet } from '@/lib/signature/plotter';
 import { reveal } from '@/lib/motion';
 import { bestScore } from './shared/chrome';
 import { GAMES, type GameCard, type GameId } from './registry';
 
-// Editorial numbered index: serif game names, a quiet caption line, the best
-// score on this device on the right. The games themselves go loud; this list
-// stays in the portfolio's voice.
+// The game list: each name, one plain line about it, and the best score on
+// this device on the right. Controls are not repeated here: each game shows
+// its own once it's open, so the instructions sit on the chosen game only.
 
 function SelectorEntry({
   card,
-  reduced,
-  isMobile,
   autoFocus,
   featured,
   onSelect,
@@ -25,14 +23,11 @@ function SelectorEntry({
   card: GameCard;
   /** The first game: spans the full width and gets larger type in a wide window. */
   featured: boolean;
-  reduced: boolean | null;
-  isMobile: boolean;
   /** Focus this row on mount (the game the visitor just left). */
   autoFocus: boolean;
   onSelect: () => void;
 }) {
   const best = bestScore(card.hsKey);
-  const controls = isMobile ? card.controlsMobile : card.controls;
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (autoFocus) ref.current?.focus({ preventScroll: true }); }, [autoFocus]);
   return (
@@ -42,28 +37,23 @@ function SelectorEntry({
       onClick={onSelect}
       data-testid="index-row"
       data-featured={featured}
-      className={`group relative flex h-full w-full items-baseline gap-4 rounded-lg px-3 py-4 text-left
-                  transition-[transform,background-color] duration-150 ease-out
-                  hover:bg-text/[0.05]
-                  active:scale-[0.985]`}
+      className="group relative flex h-full w-full items-center gap-4 rounded-[8px] px-3 py-4 text-left
+                 transition-[transform,background-color] duration-fast ease-out
+                 hover:bg-text/[0.06] active:bg-text/[0.08] active:scale-[0.985]"
     >
       <span className="flex-1 min-w-0">
-        <span
-          className={`block font-display truncate text-text
-                      transition-transform duration-150 ease-out
-                      ${featured ? 'text-title' : 'text-lead'}
-                      ${reduced ? '' : 'group-hover:translate-x-0.5'}`}
-        >
+        <span className={`block font-display truncate text-text ${featured ? 'text-title' : 'text-lead'}`}>
           {card.title}
         </span>
-        <span className="mt-1 block text-ui leading-snug text-text-secondary">{card.subtitle}</span>
-        <MetaLabel as="p" className="mt-1.5 text-text-tertiary">{controls}</MetaLabel>
+        <span className="mt-1 block text-ui text-text-secondary">{card.subtitle}</span>
       </span>
 
       {best > 0 && (
-        <span className="shrink-0 self-center flex flex-col items-end gap-0.5">
-          <MetaLabel className="text-text tabular-nums">{best}</MetaLabel>
-          <MetaLabel className="text-text-tertiary">{`Best ${card.hsLabel}`}</MetaLabel>
+        <span className="shrink-0 flex flex-col items-end gap-0.5 text-right">
+          <span className="text-ui text-text whitespace-nowrap">
+            <span className="font-medium tabular-nums">{best}</span> {card.hsLabel}
+          </span>
+          <span className="text-caption text-text-secondary">Your best</span>
         </span>
       )}
     </button>
@@ -80,16 +70,16 @@ function BoardsButton({ autoFocus, onSelect }: { autoFocus: boolean; onSelect: (
       ref={ref}
       type="button"
       onClick={onSelect}
-      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-ui font-medium text-text
-                 transition-[transform,border-color] duration-150 ease-out hover:border-text/45 active:scale-[0.97]"
+      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[8px] border border-border px-3 text-ui font-medium text-text
+                 transition-[transform,background-color] duration-fast ease-out hover:bg-text/[0.06] active:scale-[0.97]"
     >
-      <Trophy size={16} aria-hidden />
+      <Trophy size={18} aria-hidden />
       Leaderboards
     </button>
   );
 }
 
-export default function Launcher({ onSelect, isMobile, lastGame }: { onSelect: (id: GameId) => void; isMobile: boolean; lastGame: GameId | null }) {
+export default function Launcher({ onSelect, lastGame }: { onSelect: (id: GameId) => void; lastGame: GameId | null }) {
   const reduced = useReducedMotion();
 
   return (
@@ -100,14 +90,12 @@ export default function Launcher({ onSelect, isMobile, lastGame }: { onSelect: (
         <Plotter generator={(s) => strokeSet(s, 6)} seed={0xA12C} strokeWidth={1} />
       </div>
 
-      {/* ── Masthead ── label + display title ── */}
       {/* One width for the masthead, the rule and the grid, so their edges
           line up; it grows with the window up to about 72rem. */}
-      <div className="relative z-10 w-full max-w-3xl [@container(min-width:900px)]:mx-auto [@container(min-width:900px)]:max-w-[72rem] px-6 pt-6 pb-4 flex flex-col gap-3">
-        <MetaLabel as="p">Arcade</MetaLabel>
-        <div className="flex items-end justify-between gap-4">
+      <div className="relative z-10 w-full max-w-3xl [@container(min-width:900px)]:mx-auto [@container(min-width:900px)]:max-w-[72rem] px-6 pt-6 pb-4">
+        <div className="flex items-center justify-between gap-4">
           <h1 className="editorial-head text-text [overflow-wrap:normal] [text-wrap:balance]">
-            {isMobile ? 'Five small games.' : 'Five games, one window.'}
+            Five small games.
           </h1>
           <BoardsButton autoFocus={lastGame === 'boards'} onSelect={() => onSelect('boards')} />
         </div>
@@ -118,8 +106,8 @@ export default function Launcher({ onSelect, isMobile, lastGame }: { onSelect: (
         <Hairline />
       </div>
 
-      {/* ── Index ── staggers in ONCE on mount (never on scroll) ── */}
-      <div className="relative z-10 flex-1 overflow-y-auto px-2 py-1">
+      {/* The list staggers in once on mount, never on scroll. */}
+      <div className="relative z-10 flex-1 overflow-y-auto px-2 py-2">
         <motion.div
           variants={reveal.container(reduced)}
           initial="hidden"
@@ -127,25 +115,22 @@ export default function Launcher({ onSelect, isMobile, lastGame }: { onSelect: (
           // One column in a narrow window; in a wide one the featured game
           // spans the top and the rest sit in two columns, so the window is
           // used instead of leaving its right half empty.
-          className="grid w-full max-w-3xl grid-cols-1 [@container(min-width:900px)]:mx-auto [@container(min-width:900px)]:max-w-[calc(72rem-1rem)] [@container(min-width:900px)]:grid-cols-2 [@container(min-width:900px)]:gap-x-6"
+          className="grid w-full max-w-3xl grid-cols-1 gap-y-1 [@container(min-width:900px)]:mx-auto [@container(min-width:900px)]:max-w-[calc(72rem-1rem)] [@container(min-width:900px)]:grid-cols-2 [@container(min-width:900px)]:gap-x-4"
         >
           {GAMES.map((card, i) => (
             <motion.div
               key={card.id}
               variants={reveal.item(reduced)}
-              className={`mx-1 border-b border-border ${i === 0 ? '[@container(min-width:900px)]:col-span-2' : ''}`}
+              className={i === 0 ? '[@container(min-width:900px)]:col-span-2' : ''}
             >
               <SelectorEntry
                 card={card}
-                reduced={reduced}
-                isMobile={isMobile}
                 featured={i === 0}
                 autoFocus={lastGame === card.id}
                 onSelect={() => onSelect(card.id)}
               />
             </motion.div>
           ))}
-
         </motion.div>
       </div>
     </div>

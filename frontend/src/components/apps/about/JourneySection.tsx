@@ -61,7 +61,7 @@ export function JourneySection() {
           </P>
 
           <details className="about-details">
-            <summary className="about-focus">Read the long version</summary>
+            <summary className="about-focus [@media(pointer:coarse)]:!min-h-11">Read the long version</summary>
             <div className="flex flex-col gap-6 pt-5">
               <LongPart title="My friend Rohan had internet" date="~2005">
                 His mom would definitely scold us if she caught us gaming, so

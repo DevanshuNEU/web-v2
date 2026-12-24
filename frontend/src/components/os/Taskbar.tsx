@@ -15,7 +15,7 @@ import { useOSStore } from '@/store/osStore';
 import { useLaunchpadStore } from '@/store/launchpadStore';
 import { appRegistry, getPinnedApps, getAppLabel } from '@/lib/appRegistry';
 import { openAppWindow } from '@/lib/windowFocus';
-import { spring } from '@/lib/motion';
+import { spring, tween } from '@/lib/motion';
 import { registerDockIcon, registerLaunchpadButton, sortDockApps } from '@/lib/dockRegistry';
 import { Z } from '@/lib/zLayers';
 import AppIcon from './AppIcon';
@@ -42,7 +42,8 @@ const MAX_SIZE  = 60;   // max icon size at peak magnification
 const MAG_RANGE = 110;  // px radius of magnification effect
 
 /* ------------------------------------------------------------------ */
-/*  Magnification hook: returns a spring-smoothed scale MotionValue  */
+/*  Magnification hook: a critically damped spring, so icons settle   */
+/*  without wobble                                                     */
 /* ------------------------------------------------------------------ */
 
 function useDockMagnification(
@@ -81,7 +82,7 @@ function DockLabel({ show, reduced, children }: { show: boolean; reduced: boolea
           initial={reduced ? { opacity: 0, x: '-50%' } : { opacity: 0, x: '-50%', y: 4, scale: 0.96 }}
           animate={{ opacity: 1, x: '-50%', y: 0, scale: 1 }}
           exit={reduced ? { opacity: 0, x: '-50%' } : { opacity: 0, x: '-50%', y: 4, scale: 0.96 }}
-          transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+          transition={tween.fast}
           style={{ transformOrigin: 'center bottom' }}
           className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-6
                      whitespace-nowrap rounded-md bg-window px-2 py-1
@@ -154,21 +155,29 @@ function DockIcon({ appType, mouseX, onClick, isRunning, isMinimized, reduced }:
         // that should not leave a label up for someone using a mouse.
         onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}
         onBlur={() => setFocused(false)}
-        className={`relative cursor-pointer ${isMinimized ? 'opacity-40' : ''}`}
+        className={`relative cursor-pointer transition-opacity duration-fast ${isMinimized ? 'opacity-40' : ''}`}
         aria-label={`${label.title}${isMinimized ? ', minimized' : isRunning ? ', open' : ''}`}
       >
         <AppIcon appType={appType} size={BASE_SIZE} />
       </motion.button>
 
       {/* Running dot: outside the scaled button so it stays 4px, centered in
-          the shelf's 8px bottom padding. */}
-      {isRunning && !isMinimized && (
-        <span
-          data-running-dot
-          aria-hidden
-          className="pointer-events-none absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-text"
-        />
-      )}
+          the shelf's 8px bottom padding. Fades and grows in on the fast token;
+          centered with framer's x so its scale does not wipe the translate. */}
+      <AnimatePresence initial={false}>
+        {isRunning && !isMinimized && (
+          <motion.span
+            key="dot"
+            data-running-dot
+            aria-hidden
+            initial={reduced ? { opacity: 0, x: '-50%' } : { opacity: 0, x: '-50%', scale: 0 }}
+            animate={{ opacity: 1, x: '-50%', scale: 1 }}
+            exit={reduced ? { opacity: 0, x: '-50%' } : { opacity: 0, x: '-50%', scale: 0 }}
+            transition={tween.fast}
+            className="pointer-events-none absolute -bottom-1.5 left-1/2 h-1 w-1 rounded-full bg-text"
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

@@ -1,4 +1,5 @@
 import { ZAKIM_WALLPAPERS, type Wallpaper } from '@/store/themeStore';
+import type { DayPhase } from '@/lib/livingDesktop';
 
 /**
  * The three signature wallpapers, drawn in code for the Zakim pass and baked
@@ -238,12 +239,61 @@ export function phoneWallpaperUrl(wallpaper: Wallpaper | null | undefined): stri
   return wallpaper?.phoneImageUrl ?? wallpaper?.imageUrl ?? null;
 }
 
-/** The flat color painted under a wallpaper while its image decodes. */
+/**
+ * Zakim's desktop picture follows Boston's sky: one baked file per theme and
+ * phase, zakim-{theme}-desktop-{phase}.webp (scripts/wallpaper/bake.py). The
+ * phase-less zakim-{theme}-desktop.webp stays as the static fallback; it is
+ * the same picture as dusk (dark) and dawn (light). The phone keeps its one
+ * crop.
+ */
+const ZAKIM_DESKTOP_URL = /^\/wallpapers\/zakim-(dark|light)-desktop\.webp$/;
+
+/**
+ * The file to paint for a wallpaper URL in a given Boston phase: the phase's
+ * file for a Zakim desktop URL, the URL unchanged for anything else or when
+ * the phase is unknown. Mirrors the URL choice in lib/themeBoot.ts, so the
+ * preloaded file is the one React paints.
+ */
+export function zakimPhaseUrl(url: string | undefined, phase: DayPhase | null): string | undefined {
+  if (!url || !phase || !ZAKIM_DESKTOP_URL.test(url)) return url;
+  return url.replace(/\.webp$/, `-${phase}.webp`);
+}
+
+/** Top, middle and bottom tones of each Zakim phase file, sampled from the bakes. */
+export const ZAKIM_PHASE_BASE: Record<'dark' | 'light', Record<DayPhase, string>> = {
+  dark: {
+    dawn: 'linear-gradient(#10181f, #42434a 50%, #896963)',
+    day: 'linear-gradient(#161f23, #3c4448 50%, #596166)',
+    dusk: WALLPAPER_BASE['zakim-dark'].desktop,
+    night: 'linear-gradient(#090d10, #312f2c 50%, #654430)',
+  },
+  light: {
+    dawn: WALLPAPER_BASE['zakim-light'].desktop,
+    day: 'linear-gradient(#adc5d1, #bfcbce 50%, #d8dbd5)',
+    dusk: 'linear-gradient(#abb4c4, #c5afa8 50%, #dca17c)',
+    night: 'linear-gradient(#a1b3c4, #adb2b6 50%, #c4b7ab)',
+  },
+};
+
+/** True for the two Zakim wallpapers, the only ones with a sky clock. */
+export function isZakimWallpaper(wallpaper: Pick<Wallpaper, 'id'> | null | undefined): boolean {
+  return wallpaper?.id === ZAKIM_WALLPAPERS.dark.id || wallpaper?.id === ZAKIM_WALLPAPERS.light.id;
+}
+
+/**
+ * The flat color painted under a wallpaper while its image decodes. Pass the
+ * Boston phase to get the tones of Zakim's phase file on the desktop.
+ */
 export function wallpaperBase(
   wallpaper: Wallpaper | null | undefined,
-  shape: 'desktop' | 'phone'
+  shape: 'desktop' | 'phone',
+  phase: DayPhase | null = null
 ): string | undefined {
-  return wallpaper ? WALLPAPER_BASE[wallpaper.id]?.[shape] : undefined;
+  if (!wallpaper) return undefined;
+  if (phase && shape === 'desktop' && isZakimWallpaper(wallpaper)) {
+    return ZAKIM_PHASE_BASE[wallpaper.theme === 'light' ? 'light' : 'dark'][phase];
+  }
+  return WALLPAPER_BASE[wallpaper.id]?.[shape];
 }
 
 /** The wallpaper a theme shows until the visitor picks one (matches themeStore). */

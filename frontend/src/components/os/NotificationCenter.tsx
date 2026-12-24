@@ -1,9 +1,10 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useNotificationStore, type Notification } from '@/store/notificationStore';
 import { Z } from '@/lib/zLayers';
+import { tween, INSTANT } from '@/lib/motion';
 
 /**
  * Shell toasts, pushed through store/notificationStore.ts by something the
@@ -13,14 +14,19 @@ import { Z } from '@/lib/zLayers';
 
 function Toast({ notif }: { notif: Notification }) {
   const dismiss = useNotificationStore(state => state.dismiss);
+  const reduced = useReducedMotion();
 
+  // Slides in a short way from the right edge it lives on, leaves on the
+  // fast token, and the stack closes up on the base tween. No spring.
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, x: 60, scale: 0.95 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 60, scale: 0.95 }}
-      transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, x: 16 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reduced
+        ? { opacity: 0, transition: tween.fast }
+        : { opacity: 0, x: 16, transition: tween.fast }}
+      transition={reduced ? { ...tween.fast, layout: INSTANT } : tween.base}
       className="relative cursor-default rounded-[12px] bg-window p-4 pr-10 shadow-window"
     >
       <button

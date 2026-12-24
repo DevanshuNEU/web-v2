@@ -317,14 +317,14 @@ describe('BoardView', () => {
     mockFetch(() => board({ all: [], week: [] }));
     render(<BoardView game="snake" name={null} />);
     expect(await screen.findByText('No scores this week yet.')).toBeInTheDocument();
-    expect(screen.getByText('Finish a round to take first place.')).toBeInTheDocument();
+    expect(screen.getByText('Finish a round and your score lands here.')).toBeInTheDocument();
   });
 
   it('shows the error and loads again on request', async () => {
     let calls = 0;
     mockFetch(() => (++calls === 1 ? new Error('down') : board()));
     render(<BoardView game="snake" name={null} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Load again' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText('P1')).toBeInTheDocument());
   });
 });

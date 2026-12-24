@@ -1,10 +1,10 @@
 /**
  * Central motion tokens for the OS shell.
  *
- * One source of truth for the spring/easing values that were previously
- * inlined across Window, Taskbar, and DesktopIcons. Keeping them here means
- * the whole shell shares a consistent physical feel and the reduced-motion
- * fallback is defined once.
+ * One curve (`ease.out`), three durations (`dur`) and the tweens built from
+ * them. CSS mirrors them as --ease-out and --dur-* in globals.css, and
+ * Tailwind as `ease-out` and `duration-fast/base/slow`. Nothing in the shell
+ * overshoots: the springs below are all critically damped.
  *
  * Components read `useReducedMotion()` from framer-motion directly and swap to
  * `INSTANT` (or skip the effect entirely, e.g. canvas rAF loops) when the user
@@ -13,29 +13,68 @@
 
 import type { Transition, Variants } from 'framer-motion';
 
-/** Spring presets, reused verbatim from the original inlined values. */
+/**
+ * Spring presets. Every one is critically damped or a touch over (damping at
+ * or above 2 * sqrt(stiffness * mass)), so nothing in the shell overshoots or
+ * wobbles. The shell itself prefers `tween`; these stay for physical inputs
+ * (dock magnification follows the pointer) and for older importers.
+ */
 export const spring = {
   /** Window open / position / focus motion. */
-  window: { type: 'spring', damping: 20, stiffness: 120, mass: 0.8 },
+  window: { type: 'spring', damping: 22, stiffness: 120, mass: 0.8 },
   /** Window layout (resize / maximize) motion. */
-  windowLayout: { type: 'spring', damping: 22, stiffness: 140, mass: 0.9 },
-  /** Dock magnification smoothing. */
-  dock: { damping: 18, stiffness: 220, mass: 0.6 },
+  windowLayout: { type: 'spring', damping: 24, stiffness: 140, mass: 0.9 },
+  /** Dock magnification smoothing: follows the pointer, settles in ~200 ms. */
+  dock: { damping: 25, stiffness: 300, mass: 0.5 },
   /** Genie minimize / restore toward the dock icon. */
-  genie: { type: 'spring', damping: 26, stiffness: 210, mass: 0.9 },
+  genie: { type: 'spring', damping: 28, stiffness: 210, mass: 0.9 },
   /** Magnetic hover pull + settle on flat buttons. */
-  magnetic: { type: 'spring', damping: 15, stiffness: 260, mass: 0.3 },
+  magnetic: { type: 'spring', damping: 18, stiffness: 260, mass: 0.3 },
   /** Shared pointer-parallax depth drift (calm, slow drift). */
   parallax: { damping: 30, stiffness: 350, mass: 0.5 },
-  /** Assistant orb / panel entrance. */
-  bubble: { type: 'spring', damping: 18, stiffness: 240, mass: 0.7 },
+  /** Assistant orb / panel entrance, phone sheets. */
+  bubble: { type: 'spring', damping: 26, stiffness: 240, mass: 0.7 },
 } satisfies Record<string, Transition>;
 
-/** Easing curves (cubic-bezier control points). */
+/**
+ * The one easing curve: fast out, long settle, no overshoot. Mirrored in
+ * globals.css as --ease-out and in Tailwind as the default `ease` and
+ * `ease-out` classes, so CSS and framer-motion move the same way.
+ */
 export const ease = {
-  /** Stripe's most-used curve on stripe.com: fast out, long settle. */
+  out: [0.25, 1, 0.5, 1],
+  /** @deprecated Same curve as `out`; kept so older imports keep working. */
   stripe: [0.25, 1, 0.5, 1],
 } as const;
+
+/**
+ * The three durations, in seconds (framer-motion's unit). Mirrored in
+ * globals.css as --dur-fast, --dur-base and --dur-slow, and in Tailwind as
+ * `duration-fast`, `duration-base` and `duration-slow`.
+ *
+ * - fast: micro feedback (hover, press, a close).
+ * - base: components (a window opening, a menu, Spotlight).
+ * - slow: spatial moves (minimize to the dock, phone screens sliding).
+ */
+export const dur = {
+  fast: 0.15,
+  base: 0.28,
+  slow: 0.42,
+} as const;
+
+/** Ready-made tweens on the one curve. Prefer these over springs in the shell. */
+export const tween = {
+  fast: { type: 'tween', duration: dur.fast, ease: ease.out },
+  base: { type: 'tween', duration: dur.base, ease: ease.out },
+  slow: { type: 'tween', duration: dur.slow, ease: ease.out },
+} satisfies Record<string, Transition>;
+
+/**
+ * Release physics for a dragged sheet or pushed screen snapping home: a
+ * slightly overdamped spring (damping above 2 * sqrt(stiffness)), so it keeps
+ * the finger's velocity and settles without bouncing. Pass as `dragTransition`.
+ */
+export const dragSettle = { bounceStiffness: 300, bounceDamping: 36 } as const;
 
 /** Collapses any animation to no perceptible motion (reduced-motion path). */
 export const INSTANT: Transition = { duration: 0 };
@@ -91,7 +130,7 @@ export const reveal = {
           show: {
             opacity: 1,
             transform: 'translateY(0px) scale(1)',
-            transition: spring.window,
+            transition: tween.base,
           },
         },
 };

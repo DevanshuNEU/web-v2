@@ -1,17 +1,17 @@
 'use client';
 
 /**
- * HelpApp - "New here?"
+ * HelpApp - "How this site works"
  *
  * Two modes share one editorial register:
  *
- *   • Walkthrough - a step-by-step intro. Serif step titles, a "Step 2 of 6"
+ *   - Walkthrough: a step-by-step intro. Display step titles, a "Step 2 of 6"
  *     counter, hairline dividers, a bordered Next and quiet Back / Skip links.
  *     Skip and Done both mark it seen, Esc leaves it (without closing the
  *     window), ArrowLeft / ArrowRight step through, and each step change moves
  *     focus to the step heading so screen readers hear it.
  *
- *   • Reference - one scrolling document. When the window is at least 640px
+ *   - Reference: one scrolling document. When the window is at least 640px
  *     wide a sticky index rail sits beside it and marks the section in view
  *     (aria-current); narrower windows (and the phone) get a row of section
  *     links above the document instead. Every switch keys off the app's own
@@ -60,7 +60,7 @@ const label = (t: AppType) => getAppLabel(t).title;
 export const TOUR_STEPS_DESKTOP: TourStep[] = [
   {
     title: 'Welcome to devOS',
-    body: "This isn't a regular portfolio. It's an interactive OS: windows, a dock, a launchpad, even a terminal. Two minutes here and you'll know your way around.",
+    body: 'This site works like a desktop: windows, a dock, a launchpad and a terminal. The tour takes about two minutes.',
   },
   {
     title: 'Command palette',
@@ -78,8 +78,8 @@ export const TOUR_STEPS_DESKTOP: TourStep[] = [
     chips: ['launchpad'],
   },
   {
-    title: 'Ask and make it yours',
-    body: `The round chat button at the bottom right asks my AI. In ${label('display-options')}, switch the palette (Color or Mono) or flip between light and dark.`,
+    title: `DevAI and ${label('display-options')}`,
+    body: `DevAI, in the dock, answers questions from my resume and project notes. In ${label('display-options')}, pick light or dark, Color or Mono, and a wallpaper.`,
   },
   {
     title: "You're set",
@@ -111,7 +111,7 @@ export const TOUR_STEPS_MOBILE: TourStep[] = [
   },
   {
     title: 'DevAI and settings',
-    body: 'Open DevAI to chat with my AI. In Settings, switch the palette (Color or Mono) or flip between light and dark.',
+    body: 'DevAI answers questions from my resume and project notes. In Settings, pick light or dark, Color or Mono, and a wallpaper.',
   },
   {
     title: "You're set",
@@ -224,14 +224,14 @@ function KeyOrGesture({ row }: { row: Shortcut }) {
 
 // Text-link control used by Back / Skip: 44px tall so it is thumb-sized.
 const TEXT_CTRL =
-  'inline-flex min-h-[44px] items-center px-3 text-ui text-text-secondary transition-[color,transform] duration-150 ' +
-  'ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-text active:scale-[0.97] motion-reduce:active:scale-100';
+  'inline-flex min-h-[44px] items-center px-3 text-ui text-text-secondary transition-[color,transform] duration-fast ' +
+  'ease-out hover:text-text active:scale-[0.97] motion-reduce:active:scale-100';
 
 // Filled primary control (Next / Done / Start the walkthrough): the accent
 // fill with its own ink.
 const PRIMARY_CTRL =
   'inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent-fill px-4 text-ui font-medium text-on-accent ' +
-  'transition-[filter,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ' +
+  'transition-[filter,transform] duration-fast ease-out ' +
   'hover:brightness-105 active:scale-[0.97] motion-reduce:active:scale-100';
 
 // ===========================================================================
@@ -313,7 +313,7 @@ function TourView({ steps, onExit }: { steps: TourStep[]; onExit: () => void }) 
               ref={headingRef}
               tabIndex={-1}
               variants={reveal.item(reduced)}
-              className="font-display text-head text-text outline-none [text-wrap:balance]"
+              className="font-display text-head text-text outline-none focus-visible:outline-none [text-wrap:balance]"
             >
               {current.title}
             </motion.h2>
@@ -359,7 +359,7 @@ function TourView({ steps, onExit }: { steps: TourStep[]; onExit: () => void }) 
           {steps.map((_, i) => (
             <span
               key={i}
-              className={`h-px w-4 transition-colors ${i === step ? 'bg-text' : 'bg-border'}`}
+              className={`h-px w-4 transition-colors duration-fast ease-out ${i === step ? 'bg-text' : 'bg-border'}`}
             />
           ))}
         </div>
@@ -497,20 +497,16 @@ function CreditsBody() {
         Zustand. Icons from Lucide and Phosphor. Deployed on Vercel.
       </p>
       <p className="text-body text-text-secondary">
-        Made by Devanshu Chicholikar in Boston. The source is on{' '}
+        I built it in Boston. The source is on{' '}
         <a
           href="https://github.com/DevanshuNEU"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-text underline decoration-border underline-offset-4 transition-colors hover:decoration-text"
+          className="text-text underline decoration-border underline-offset-4 transition-colors duration-fast ease-out hover:decoration-text"
         >
           GitHub
         </a>
-        . Fork it, break it, learn from it.
-      </p>
-      <p className="border-l border-border pl-4 text-body text-text-secondary italic">
-        &ldquo;I made a portfolio that runs an OS so I could justify spending six
-        months on a portfolio.&rdquo;
+        .
       </p>
     </div>
   );
@@ -602,7 +598,7 @@ function ReferenceView({
                 onClick={() => scrollTo(id)}
                 aria-current={active === id ? 'true' : undefined}
                 data-testid="index-row"
-                className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-ui font-medium transition-colors ${
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-ui font-medium transition-colors duration-fast ease-out ${
                   active === id
                     ? 'bg-text/[0.08] text-text'
                     : 'text-text-secondary hover:bg-text/[0.05] hover:text-text'
@@ -615,7 +611,7 @@ function ReferenceView({
           <Hairline />
           <div className="py-4">
             <button type="button" onClick={onStartTour} className={TEXT_CTRL + ' -ml-3'}>
-              Start the walkthrough &rarr;
+              Start the walkthrough
             </button>
           </div>
         </nav>
@@ -632,7 +628,7 @@ function ReferenceView({
               variants={reveal.item(reduced)}
               className="font-display text-name text-text"
             >
-              New here?
+              How this site works
             </motion.h1>
             <motion.p
               variants={reveal.item(reduced)}

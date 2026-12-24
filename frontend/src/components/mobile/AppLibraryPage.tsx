@@ -23,6 +23,7 @@ import { appRegistry } from '@/lib/appRegistry';
 import { getMobileApp, DOCK_ORDER, HOME_PAGES } from '@/lib/mobileAppRegistry';
 import { useMobileStore } from '@/store/mobileStore';
 import { useIsMono } from '@/hooks/usePalette';
+import { tween, withReduced } from '@/lib/motion';
 import AppIcon from './AppIcon';
 import SpotlightResults from './SpotlightResults';
 import type { AppType } from '../../../../shared/types';
@@ -104,7 +105,7 @@ export default function AppLibraryPage() {
               type="button"
               onClick={clear}
               aria-label="Clear search"
-              className="touch-target shrink-0 self-center grid place-items-center rounded-full text-text-secondary transition-transform active:scale-90"
+              className="touch-target shrink-0 self-center grid place-items-center rounded-full text-text-secondary transition-transform duration-fast ease-out active:scale-90"
             >
               <X size={16} strokeWidth={2} />
             </button>
@@ -121,7 +122,7 @@ export default function AppLibraryPage() {
               initial={{ opacity: reduced ? 1 : 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: reduced ? 1 : 0 }}
-              transition={{ duration: reduced ? 0 : 0.14 }}
+              transition={withReduced(tween.fast, reduced)}
               className="flex min-h-0 flex-1 flex-col"
             >
               <SpotlightResults query={query} onRan={() => setQuery('')} />
@@ -132,7 +133,7 @@ export default function AppLibraryPage() {
               initial={{ opacity: reduced ? 1 : 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: reduced ? 1 : 0 }}
-              transition={{ duration: reduced ? 0 : 0.14 }}
+              transition={withReduced(tween.fast, reduced)}
               className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-5 pt-5 pb-4"
             >
               <div className="grid grid-cols-4 gap-x-3 gap-y-5">

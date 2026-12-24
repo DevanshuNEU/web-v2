@@ -183,7 +183,7 @@ describe('registry', () => {
 
   it('copy has no em or en dashes and no exclamation marks', () => {
     for (const g of GAMES) {
-      for (const s of [g.title, g.subtitle, g.controls, g.controlsMobile]) {
+      for (const s of [g.title, g.subtitle]) {
         expect(s).not.toMatch(DASHES);
         expect(s).not.toContain('!');
       }

@@ -9,7 +9,7 @@
  *
  * Honesty rules:
  *   - The route answers 503 when GitHub gave it nothing. That renders as
- *     "Activity is unavailable right now", never as zeros.
+ *     "GitHub activity didn't load" with a retry, never as zeros.
  *   - When only some sources failed (`warnings`), the sections that loaded
  *     show, the rest say they could not load, and a stat whose value is
  *     unknown is hidden rather than shown as "--" or "0".
@@ -19,24 +19,25 @@
  * (`.gh-heat`), showing 26 weeks instead of 53 when the column is narrow.
  *
  * Palettes: mono inks the heatmap by dot size and opacity; Fun uses a
- * five-step ramp of the accent and language colors. Color branches only through useIsMono().
+ * five-step ramp of the accent fill, with the empty step in neutral ink so it
+ * shows in both themes. Color branches only through useIsMono().
+ *
+ * Loading: nothing for the first 250 ms (a fast answer never flashes a
+ * skeleton), then a skeleton in the shape of the page.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ExternalLink } from 'lucide-react';
+import { ArrowUpRight } from '@phosphor-icons/react';
 import { useTheme } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { Hairline } from '@/components/editorial';
-import { reveal } from '@/lib/motion';
+import { reveal, tween } from '@/lib/motion';
 import type {
   ActivityEvent,
   ContributionCalendar,
   ContributionDay,
 } from '@/lib/github';
-
-/* Strong ease-out: starts fast, feels responsive. */
-const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
 /* ────────────────────────────────────────────────────────────────────
  * API client types - kept in sync with /api/github/activity
@@ -161,12 +162,16 @@ function ActivityLayout({
             className="dapp-link inline-flex w-fit items-center gap-1.5 text-ui text-text"
           >
             github.com/{user}
-            <ExternalLink size={13} aria-hidden className="text-text-secondary" />
+            <ArrowUpRight size={14} aria-hidden className="text-text-secondary" />
           </a>
           {partial && (
             <p className="dapp-note flex flex-wrap items-center gap-x-3 gap-y-2" role="status">
-              <span>Some GitHub data did not load. Showing what did.</span>
-              <button type="button" onClick={onRetry} className="dapp-link text-text">
+              <span>Part of this didn&apos;t load from GitHub. The rest is below.</span>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="dapp-link inline-flex items-center text-text [@media(pointer:coarse)]:min-h-11"
+              >
                 Try again
               </button>
             </p>
@@ -189,8 +194,8 @@ function ActivityLayout({
           <Section title="Recent activity" note="Public events, newest first">
             {eventsFailed ? (
               <EmptyNote
-                line="GitHub did not return recent events just now."
-                hint={<>Everything is on <a className="dapp-link text-text" href={profileUrl} target="_blank" rel="noopener noreferrer">my GitHub profile</a>.</>}
+                line="Recent events didn't load from GitHub."
+                hint={<>Try again in a minute, or see them on <a className="dapp-link text-text" href={profileUrl} target="_blank" rel="noopener noreferrer">my GitHub profile</a>.</>}
               />
             ) : (
               <ActivityFeed events={events} reduced={reduced} />
@@ -202,13 +207,13 @@ function ActivityLayout({
           <Section title="Active repositories" note="Pushed in the last 60 days">
             {reposFailed ? (
               <EmptyNote
-                line="GitHub did not return the repository list just now."
-                hint={<>Everything is on <a className="dapp-link text-text" href={profileUrl} target="_blank" rel="noopener noreferrer">my GitHub profile</a>.</>}
+                line="The repository list didn't load from GitHub."
+                hint={<>Try again in a minute, or see them on <a className="dapp-link text-text" href={profileUrl} target="_blank" rel="noopener noreferrer">my GitHub profile</a>.</>}
               />
             ) : data.activeRepos.length === 0 ? (
               <EmptyNote
-                line="No recently-pushed repositories."
-                hint="Public pushes from the last 60 days show up here."
+                line="No public pushes in the last 60 days."
+                hint="A repo shows up here the day I push to it."
               />
             ) : (
               <ul className="flex flex-col">
@@ -413,9 +418,9 @@ function ContributionField({ calendar }: { calendar: ContributionCalendar }) {
 }
 
 /**
- * Dot geometry + ink for a level. Size and opacity both climb, so a busy day
- * is a large, near-foreground dot and an empty day a faint speck. Level 1 sits
- * above 3:1 against the window in both themes.
+ * Dot geometry + ink for a level. Size and ink both climb, so a busy day is a
+ * large, full-accent dot and an empty day a small neutral one. The empty step
+ * is neutral ink, not a faint accent, so it stays visible on both windows.
  */
 function dotStyle(level: number, mode: 'light' | 'dark', mono: boolean): React.CSSProperties {
   const idx = Math.max(0, Math.min(4, level));
@@ -427,12 +432,15 @@ function dotStyle(level: number, mode: 'light' | 'dark', mono: boolean): React.C
     const op = [0.14, 0.45, 0.62, 0.8, 0.95][idx];
     return { width: size, height: size, background: `rgba(${ink},${op})` };
   }
-  // Color palette: a five-step ramp of the accent. --color-accent (not the
-  // fill) so light mode ramps the dark amber, which holds contrast on the
-  // pale window; in dark mode the two are the same lamp amber. A visitor's
-  // custom accent rewrites the var, so the ramp follows it.
-  const op = [0.16, 0.38, 0.58, 0.78, 1][idx];
-  return { width: size, height: size, background: `rgb(var(--color-accent) / ${op})` };
+  // Color palette: a five-step ramp of the accent fill (the lamp amber in
+  // both themes). Step 0 is neutral ink at a visible weight; steps 1 to 4
+  // climb the fill's alpha. A visitor's custom accent rewrites the var, so
+  // the ramp follows it.
+  if (idx === 0) {
+    return { width: size, height: size, background: `rgb(var(--color-text) / ${mode === 'dark' ? 0.16 : 0.14})` };
+  }
+  const op = [0, 0.4, 0.6, 0.8, 1][idx];
+  return { width: size, height: size, background: `rgb(var(--color-accent-fill) / ${op})` };
 }
 
 function FieldLegend({ mode, mono }: { mode: 'light' | 'dark'; mono: boolean }) {
@@ -533,7 +541,7 @@ function ActivityFeed({ events, reduced }: { events: ActivityEvent[]; reduced: b
   if (items.length === 0) {
     return (
       <EmptyNote
-        line="No recent public events."
+        line="No public events in the last 90 days."
         hint="Most of my recent work is in the repositories below."
       />
     );
@@ -560,8 +568,8 @@ function FeedRow({ item, reduced }: { item: FeedItem; reduced: boolean | null })
       href={item.link}
       target="_blank"
       rel="noopener noreferrer"
-      whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: { duration: 0.13, ease: EASE_OUT } }}
-      className={`dapp-row group flex items-start gap-3 px-2 py-3 transition-colors duration-150 ${ROW_HOVER}`}
+      whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: tween.fast }}
+      className={`dapp-row group flex items-start gap-3 px-2 py-3 transition-colors duration-fast ease-out ${ROW_HOVER}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block text-ui text-text leading-snug [overflow-wrap:anywhere]">{item.summary}</span>
@@ -570,7 +578,7 @@ function FeedRow({ item, reduced }: { item: FeedItem; reduced: boolean | null })
           <span>{item.when}</span>
         </span>
       </span>
-      <ExternalLink size={13} aria-hidden className="mt-1 shrink-0 text-text-secondary" />
+      <ArrowUpRight size={14} aria-hidden className="mt-0.5 shrink-0 text-text-secondary" />
     </motion.a>
   );
 }
@@ -586,8 +594,8 @@ function RepoRow({ repo, reduced }: { repo: ActiveRepo; reduced: boolean | null 
       href={repo.htmlUrl}
       target="_blank"
       rel="noopener noreferrer"
-      whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: { duration: 0.13, ease: EASE_OUT } }}
-      className={`dapp-row group flex items-start gap-4 px-2 py-4 transition-colors duration-150 ${ROW_HOVER}`}
+      whileTap={reduced ? undefined : { transform: 'scale(0.98)', transition: tween.fast }}
+      className={`dapp-row group flex items-start gap-4 px-2 py-4 transition-colors duration-fast ease-out ${ROW_HOVER}`}
     >
       <span className="min-w-0 flex-1">
         <span className="block text-lead font-medium text-text [overflow-wrap:anywhere]">
@@ -618,7 +626,7 @@ function RepoRow({ repo, reduced }: { repo: ActiveRepo; reduced: boolean | null 
           <span>pushed {relativeTime(repo.pushedAt)}</span>
         </span>
       </span>
-      <ExternalLink size={13} aria-hidden className="mt-1.5 shrink-0 text-text-secondary" />
+      <ArrowUpRight size={14} aria-hidden className="mt-1.5 shrink-0 text-text-secondary" />
     </motion.a>
   );
 }
@@ -658,8 +666,16 @@ function EmptyNote({ line, hint }: { line: string; hint: React.ReactNode }) {
   );
 }
 
-/** Loading: a skeleton in the shape of the page. */
+/** Loading: a skeleton in the shape of the page, after 250 ms. */
 function LoadingState() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 250);
+    return () => clearTimeout(t);
+  }, []);
+  if (!show) {
+    return <div className="dapp h-full" data-testid="activity-loading" aria-busy="true" aria-label="Loading GitHub activity" />;
+  }
   return (
     <div className="dapp h-full overflow-auto bg-transparent" data-testid="activity-loading">
       <div className="dapp-col flex flex-col gap-12" aria-busy="true" aria-label="Loading GitHub activity">
@@ -684,7 +700,7 @@ function LoadingState() {
 }
 
 function Skeleton({ className }: { className?: string }) {
-  return <div className={`rounded bg-text-secondary/10 motion-safe:animate-pulse ${className ?? ''}`} />;
+  return <div className={`rounded-lg bg-text/[0.06] motion-safe:animate-pulse ${className ?? ''}`} />;
 }
 
 /** GitHub gave nothing (down or rate limited): say so, and offer a way forward. */
@@ -695,21 +711,20 @@ function UnavailableState({ onRetry }: { onRetry: () => void }) {
       <div className="dapp-col dapp-col--read flex flex-col gap-4">
         <h1 className="dapp-title">Activity</h1>
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-body text-text">Activity is unavailable right now.</p>
+          <p className="text-body font-medium text-text">GitHub activity didn&apos;t load.</p>
           <p className="dapp-lede">
-            GitHub is not answering, usually because of its hourly rate limit. The
-            live data comes back on its own. Everything is on my GitHub profile in
-            the meantime.
+            GitHub didn&apos;t answer, usually because of its hourly rate limit.
+            Try again in a minute, or see it all on my GitHub profile.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 pt-2">
-          <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="dapp-button">
-            Open github.com/{FALLBACK_USER}
-            <ExternalLink size={13} aria-hidden />
-          </a>
           <button type="button" onClick={onRetry} className="dapp-button">
             Try again
           </button>
+          <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="dapp-button">
+            Open my GitHub
+            <ArrowUpRight size={14} aria-hidden />
+          </a>
         </div>
       </div>
     </div>

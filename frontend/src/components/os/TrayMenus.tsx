@@ -16,6 +16,7 @@ import { useOSStore } from '@/store/osStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { useTerminalStore } from '@/store/terminalStore';
 import { useEscapeLayer } from '@/lib/escapeStack';
+import { tween, INSTANT } from '@/lib/motion';
 import {
   WIFI_NETWORKS,
   WIFI_WRONG_PASSWORD,
@@ -77,10 +78,12 @@ function Panel({ open, label, children }: { open: boolean; label: string; childr
           aria-modal="false"
           aria-label={label}
           tabIndex={-1}
-          initial={reduced ? false : { opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4 }}
-          transition={{ duration: 0.14, ease: 'easeOut' }}
+          // Grows out of its tray button, top right, on the fast token.
+          initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reduced ? { opacity: 0, transition: INSTANT } : { opacity: 0, y: -4, scale: 0.98 }}
+          transition={tween.fast}
+          style={{ transformOrigin: 'top right' }}
           className="absolute right-0 top-7 w-72 rounded-[10px] bg-window p-1.5 text-ui text-text shadow-window outline-none"
         >
           {children}

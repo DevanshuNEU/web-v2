@@ -37,6 +37,7 @@ import { useSpotlightStore } from '@/store/spotlightStore';
 import { openAppWindow } from '@/lib/windowFocus';
 import { useEscapeLayer } from '@/lib/escapeStack';
 import { Z } from '@/lib/zLayers';
+import { tween, INSTANT } from '@/lib/motion';
 import { useIsMono } from '@/hooks/usePalette';
 import {
   searchSpotlight,
@@ -212,8 +213,9 @@ export default function Spotlight() {
         <>
           <motion.div
             key="cmd-backdrop"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: tween.fast }}
+            transition={tween.base}
             onClick={dismiss}
             // One scrim, tinted from the wallpaper's shade, in both themes.
             className="fixed inset-0 bg-[rgb(var(--shade)/0.35)] backdrop-blur-[3px]"
@@ -227,8 +229,11 @@ export default function Spotlight() {
             aria-label="Search devOS"
             initial={reduced ? { opacity: 0, x: '-50%', y: '-50%' } : { opacity: 0, x: '-50%', y: '-50%', scale: 0.97 }}
             animate={{ opacity: 1, x: '-50%', y: '-50%', scale: 1 }}
-            exit={reduced ? { opacity: 0, x: '-50%', y: '-50%' } : { opacity: 0, x: '-50%', y: '-50%', scale: 0.985 }}
-            transition={reduced ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }}
+            exit={reduced
+              ? { opacity: 0, x: '-50%', y: '-50%', transition: tween.fast }
+              : { opacity: 0, x: '-50%', y: '-50%', scale: 0.98, transition: tween.fast }}
+            // Opens from the top edge, where the menu bar search sits.
+            transition={reduced ? tween.fast : tween.base}
             style={{ transformOrigin: 'center top', zIndex: Z.spotlight + 1 }}
             className="fixed left-1/2 top-[42%] w-[min(92vw,580px)] overflow-hidden rounded-[16px]
                        bg-window shadow-window"
@@ -335,12 +340,12 @@ function RowView({ id, row, selected, reduced, mono, onRun, onHover }: {
       onMouseDown={e => e.preventDefault()}
       onMouseMove={() => { if (!selected) onHover(); }}
       className="group relative flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-left
-                 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.992]"
+                 transition-transform duration-fast ease-out active:scale-[0.992]"
     >
       {selected && (
         <motion.div
           layoutId="cmd-selection"
-          transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 560, damping: 44, mass: 0.6 }}
+          transition={reduced ? INSTANT : tween.fast}
           className="absolute inset-x-2 inset-y-0 z-0 rounded-lg bg-text/[0.08]"
         />
       )}

@@ -1,17 +1,11 @@
 'use client';
 
 import React from 'react';
-import {
-  motion,
-  useAnimationControls,
-  useReducedMotion,
-  type ResolvedValues,
-  type Variants,
-} from 'framer-motion';
+import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { X, Minus, Square } from 'lucide-react';
 import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
-import { spring, INSTANT, ease } from '@/lib/motion';
+import { INSTANT, dur, ease, tween } from '@/lib/motion';
 import { getDockIconRect } from '@/lib/dockRegistry';
 import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
 import { DEFAULT_MIN_SIZE, type ResizeDir } from '@/lib/windowGeometry';
@@ -52,18 +46,22 @@ const RESIZE_HANDLES: { dir: ResizeDir; className: string }[] = [
   { dir: 'se', className: '-bottom-1 -right-1 w-3 h-3 cursor-nwse-resize' },
 ];
 
-// The close and minimize exit drops the window 20px from wherever it is on
-// screen. A fixed `y: 20` would slide a window closed mid-drag back toward its
-// stored spot, since y holds the drag offset until release. The label is
-// unique so app content with its own variants never matches it.
-const WINDOW_VARIANTS: Variants = {
-  windowExit: (_custom: unknown, current: ResolvedValues) => ({
-    opacity: 0,
-    scale: 0.88,
-    y: (typeof current.y === 'number' ? current.y : 0) + 20,
-    transition: { duration: 0.25, ease: [0.4, 0, 1, 1] },
-  }),
+// Open: 280 ms on the shell curve from 97% and 8 px down, no overshoot.
+const OPEN_FROM = { opacity: 0, scale: 0.97, y: 8 } as const;
+
+// Close: 150 ms on the same curve, settling to 98% as it fades. It leaves x
+// and y alone, so a window closed mid-drag fades where it is instead of
+// sliding back toward its stored spot (y holds the drag offset until release).
+const CLOSE_TO = { opacity: 0, scale: 0.98, transition: tween.fast } as const;
+
+// Minimize: the window flies into its dock icon on the slow token and fades
+// over the last stretch, so the flight reads before it disappears.
+const GENIE_TRANSITION = {
+  ...tween.slow,
+  opacity: { ...tween.fast, delay: dur.slow - dur.fast },
 };
+
+const LIGHT_TRANSITION = `background-color ${dur.fast * 1000}ms cubic-bezier(${ease.out.join(', ')})`;
 
 export default function Window({ window, children }: WindowProps) {
   const closeWindow = useOSStore(state => state.closeWindow);
@@ -95,14 +93,7 @@ export default function Window({ window, children }: WindowProps) {
       x: 0,
       y: 0,
       scale: 1,
-      skewX: 0,
-      transition: reduced
-        ? INSTANT
-        : {
-            ...spring.window,
-            opacity: { duration: 0.35, ease: 'easeOut' },
-            scale: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
-          },
+      transition: reduced ? INSTANT : tween.base,
     });
   }, [reduced, controls]);
 
@@ -125,9 +116,8 @@ export default function Window({ window, children }: WindowProps) {
         x: dx,
         y: dy,
         scale: 0.06,
-        skewX: 8,
         opacity: 0,
-        transition: spring.genie,
+        transition: GENIE_TRANSITION,
       });
     } finally {
       genieRef.current = false;
@@ -176,13 +166,13 @@ export default function Window({ window, children }: WindowProps) {
       aria-labelledby={titleId}
       layout
       // Measure layout only on maximize and snap. Without this every drag or
-      // resize render would start a layout spring from rest.
+      // resize render would start a layout animation from rest. Maximize and
+      // snap glide on the base tween: no spring, so no overshoot.
       layoutDependency={`${window.isMaximized}:${layoutKey}`}
-      initial={reduced ? false : { opacity: 0, scale: 0.92, y: 30 }}
+      initial={reduced ? false : OPEN_FROM}
       animate={controls}
-      variants={WINDOW_VARIANTS}
-      exit={reduced ? { opacity: 0, transition: INSTANT } : 'windowExit'}
-      transition={{ layout: reduced ? INSTANT : spring.windowLayout }}
+      exit={reduced ? { opacity: 0, transition: INSTANT } : CLOSE_TO}
+      transition={{ layout: reduced ? INSTANT : tween.base }}
       // One opaque material. The edge line and the lit top come from the
       // shadow tokens, so there is no border. The background sits here, under
       // the inset lit line; the frame inside clips to the same radius.
@@ -263,7 +253,7 @@ export default function Window({ window, children }: WindowProps) {
                       : {
                           background: isActive ? fill : INACTIVE_LIGHT,
                           boxShadow: LIGHT_HAIRLINE,
-                          transition: `background-color 150ms cubic-bezier(${ease.stripe.join(', ')})`,
+                          transition: LIGHT_TRANSITION,
                         }
                   }
                 >

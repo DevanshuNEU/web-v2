@@ -29,7 +29,7 @@ import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { usePullToDismiss } from '@/hooks/usePullToDismiss';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useIsMono } from '@/hooks/usePalette';
-import { spring, withReduced } from '@/lib/motion';
+import { INSTANT, tween } from '@/lib/motion';
 import { focusContainer } from '@/lib/windowFocus';
 import ErrorBoundary from '@/components/util/ErrorBoundary';
 import AppLoader from '@/components/os/AppLoader';
@@ -108,12 +108,24 @@ export default function AppView() {
       closeApp();
     },
   });
+  // While a finger holds the bar the view tracks it 1:1; the tween only runs
+  // once it lets go (snap home) or the app opens and closes.
+  const [dragging, setDragging] = useState(false);
 
   // Capture the pointer so the drag keeps tracking when the finger leaves the
   // bar; touch-none on the bar stops the browser claiming it as a scroll.
   const onBarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragging(true);
     handlers.onPointerDown(e);
+  };
+  const onBarPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    setDragging(false);
+    handlers.onPointerUp(e);
+  };
+  const onBarPointerCancel = () => {
+    setDragging(false);
+    handlers.onPointerCancel();
   };
 
   const ink = mono ? 'text-text' : 'text-accent';
@@ -128,16 +140,29 @@ export default function AppView() {
           tabIndex={-1}
           role="region"
           aria-label={getMobileApp(openAppType).label}
-          initial={{ y: '100%' }}
-          animate={{ y: offsetY }}
-          exit={{ y: '100%' }}
-          transition={withReduced(spring.bubble, reduced)}
+          // Slides up from below on the slow token and back down on the base
+          // one, the same axis the pull-to-close gesture uses. Reduced motion
+          // cross-fades in place instead.
+          initial={reduced ? { opacity: 0 } : { y: '100%' }}
+          animate={{ opacity: 1, y: offsetY }}
+          exit={reduced
+            ? { opacity: 0, transition: tween.fast }
+            : { y: '100%', transition: tween.base }}
+          transition={
+            reduced
+              ? { opacity: tween.fast, y: INSTANT }
+              : dragging
+                ? { y: INSTANT }
+                : tween.slow
+          }
           className="absolute inset-0 z-30 flex flex-col bg-bg text-text overflow-hidden"
         >
           {!immersive && (
             <div
               {...handlers}
               onPointerDown={onBarPointerDown}
+              onPointerUp={onBarPointerUp}
+              onPointerCancel={onBarPointerCancel}
               // The window color in both themes; the accent Done reads 6.5:1 on
               // it in light mode and 9.9:1 in dark.
               className="relative flex-shrink-0 bg-bg pt-safe border-b border-border/60 touch-none select-none cursor-grab active:cursor-grabbing"

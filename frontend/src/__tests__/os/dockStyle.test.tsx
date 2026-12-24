@@ -45,7 +45,10 @@ describe('dock', () => {
     const dot = button.parentElement!.querySelector<HTMLElement>('[data-running-dot]')!;
     expect(dot.className).toContain('bg-text');
     expect(dot.className).toContain('h-1 w-1');
-    expect(dot.getAttribute('style')).toBeNull();
+    // The ink comes from the class alone; the inline style only carries the
+    // centering and the appear motion.
+    expect(dot.style.background).toBe('');
+    expect(dot.style.backgroundColor).toBe('');
   });
 
   it('uses the same glass in the mono palette', () => {

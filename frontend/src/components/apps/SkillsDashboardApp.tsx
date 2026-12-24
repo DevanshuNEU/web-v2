@@ -3,31 +3,29 @@
 /**
  * SkillsDashboardApp - the skills, grouped by area, as plain cards.
  *
- * Each card shows the name, one depth word (Expert / Advanced / Proficient,
- * from the owner's own rating), the one-line evidence, and what the skill is
- * built on ("Builds on Python"). That last line is the "tree", shown on every
- * card so it works for keyboard and touch users too. With a mouse, hovering
- * a card also highlights the skills it builds on and the ones it unlocks.
+ * Each card shows the name, the one-line evidence (where it was used), and
+ * what the skill is built on ("Builds on Python"). No self-ratings: the
+ * evidence line carries the weight. The "Builds on" line is the "tree", shown
+ * on every card so it works for keyboard and touch users too. With a mouse,
+ * hovering a card also highlights the skills it builds on and the ones it
+ * unlocks.
  *
  * Layout keys off the window (`.dapp` query container): the header scrolls
  * away, the filter bar sticks to the top as one scrollable line in narrow
  * windows and wraps when there is room, and the grid fills as many columns
- * as fit. The "All" view groups cards by area in SKILL_CATEGORIES order (AI
- * first). In the Fun palette each area gets its CAT_COLOR dot.
+ * as fit. The bar is the window color with a hairline under it, so it reads
+ * as part of the window. The "All" view groups cards by area in
+ * SKILL_CATEGORIES order (AI first). Area heads are ink only, no hue.
  */
 
 import { useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  SKILLS, CAT_LABEL, CAT_COLOR, LEVEL_LABEL, SKILL_CATEGORIES,
+  SKILLS, CAT_LABEL, SKILL_CATEGORIES,
   type Skill, type SkillCategory, type FilterCategory,
 } from '@/data/skills';
 import { appLabels } from '@/data/copy';
-import { reveal } from '@/lib/motion';
-import { useIsMono } from '@/hooks/usePalette';
-
-/* Strong ease-out: starts fast, feels responsive. */
-const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+import { reveal, tween } from '@/lib/motion';
 
 const AREAS = SKILL_CATEGORIES.filter((c): c is SkillCategory => c !== 'all');
 const BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
@@ -62,8 +60,8 @@ function SkillCard({
   return (
     <motion.article
       variants={reveal.item(reduced)}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.14, ease: EASE_OUT } }}
-      animate={{ opacity: mode === 'dim' ? DIM : 1, transition: { duration: 0.16, ease: EASE_OUT } }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, transition: tween.fast }}
+      animate={{ opacity: mode === 'dim' ? DIM : 1, transition: tween.fast }}
       // Mouse only: a touch "hover" would stick after the tap and dim the grid.
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover(skill); }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') onLeave(); }}
@@ -78,14 +76,11 @@ function SkillCard({
         paddingTop: emphasised ? 'calc(1rem - 1px)' : undefined,
       }}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className={`text-lead text-text ${mode === 'active' ? 'font-semibold' : 'font-medium'}`}>
-          {skill.name}
-        </h3>
-        <span className="shrink-0 text-ui text-text-secondary">{LEVEL_LABEL[skill.level]}</span>
-      </div>
+      <h3 className={`text-lead text-text ${mode === 'active' ? 'font-semibold' : 'font-medium'}`}>
+        {skill.name}
+      </h3>
 
-      <p className="text-body text-text-secondary">{skill.description}</p>
+      <p className="text-body text-text">{skill.description}</p>
 
       {buildsOn.length > 0 && (
         <p className="text-ui text-text-secondary">
@@ -120,14 +115,16 @@ function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       data-testid="filter-pill"
-      className={`skills-pill inline-flex items-center gap-1.5 transition-colors ${
+      // A filled row when active (8% ink, radius 8), like every list in the
+      // system. 36px in a window, 44px under a coarse pointer.
+      className={`inline-flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-ui font-medium transition-colors duration-fast ease-out [@media(pointer:coarse)]:h-11 ${
         active
-          ? 'bg-text text-bg'
-          : 'text-text-secondary [@media(hover:hover)and(pointer:fine)]:hover:text-text [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.06]'
+          ? 'bg-text/[0.08] text-text'
+          : 'text-text-secondary [@media(hover:hover)and(pointer:fine)]:hover:text-text [@media(hover:hover)and(pointer:fine)]:hover:bg-text/[0.04]'
       }`}
     >
       {label}
-      <span className={active ? 'opacity-80' : 'text-text-secondary'}>{count}</span>
+      <span className="tabular-nums text-text-secondary">{count}</span>
     </button>
   );
 }
@@ -137,7 +134,6 @@ function FilterPill({
 /* ─────────────────────────────────────────────────────────────────── */
 
 export default function SkillsDashboardApp() {
-  const mono = useIsMono();
   const reduced = useReducedMotion();
   const [filter, setFilter] = useState<FilterCategory>('all');
   const [hovered, setHovered] = useState<Skill | null>(null);
@@ -181,12 +177,12 @@ export default function SkillsDashboardApp() {
       <header className="dapp-col !pb-5 flex flex-col gap-2">
         <h1 className="dapp-title">{title}</h1>
         <p className="dapp-lede">
-          {SKILLS.length} skills across {AREAS.length} areas, and what each one
-          builds on.
+          {SKILLS.length} skills in {AREAS.length} areas. Each one says where
+          I&apos;ve used it and what it builds on.
         </p>
       </header>
 
-      <div className="skills-bar">
+      <div className="sticky top-0 z-[5] border-b border-border bg-bg">
         <nav
           aria-label="Filter skills by area"
           className="skills-pills mx-auto w-full max-w-[72rem] px-[clamp(1rem,4cqi,2.5rem)]"
@@ -219,14 +215,9 @@ export default function SkillsDashboardApp() {
         {groups.map(({ area, skills }) => (
           <section key={area} aria-labelledby={`skills-${area}`} className="flex flex-col gap-4">
             {filter === 'all' && (
-              <h2 id={`skills-${area}`} className="dapp-h2 flex items-center gap-2.5">
-                <span
-                  aria-hidden
-                  className={`h-2 w-2 shrink-0 rounded-full ${mono ? 'bg-text-secondary' : ''}`}
-                  style={mono ? undefined : { background: CAT_COLOR[area] }}
-                />
+              <h2 id={`skills-${area}`} className="dapp-h2 flex items-baseline gap-3">
                 {CAT_LABEL[area]}
-                <span className="font-sans text-ui text-text-secondary">{skills.length}</span>
+                <span className="font-sans text-ui font-medium tabular-nums text-text-secondary">{skills.length}</span>
               </h2>
             )}
             {filter !== 'all' && (

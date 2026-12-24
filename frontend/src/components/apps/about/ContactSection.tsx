@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import { Hairline, MetaLabel } from "@/components/editorial";
 import { contactLinks, displayUrl, identity, lookingFor } from "@/data/aboutMe";
 
@@ -24,7 +25,7 @@ function LinkRow({ label, value, href, external }: LinkRowProps) {
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="about-focus about-contact-row group text-left
-                 transition-[background-color,transform] duration-150 ease-out
+                 transition-[background-color,transform] duration-fast ease-out
                  hover:bg-text/[0.05]
                  motion-safe:active:scale-[0.99]"
     >
@@ -36,16 +37,15 @@ function LinkRow({ label, value, href, external }: LinkRowProps) {
         <span
           aria-hidden
           className="block h-px origin-left scale-x-0 bg-text/40 transition-transform
-                     duration-200 group-hover:scale-x-100 motion-reduce:transition-none"
+                     duration-base ease-out group-hover:scale-x-100 motion-reduce:transition-none"
         />
       </span>
-      <span
+      <ArrowUpRight
+        size={14}
         aria-hidden
-        className="text-ui text-text-secondary transition-transform
+        className="text-text-secondary transition-transform duration-fast ease-out
                    group-hover:translate-x-0.5 motion-reduce:transform-none"
-      >
-        ↗
-      </span>
+      />
       {external && <span className="sr-only"> (opens in a new tab)</span>}
     </a>
   );

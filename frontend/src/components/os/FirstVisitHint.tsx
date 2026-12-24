@@ -22,6 +22,7 @@ import { useOSStore } from '@/store/osStore';
 import { getLaunchpadButtonRect } from '@/lib/dockRegistry';
 import { MENUBAR_H, DOCK_H } from '@/lib/windowSnap';
 import { Z } from '@/lib/zLayers';
+import { tween } from '@/lib/motion';
 
 export const HINT_SEEN_KEY = 'devos_hint_dismissed';
 /** Let About Me open and settle before asking for attention elsewhere. */
@@ -109,7 +110,7 @@ export default function FirstVisitHint({ launchpadOpen }: { launchpadOpen: boole
           initial={reduced ? { opacity: 0, y: '-50%' } : { opacity: 0, x: -6, y: '-50%' }}
           animate={{ opacity: 1, x: 0, y: '-50%' }}
           exit={reduced ? { opacity: 0, y: '-50%' } : { opacity: 0, x: -6, y: '-50%' }}
-          transition={{ duration: 0.22, ease: 'easeOut' }}
+          transition={tween.base}
           className="fixed"
           style={{ zIndex: Z.hint, right: anchor.right, top: anchor.centerY }}
         >
