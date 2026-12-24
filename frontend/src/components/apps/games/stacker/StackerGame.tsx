@@ -1,293 +1,308 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+/**
+ * Topping Out: a floor slides in under the crane and one tap drops it on the
+ * last. Rules in ./logic.ts, drawing in ./scene.ts. The world lives in refs;
+ * React state only holds the numbers and the round status.
+ */
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Pause } from 'lucide-react';
-import { useIsMono } from '@/hooks/usePalette';
-import { MetaLabel } from '@/components/editorial';
-import {
-  bestScore, isButtonTarget, leftRoot, GameHeader, HudStat, OverlayButton, GameOverlay, ControlsHint, GameStatus,
-} from '../shared/chrome';
-import { useCanvas } from '../shared/useCanvas';
-import { useGameLoop, FIXED_DT } from '../shared/useGameLoop';
-import { Juice } from '../shared/juice';
-import { CAST, drawCreature } from '../shared/cast';
-import { arcadeTheme, hypeFont } from '../shared/theme';
-import { hype, comboTier } from '../shared/slang';
-import { sfx, buzz } from '../shared/sound';
-import { TouchButton, SoundToggle } from '../shared/TouchButton';
+import SceneHeader, { type SceneStat } from '../scene/SceneHeader';
+import ScenePanel, { PanelButton } from '../scene/ScenePanel';
+import { layer } from '../scene/draw';
+import { createParticles } from '../scene/particles';
+import { tones } from '../scene/tones';
+import { useAutoPause } from '../scene/useAutoPause';
+import { useSceneColors } from '../scene/useSceneColors';
+import { useSceneCanvas, type SceneFrame } from '../scene/useSceneCanvas';
+import { bestScore, isButtonTarget, GameStatus } from '../shared/chrome';
+import { FIXED_DT } from '../shared/useGameLoop';
+import { buzz } from '../shared/sound';
 import { useRun } from '../leaderboard/useRun';
 import { RunResult, BoardSheet } from '../leaderboard/Leaderboard';
+import { SLAB_H, WORLD_W, createStacker, drop, tick, top, type StackerState } from './logic';
 import {
-  SLAB_H, WORLD_W, cameraTarget, createStacker, drop, easeCamera, tick, top,
-  type DropEvent, type StackerState,
-} from './logic';
-import { Face, STARS, drawPedestal, drawSlab, skyAt, starAlpha } from './draw';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// AURA TOWER - one tap stacker. Rules in ./logic.ts, drawing helpers in
-// ./draw.ts. The world lives in refs; React state only holds the HUD numbers
-// and the round status.
-// ─────────────────────────────────────────────────────────────────────────────
+  cityShift, idleFrame, overFrame, paintCity, paintClouds, paintCrane, paintDebris, paintSky, paintStars,
+  paintTower, paintTree, playFrame, daylight, farShore, cityTop, type Frame, type Look, type TowerView,
+} from './scene';
 
 type Status = 'idle' | 'playing' | 'paused' | 'over';
 
 const HS_KEY = 'devos-stacker-hs';
-// Pink accent; white text on it passes 4.5:1.
-const ACCENT = { fill: '#be185d', hover: '#9d174d' };
-/** Rows tall the view always shows, so a wide desktop window does not zoom in. */
-const VIEW_ROWS = 15;
-/** Seconds the tower wobbles after a miss before the result card. */
+/** Seconds the tower shakes after a miss before the result. */
 const DEATH_T = 1.1;
 const DEATH_T_REDUCED = 0.5;
-const PULSE_T = 0.5;
-const INK = '#120b1f';
+const CALLOUT_T = 1.2;
+/** A Space still being mashed as the floor misses should not skip the result. */
+const RESTART_GUARD_MS = 400;
+const PANEL = 'stacker-panel';
 
-interface Frog {
-  x: number; y: number;
-  fromX: number; fromY: number;
-  /** Hop progress 0..1; at 1 the frog rides its target. */
-  p: number; dur: number; arc: number;
-  squash: number; dizzy: boolean; facing: 1 | -1;
+interface Result {
+  missed: boolean;
+  newBest: boolean;
 }
 
-interface Pulse { x: number; w: number; row: number; age: number }
-
-function freshFrog(g: StackerState): Frog {
-  const m = g.mover!;
-  const x = m.x + m.w / 2; const y = (g.stack.length + 1) * SLAB_H;
-  return { x, y, fromX: x, fromY: y, p: 1, dur: 0.26, arc: 0, squash: 1, dizzy: false, facing: m.dir };
+function freshTower(reduced: boolean): StackerState {
+  const g = createStacker({ reduced });
+  // With reduced motion the start screen holds still, so show the floor on the jib.
+  if (reduced) g.mover!.x = top(g).x - 36;
+  return g;
 }
+
+const plural = (n: number) => (n === 1 ? 'floor' : 'floors');
 
 export default function StackerGame({ onBack, isMobile }: { onBack: () => void; isMobile: boolean }) {
-  const mono = useIsMono();
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() === true;
+  const { colors, mono, key: themeKey } = useSceneColors();
   const run = useRun('stacker');
+
   const [status, setStatus] = useState<Status>('idle');
   const [score, setScore] = useState(0);
   const [perfects, setPerfects] = useState(0);
   const [best, setBest] = useState(() => bestScore(HS_KEY));
-  const [failLine, setFailLine] = useState('Cooked.');
+  const [result, setResult] = useState<Result>({ missed: true, newBest: false });
   const [showBoard, setShowBoard] = useState(false);
+  /** A phone on its side: the start panel drops its text so Start stays in view. */
+  const [short, setShort] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<Status>('idle');
   const gameRef = useRef<StackerState>(null!);
-  const frogRef = useRef<Frog>(null!);
-  // Lazy init: a useRef argument would be rebuilt (and thrown away) every render.
-  if (!gameRef.current) { gameRef.current = createStacker(); frogRef.current = freshFrog(gameRef.current); }
-  const camRef = useRef<number | null>(null);
-  const pulsesRef = useRef<Pulse[]>([]);
+  if (!gameRef.current) gameRef.current = freshTower(reduced);
+  const looksRef = useRef<(Look | undefined)[]>([]);
+  const particlesRef = useRef<ReturnType<typeof createParticles>>(null!);
+  if (!particlesRef.current) particlesRef.current = createParticles();
+  const calloutRef = useRef({ text: '', age: CALLOUT_T });
   const deathRef = useRef(-1);
-  const juiceRef = useRef<Juice>(null!);
-  if (!juiceRef.current) juiceRef.current = new Juice(false);
-  const skyRef = useRef<{ key: number; h: number; grad: CanvasGradient | string | null }>({ key: -1, h: 0, grad: null });
+  const overAtRef = useRef(0);
+  const overAgeRef = useRef(0);
+  const accRef = useRef(0);
+  const frameRef = useRef<Frame | null>(null);
+  const sizeRef = useRef('');
+  const levelRef = useRef(0);
+  const panelTopRef = useRef<number | null>(null);
+  const cache = useRef<{
+    city?: HTMLCanvasElement; cityKey: string;
+    sky?: HTMLCanvasElement; skyKey: string;
+    stars?: HTMLCanvasElement; starsKey: string;
+    font: string;
+  }>({ cityKey: '', skyKey: '', starsKey: '', font: '' });
 
-  const { containerRef, canvasRef, size, getCtx, style } = useCanvas();
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
+  const themeRef = useRef({ mono, key: themeKey });
+  themeRef.current = { mono, key: themeKey };
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
 
-  useEffect(() => { juiceRef.current.reduced = !!reduced; gameRef.current.reduced = !!reduced; }, [reduced]);
+  // Reduced motion holds every screen still except the round itself.
+  const animate = reduced ? status === 'playing' : status !== 'paused';
+  const animateRef = useRef(animate);
+  animateRef.current = animate;
 
-  const setStat = useCallback((s: Status) => { statusRef.current = s; setStatus(s); }, []);
-
-  // Take focus on open so Space works at once (and only here).
-  useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
+  const setStat = useCallback((next: Status) => {
+    statusRef.current = next;
+    setStatus(next);
+  }, []);
   const refocus = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
 
-  const scaleFor = useCallback((w: number, h: number) => Math.min(w / WORLD_W, h / (SLAB_H * VIEW_ROWS)), []);
+  // Take focus on open so Space works at once.
+  useEffect(() => { refocus(); }, [refocus]);
+  useEffect(() => { gameRef.current.reduced = reduced; }, [reduced]);
 
-  // ── Drawing ────────────────────────────────────────────────────────────────
-  const render = useCallback((alpha = 0) => {
-    const ctx = getCtx(); if (!ctx) return;
-    const { w, h } = size;
+  // ── Round flow ────────────────────────────────────────────────────────────
+
+  const finish = useCallback((missed: boolean) => {
+    const floors = gameRef.current.floors;
+    const before = bestScore(HS_KEY);
+    const next = Math.max(before, floors);
+    try { localStorage.setItem(HS_KEY, String(next)); } catch { /* private mode */ }
+    setBest(b => Math.max(b, next));
+    setResult({ missed, newBest: floors > before });
+    overAtRef.current = performance.now();
+    overAgeRef.current = 0;
+    calloutRef.current.age = CALLOUT_T;
+    setStat('over');
+    // A focused Pause button is about to disappear; keep Space working.
+    const active = document.activeElement;
+    if (active === document.body || rootRef.current?.contains(active)) refocus();
+  }, [setStat, refocus]);
+
+  const update = useCallback((dt: number) => {
     const g = gameRef.current;
-    const k = scaleFor(w, h);
-    const ox = (w - WORLD_W * k) / 2;
-    const viewH = h / k;
-    // Outside play there is no loop to ease the camera, so park it on target
-    // (the size changes once the container is measured).
-    if (camRef.current === null || statusRef.current === 'idle') camRef.current = cameraTarget(g.stack.length, viewH);
-    const cam = camRef.current;
-    const level = Math.max(0, cam / SLAB_H);
-    const theme = arcadeTheme(mono);
-    const hpx = SLAB_H * k;
-    const t = g.time;
-
-    // Sky: a vertical gradient that darkens with height, cached per half floor.
-    const sky = skyRef.current;
-    const key = Math.round(level * 2) * 2 + (mono ? 1 : 0);
-    if (sky.key !== key || sky.h !== h || !sky.grad) {
-      const grad = ctx.createLinearGradient?.(0, 0, 0, h);
-      if (grad) {
-        grad.addColorStop(0, skyAt(level + viewH / SLAB_H, mono));
-        grad.addColorStop(1, skyAt(level, mono));
-        sky.grad = grad;
-      } else sky.grad = skyAt(level, mono);
-      sky.key = key; sky.h = h;
-    }
-    ctx.fillStyle = sky.grad!;
-    ctx.fillRect(0, 0, w, h);
-
-    // Stars fade in higher up and drift slower than the tower.
-    const sa = starAlpha(level);
-    if (sa > 0) {
-      ctx.fillStyle = mono ? '#ffffff' : '#fff4e0';
-      for (let i = 0; i < STARS.length; i += 4) {
-        const sz = STARS[i + 2];
-        const y = (STARS[i + 1] * h + cam * k * 0.12) % h;
-        ctx.globalAlpha = sa * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.3 + STARS[i + 3])));
-        ctx.fillRect(STARS[i] * w, y, sz, sz);
+    tick(g, dt);
+    particlesRef.current.step(dt);
+    calloutRef.current.age += dt;
+    if (statusRef.current === 'over') overAgeRef.current += dt;
+    if (deathRef.current >= 0) {
+      deathRef.current += dt;
+      if (deathRef.current >= (reducedRef.current ? DEATH_T_REDUCED : DEATH_T)) {
+        deathRef.current = -1;
+        finish(true);
       }
-      ctx.globalAlpha = 1;
+    }
+  }, [finish]);
+
+  // ── Drawing ───────────────────────────────────────────────────────────────
+
+  const draw = useCallback(({ ctx, w, h, dpr, dt }: SceneFrame) => {
+    const still = statusRef.current === 'paused' || (reducedRef.current && statusRef.current !== 'playing');
+    if (!still) {
+      accRef.current += Math.max(0, dt);
+      while (accRef.current >= FIXED_DT) {
+        update(FIXED_DT);
+        accRef.current -= FIXED_DT;
+      }
     }
 
-    const juice = juiceRef.current;
-    const shake = juice.offset();
-    ctx.save();
-    ctx.translate(shake.x, shake.y);
+    const c = colorsRef.current;
+    const { mono, key } = themeRef.current;
+    const reduced = reducedRef.current;
+    const now = statusRef.current;
+    const g = gameRef.current;
 
-    // Debris behind the tower: sliced overhangs and the missed slab.
-    for (let i = 0; i < g.debris.length; i++) {
-      const d = g.debris[i];
-      const dw = d.w * k;
-      const cx = ox + (d.x + d.w / 2) * k;
-      const cy = h - (d.y + SLAB_H / 2 - cam) * k;
-      if (cy - dw > h + 40) continue;
-      const left = 1 - d.age / d.life;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, left * 2.5));
-      ctx.translate(cx, cy);
-      ctx.rotate(d.rot);
-      const c = CAST[d.color % CAST.length];
-      drawSlab(ctx, -dw / 2, -hpx / 2, dw, hpx, mono ? c.mono : c.fill, d.whole || dw > hpx * 1.6 ? Face.Dizzy : Face.None);
-      ctx.restore();
+    // Camera.
+    const panelTop = panelTopRef.current ?? h * 0.6;
+    const target = now === 'over' ? overFrame(g.stack.length, w, h, panelTop)
+      : now === 'idle' ? idleFrame(w, h, panelTop)
+      : playFrame(g.stack.length, w, h);
+    const sizeKey = `${w}x${h}x${dpr}`;
+    const snap = reduced || !animateRef.current || !frameRef.current || sizeRef.current !== sizeKey;
+    sizeRef.current = sizeKey;
+    const ease = snap ? 1 : 1 - Math.exp(-dt * (now === 'over' ? 4.5 : 7));
+    const from = frameRef.current ?? target;
+    const frame = { k: from.k + (target.k - from.k) * ease, ground: from.ground + (target.ground - from.ground) * ease };
+    frameRef.current = frame;
+    levelRef.current = snap ? g.floors : levelRef.current + (g.floors - levelRef.current) * (1 - Math.exp(-dt * 3));
+    const level = levelRef.current;
+
+    // Sky, stars and clouds, then the city across the river.
+    const held = cache.current;
+    const step = Math.round(level * 4) / 4;
+    // Stars are baked into the sky at its own step, so a frame blits it once.
+    const skyKey = `${sizeKey}/${key}/${step}`;
+    if (held.skyKey !== skyKey) {
+      held.skyKey = skyKey;
+      const starsKey = `${sizeKey}/${key}`;
+      if (held.starsKey !== starsKey) {
+        held.starsKey = starsKey;
+        held.stars = layer(w, h, dpr, x => paintStars(x, c, w, h), held.stars);
+      }
+      held.sky = layer(w, h, dpr, x => {
+        paintSky(x, c, w, h, step, mono);
+        x.globalAlpha = daylight(step).stars;
+        x.drawImage(held.stars!, 0, 0, w, h);
+        x.globalAlpha = 1;
+      }, held.sky);
+    }
+    ctx.drawImage(held.sky!, 0, 0, w, h);
+    paintClouds(ctx, c, w, h, frame);
+    const cityKey = `${sizeKey}/${key}`;
+    if (held.cityKey !== cityKey) {
+      held.cityKey = cityKey;
+      held.city = layer(w, h, dpr, x => paintCity(x, c, w, h), held.city);
+    }
+    // Climbing, the far bank drops away. Pulling back, it flattens so the
+    // bridge's towers stay in the sky above yours.
+    const shift = cityShift(h, frame);
+    // Only the painted part is copied: the sky above the bridge is empty.
+    const top0 = cityTop(h);
+    const city = (y: number, squash: number) =>
+      ctx.drawImage(held.city!, 0, top0 * dpr, w * dpr, (h - top0) * dpr, 0, y + top0 * squash, w, (h - top0) * squash);
+    if (shift >= 0) {
+      if (top0 + shift < h) city(shift, 1);
+    } else {
+      const squash = Math.max(0.4, 1 + shift / farShore(h));
+      city(0, squash);
+      ctx.fillStyle = c.water;
+      ctx.fillRect(0, h * squash - 1, w, h * (1 - squash) + 1);
     }
 
-    // The tower wobbles after a miss.
+    // The site.
+    const view: TowerView = { w, h, frame, mono, time: g.time, reduced };
     ctx.save();
     const death = deathRef.current;
     if (death >= 0 && !reduced) {
-      const a = 0.06 * Math.sin(death * 16) * Math.exp(-death * 2.4);
-      const px = ox + (WORLD_W * k) / 2;
-      ctx.translate(px, h); ctx.rotate(a); ctx.translate(-px, -h);
+      ctx.translate(w / 2, h);
+      ctx.rotate(0.03 * Math.sin(death * 16) * Math.exp(-death * 2.4));
+      ctx.translate(-w / 2, -h);
     }
-
-    // Pedestal under the base, running off the bottom of the screen.
-    const base = g.stack[0];
-    const pedTop = h + cam * k;
-    if (pedTop < h) {
-      drawPedestal(
-        ctx, ox + base.x * k, pedTop, base.w * k, h + 8,
-        mono ? '#26262a' : '#2c1f4a', mono ? 'rgba(228,228,231,0.5)' : 'rgba(255,210,63,0.55)', mono ? '#18181b' : '#1f1636', hpx,
-      );
+    if (now !== 'over') {
+      const m = g.mover;
+      const lead = m && now !== 'paused' && !still ? m.dir * m.speed * accRef.current : 0;
+      paintCrane(ctx, c, view, g.stack.length, m, m ? m.x + lead : 0);
     }
-
-    // Visible slabs only.
-    const first = Math.max(0, Math.floor(cam / SLAB_H) - 1);
-    const last = Math.min(g.stack.length - 1, Math.ceil((cam + viewH) / SLAB_H) + 1);
-    for (let i = first; i <= last; i++) {
-      const s = g.stack[i];
-      const c = CAST[s.color % CAST.length];
-      const y = h - ((i + 1) * SLAB_H - cam) * k;
-      drawSlab(ctx, ox + s.x * k, y, s.w * k, hpx, mono ? c.mono : c.fill,
-        s.perfect ? Face.Happy : Face.Calm, 0, s.color === 5);
+    paintDebris(ctx, c, view, g.debris);
+    paintTower(ctx, c, view, g.stack, looksRef.current);
+    if (now === 'over') {
+      paintTree(ctx, c, view, top(g), g.stack.length, reduced ? 1 : Math.min(1, Math.max(0, overAgeRef.current - 0.3) * 2.5));
     }
-
-    // Perfect ring pulses.
-    const pulses = pulsesRef.current;
-    if (pulses.length) {
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = mono ? '#ffffff' : theme.sun;
-      for (let i = 0; i < pulses.length; i++) {
-        const p = pulses[i];
-        const e = p.age / PULSE_T;
-        const grow = 4 + e * 26;
-        const y = h - ((p.row + 1) * SLAB_H - cam) * k;
-        ctx.globalAlpha = Math.max(0, 1 - e);
-        ctx.beginPath();
-        ctx.roundRect(ox + p.x * k - grow, y - grow, p.w * k + grow * 2, hpx + grow * 2, 10 + grow * 0.5);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // The sliding slab, nudged by alpha so it glides between fixed steps.
-    const m = g.mover;
-    let moverX = 0;
-    if (m) {
-      moverX = m.x + m.dir * m.speed * FIXED_DT * alpha;
-      const c = CAST[m.color % CAST.length];
-      const y = h - ((g.stack.length + 1) * SLAB_H - cam) * k;
-      drawSlab(ctx, ox + moverX * k, y, m.w * k, hpx, mono ? c.mono : c.fill, Face.Look, m.dir, m.color === 5);
-    }
-
-    // Frogatti Bossini surfs each new slab and hops to the next.
-    const f = frogRef.current;
-    const fx = m && f.p >= 1 ? moverX + m.w / 2 : f.x;
-    const fsz = hpx * 1.15;
-    const feet = h - (f.y - cam) * k;
-    drawCreature(ctx, 'frog', ox + fx * k, feet - fsz * 0.42, fsz, {
-      mono, t, facing: f.facing, squash: f.squash, dizzy: f.dizzy,
-    });
     ctx.restore();
+    particlesRef.current.draw(ctx, c);
 
-    juice.draw(ctx);
-    ctx.restore();
-
-    // Floors, big, at the top. The header has it too; this is the one she sees.
-    if (statusRef.current !== 'idle') {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      const fs = Math.min(56, Math.max(36, w * 0.12));
-      ctx.font = hypeFont(fs);
-      ctx.lineWidth = fs * 0.16; ctx.strokeStyle = INK;
-      const label = String(g.floors);
-      ctx.strokeText(label, w / 2, fs * 0.85);
-      ctx.fillStyle = theme.text;
-      ctx.fillText(label, w / 2, fs * 0.85);
-      if (g.combo >= 2) {
-        const cs = fs * 0.36;
-        ctx.font = hypeFont(cs);
-        ctx.lineWidth = cs * 0.24;
-        const line = `PERFECT x${g.combo}`;
-        ctx.strokeText(line, w / 2, fs * 1.6);
-        ctx.fillStyle = mono ? '#ffffff' : theme.sun;
-        ctx.fillText(line, w / 2, fs * 1.6);
+    // The count, big, where the eyes already are.
+    if (now === 'playing' || now === 'paused') {
+      if (!held.font) held.font = getComputedStyle(document.body).fontFamily || 'system-ui';
+      const size = Math.round(Math.min(56, Math.max(26, h * 0.085)));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = c.ink;
+      ctx.font = `600 ${size}px ${held.font}`;
+      ctx.fillText(String(g.floors), w / 2, size * 0.3);
+      const callout = calloutRef.current;
+      if (callout.age < CALLOUT_T) {
+        ctx.globalAlpha = reduced ? 1 : Math.min(1, (CALLOUT_T - callout.age) * 3);
+        ctx.font = `600 ${Math.max(13, Math.round(size * 0.28))}px ${held.font}`;
+        ctx.fillText(callout.text, w / 2, size * 1.45);
+        ctx.globalAlpha = 1;
       }
     }
-  }, [getCtx, size, mono, reduced, scaleFor]);
+  }, [update]);
 
-  // Redraw on resize and palette change (a resize clears the canvas).
-  useEffect(() => { render(); }, [render]);
+  const { canvasRef, redraw } = useSceneCanvas(draw, animate);
 
+  // The camera frames the tower above whichever panel is up.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const panel = stage.querySelector<HTMLElement>(`[data-testid="${PANEL}"]`);
+    const measure = () => {
+      if (statusRef.current !== 'paused') panelTopRef.current = panel ? panel.offsetTop : null;
+      setShort(stage.clientHeight > 0 && stage.clientHeight < 300);
+      redraw();
+    };
+    measure();
+    if (!panel || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [status, redraw]);
+  useEffect(() => { redraw(); }, [redraw, themeKey, reduced]);
 
-  // ── Round flow ─────────────────────────────────────────────────────────────
-  const finish = useCallback(() => {
-    const fs = gameRef.current.floors;
-    setBest(b => {
-      const nb = Math.max(b, fs);
-      try { localStorage.setItem(HS_KEY, String(nb)); } catch { /* private mode */ }
-      return nb;
-    });
-    setStat('over');
-  }, [setStat]);
+  // ── Playing ───────────────────────────────────────────────────────────────
 
   const startGame = useCallback(() => {
-    const g = createStacker({ reduced: !!reduced });
-    gameRef.current = g;
-    camRef.current = cameraTarget(g.stack.length, size.h / scaleFor(size.w, size.h));
-    frogRef.current = freshFrog(g);
-    pulsesRef.current = [];
+    gameRef.current = createStacker({ reduced: reducedRef.current });
+    looksRef.current = [];
+    particlesRef.current.clear();
+    calloutRef.current = { text: '', age: CALLOUT_T };
     deathRef.current = -1;
-    juiceRef.current.clear();
-    setScore(0); setPerfects(0); setShowBoard(false);
+    accRef.current = 0;
+    levelRef.current = 0;
+    setScore(0);
+    setPerfects(0);
+    setShowBoard(false);
     setStat('playing');
     run.begin();
-    sfx('tap');
+    tones.tick();
     refocus();
-  }, [reduced, size, scaleFor, setStat, run, refocus]);
+  }, [setStat, run, refocus]);
 
   const pause = useCallback(() => {
-    if (statusRef.current === 'playing') setStat('paused');
+    if (statusRef.current === 'playing' && deathRef.current < 0) setStat('paused');
   }, [setStat]);
 
   const resume = useCallback(() => {
@@ -295,259 +310,227 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
     refocus();
   }, [setStat, refocus]);
 
-  const onDropEvent = useCallback((e: DropEvent) => {
+  const endRun = useCallback(() => {
+    if (statusRef.current !== 'paused') return;
+    gameRef.current.over = true;
+    gameRef.current.mover = null;
+    tones.end();
+    finish(false);
+  }, [finish]);
+
+  useAutoPause(rootRef, pause);
+
+  /** One call, one floor. Ignored outside play and while the tower shakes. */
+  const dropFloor = useCallback(() => {
+    if (statusRef.current !== 'playing' || deathRef.current >= 0) return;
     const g = gameRef.current;
-    const juice = juiceRef.current;
-    const { w, h } = size;
-    const k = scaleFor(w, h);
-    const ox = (w - WORLD_W * k) / 2;
-    const cam = camRef.current ?? 0;
-    const theme = arcadeTheme(mono);
-    const sx = ox + (e.x + e.w / 2) * k;
-    const sy = h - ((e.row + 1) * SLAB_H - cam) * k;
-    const f = frogRef.current;
-    const instant = !!reduced;
+    if (!g.mover) return;
+    const dropped = { x: g.mover.x, w: g.mover.w };
+    const e = drop(g);
+    if (!e) return;
 
     if (e.kind === 'miss') {
       deathRef.current = 0;
-      const t = top(g);
-      Object.assign(f, {
-        fromX: f.x, fromY: f.y, p: instant ? 1 : 0, dur: 0.45, arc: 14, dizzy: true, squash: 0.8,
-        x: instant ? t.x + t.w / 2 : f.x, y: instant ? g.stack.length * SLAB_H : f.y,
-      });
-      const line = hype('fail');
-      setFailLine(line.charAt(0).toUpperCase() + line.slice(1) + '.');
-      juice.float(w / 2, h * 0.4, line.toUpperCase(), theme.danger, 30, 1.4);
-      juice.shake(9, 0.35);
-      sfx('over');
+      tones.end();
       buzz([40, 60, 80]);
       return;
     }
 
-    // Hop onto the next slab.
-    const m = g.mover!;
-    Object.assign(f, {
-      fromX: f.x, fromY: f.y, p: instant ? 1 : 0, dur: 0.26,
-      arc: e.kind === 'perfect' ? 30 : 18, squash: e.kind === 'perfect' ? 1.3 : 1.12, facing: m.dir,
-    });
+    const full = e.kind === 'perfect';
+    const side = e.x > dropped.x + 1e-6 ? -1 : 1;
+    looksRef.current[e.row] = {
+      full, side, at: g.time, grew: e.grew, cut: full ? 0 : (dropped.w - e.w) / dropped.w,
+    };
     setScore(e.floors);
+    if (full) setPerfects(g.perfects);
 
-    if (e.kind === 'perfect') {
-      setPerfects(g.perfects);
-      if (!reduced) pulsesRef.current.push({ x: e.x, w: e.w, row: e.row, age: 0 });
-      juice.burst(sx, sy + (SLAB_H * k) / 2, mono ? '#ffffff' : theme.sun, 14, 200, 4);
-      juice.float(sx, sy - 18, hype(comboTier(e.combo)).toUpperCase(), mono ? '#ffffff' : theme.sun, e.combo >= 6 ? 26 : 20);
-      sfx('perfect');
-      buzz(12);
-      if (e.grew) {
-        juice.float(sx, sy - 52, 'GLOW UP', mono ? '#d4d4d8' : theme.lime, 16, 1.1);
-        sfx('power');
-      }
-    } else {
-      sfx('drop'); sfx('slice');
-      buzz(6);
-    }
-    if (e.milestone) {
-      juice.float(w / 2, h * 0.5, `${e.milestone} FLOORS OF AURA`, mono ? '#ffffff' : theme.pink, 26, 1.6);
-      juice.burst(w / 2, h * 0.5, mono ? '#ffffff' : theme.pink, 24, 260, 5);
-      sfx('win');
-      buzz([20, 40, 20]);
-    }
-  }, [size, scaleFor, mono, reduced]);
+    const callout = e.milestone ? `${e.milestone} floors up`
+      : e.grew ? `${e.combo} in a row, wider floor`
+      : e.combo >= 2 ? `${e.combo} in a row`
+      : full ? 'Dead on' : '';
+    if (callout) calloutRef.current = { text: callout, age: 0 };
 
-  /** One call, one slab. Ignored outside play and while the tower falls. */
-  const dropSlab = useCallback(() => {
-    if (statusRef.current !== 'playing' || deathRef.current >= 0) return;
-    const e = drop(gameRef.current);
-    if (e) onDropEvent(e);
-  }, [onDropEvent]);
-
-  // ── Loop ───────────────────────────────────────────────────────────────────
-  const update = useCallback((dt: number) => {
-    const g = gameRef.current;
-    tick(g, dt);
-    juiceRef.current.update(dt);
-
-    const { w, h } = size;
-    const target = cameraTarget(g.stack.length, h / scaleFor(w, h));
-    camRef.current = reduced || camRef.current === null ? target : easeCamera(camRef.current, target, dt);
-
-    const f = frogRef.current;
-    let tx: number; let ty: number;
-    if (g.mover) { tx = g.mover.x + g.mover.w / 2; ty = (g.stack.length + 1) * SLAB_H; }
-    else { const t = top(g); tx = t.x + t.w / 2; ty = g.stack.length * SLAB_H; }
-    if (f.p < 1) {
-      f.p = Math.min(1, f.p + dt / f.dur);
-      const e = f.p;
-      f.x = f.fromX + (tx - f.fromX) * e;
-      f.y = f.fromY + (ty - f.fromY) * e + f.arc * 4 * e * (1 - e);
-    } else { f.x = tx; f.y = ty; }
-    f.squash += (1 - f.squash) * (1 - Math.exp(-dt * 10));
-
-    const pulses = pulsesRef.current;
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      pulses[i].age += dt;
-      if (pulses[i].age >= PULSE_T) pulses.splice(i, 1);
-    }
-
-    if (deathRef.current >= 0) {
-      deathRef.current += dt;
-      if (deathRef.current >= (reduced ? DEATH_T_REDUCED : DEATH_T)) {
-        deathRef.current = -1;
-        finish();
+    const frame = frameRef.current;
+    const stage = stageRef.current;
+    if (frame && stage && !reducedRef.current) {
+      const x = (world: number) => stage.clientWidth / 2 + (world - WORLD_W / 2) * frame.k;
+      const y = frame.ground - (e.row + 1) * SLAB_H * frame.k;
+      if (full) {
+        for (const at of [e.x, e.x + e.w]) particlesRef.current.burst(x(at), y, { count: 8, speed: 95, life: 0.45, size: 5 });
+      } else {
+        // Dust off the edge that broke.
+        particlesRef.current.burst(x(side < 0 ? e.x : e.x + e.w), y + (SLAB_H * frame.k) / 2, {
+          count: 10, speed: 55, life: 0.5, size: 8, color: colorsRef.current.stoneHi,
+        });
       }
     }
-  }, [size, scaleFor, reduced, finish]);
 
-  useGameLoop({ running: status === 'playing', update, render, onHidden: pause });
+    if (e.milestone) { tones.rise(); buzz([20, 40, 20]); }
+    else if (full) { tones.chime(e.combo - 1 + (e.grew ? 3 : 0)); buzz(12); }
+    else { tones.tick(e.floors); buzz(6); }
+  }, []);
 
-  // A final frame when the round stops, so the board under the card is current.
-  useEffect(() => { if (status !== 'playing') render(); }, [status, render]);
-
-  // ── Input ──────────────────────────────────────────────────────────────────
-  // The whole play area is the tap target. pointerdown, not click, so the drop
-  // lands the instant the finger does; one pointerdown is one drop.
+  // The whole scene is the tap target. pointerdown, not click, so the floor
+  // drops the instant the finger does.
   const onPointerDown = useCallback((e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button, input, a, label, [role="dialog"]')) return;
-    const st = statusRef.current;
-    if (st === 'over') return;
+    if ((e.target as HTMLElement).closest(`button, input, a, label, form, [role="dialog"], [data-testid="${PANEL}"]`)) return;
+    const now = statusRef.current;
+    if (now === 'over') return;
     e.preventDefault();
     refocus();
-    if (st === 'playing') dropSlab();
-    // The tap that starts or resumes the round never also drops a slab.
-    else if (st === 'idle') startGame();
-    else if (st === 'paused') resume();
-  }, [dropSlab, startGame, resume, refocus]);
+    if (now === 'playing') dropFloor();
+    // The tap that starts or resumes the round never also drops a floor.
+    else if (now === 'idle') startGame();
+    else resume();
+  }, [dropFloor, startGame, resume, refocus]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'INPUT') return;
-    const st = statusRef.current;
+  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const now = statusRef.current;
     if (e.key === ' ' || e.key === 'Enter') {
       if (isButtonTarget(e)) return;
       e.preventDefault();
-      if (e.repeat) return;
-      if (st === 'playing') dropSlab();
-      else if (st === 'paused') resume();
-      else if (!showBoard) startGame();
+      if (e.repeat || showBoard) return;
+      if (now === 'playing') dropFloor();
+      else if (now === 'paused') resume();
+      else if (now === 'idle' || performance.now() - overAtRef.current > RESTART_GUARD_MS) startGame();
       return;
     }
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-      if (st === 'playing') { e.preventDefault(); pause(); }
-      else if (st === 'paused' && e.key !== 'Escape') { e.preventDefault(); resume(); }
+      if (now === 'playing') { e.preventDefault(); pause(); }
+      else if (now === 'paused' && e.key !== 'Escape') { e.preventDefault(); resume(); }
     }
-  }, [dropSlab, resume, startGame, pause, showBoard]);
+  }, [dropFloor, resume, startGame, pause, showBoard]);
 
-  const handleBlur = useCallback((e: React.FocusEvent) => {
-    if (leftRoot(e)) pause();
-  }, [pause]);
+  // ── Words ─────────────────────────────────────────────────────────────────
 
+  const stats: SceneStat[] = [
+    { label: 'Perfect', value: perfects, wideOnly: true },
+    { label: 'Best', value: Math.max(best, score) },
+  ];
   const announce =
-    status === 'playing' ? 'Aura Tower started.' :
+    status === 'playing' ? 'Topping Out started.' :
     status === 'paused' ? 'Paused.' :
-    status === 'over' ? `Game over. ${score} ${score === 1 ? 'floor' : 'floors'}.` : '';
-
-  const h2 = 'font-display text-text leading-none text-[clamp(1.8rem,7cqi,2.75rem)]';
+    status === 'over' ? `Run over. ${score} ${plural(score)}.` : '';
+  const unit = [
+    `${plural(score)}.`,
+    perfects > 0 ? `${perfects} perfect.` : '',
+    result.newBest ? 'A new best.' : '',
+  ].filter(Boolean).join(' ');
 
   return (
     <div
       ref={rootRef}
-      tabIndex={0}
-      aria-label="Aura Tower"
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
+      tabIndex={-1}
+      role="group"
+      aria-label="Topping Out"
+      onKeyDown={onKeyDown}
       data-testid="stacker-root"
-      // focus here is for the keys; the accent ring around the whole game read as a glitch
       data-no-focus-ring
-      className="h-full flex flex-col overflow-hidden overscroll-contain select-none focus-visible:[outline-offset:-2px]"
+      className="flex h-full select-none flex-col overflow-hidden overscroll-contain"
     >
       <GameStatus>{announce}</GameStatus>
-      <GameHeader title="Aura Tower" score={score} scoreLabel="Floors" best={best} onBack={onBack} onReset={startGame}>
-        <HudStat label="Perfect" value={perfects} />
-      </GameHeader>
+      <SceneHeader
+        title="Topping Out"
+        stats={stats}
+        onBack={onBack}
+        onRestart={status === 'idle' ? undefined : startGame}
+        onPause={status === 'playing' || status === 'paused'
+          ? () => { if (statusRef.current === 'playing') pause(); else resume(); refocus(); }
+          : undefined}
+        paused={status === 'paused'}
+      />
 
       <div
-        ref={containerRef}
+        ref={stageRef}
         data-testid="stacker-play"
         onPointerDown={onPointerDown}
-        onContextMenu={(e) => e.preventDefault()}
-        className="relative flex-1 min-h-0 overflow-hidden touch-none select-none overscroll-contain
-                   [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] cursor-pointer"
-        style={{ background: mono ? '#161618' : '#1d1430' }}
+        onContextMenu={e => e.preventDefault()}
+        className={`relative min-h-0 flex-1 cursor-pointer select-none overflow-hidden overscroll-contain
+          [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]
+          ${status === 'playing' ? 'touch-none' : 'touch-manipulation'}`}
       >
         <canvas
           ref={canvasRef}
-          style={style}
           role="img"
-          aria-label={`Aura Tower, ${score} ${score === 1 ? 'floor' : 'floors'} stacked`}
-          className="absolute left-0 top-0 block"
+          aria-label={`Topping Out, ${score} ${plural(score)} stacked`}
+          className="absolute inset-0 h-full w-full"
         />
 
-        {status === 'playing' && (
-          <TouchButton
-            label="Pause"
-            onPress={pause}
-            size={48}
-            className="dark absolute right-1 top-1 z-[5] text-text-secondary hover:text-text focus-visible:outline focus-visible:outline-2"
+        {status === 'idle' && (
+          <ScenePanel
+            key="idle"
+            testId={PANEL}
+            title="Build the tower."
+            actions={
+              <>
+                <PanelButton primary onClick={startGame}>Start building</PanelButton>
+                <PanelButton onClick={() => setShowBoard(true)}>See the board</PanelButton>
+              </>
+            }
           >
-            <Pause size={20} />
-          </TouchButton>
+            {short ? undefined : (
+              <>
+                <p>
+                  Drop each floor on the last one. Whatever hangs over gets cut. Land it dead on and every window
+                  lights up.
+                </p>
+                <p className="mt-2 text-ui">
+                  {isMobile ? 'Tap to drop each floor.' : 'Space or click drops a floor. P pauses.'}
+                </p>
+              </>
+            )}
+          </ScenePanel>
         )}
 
-        {status !== 'playing' && (
-          <GameOverlay reduced={reduced} key={status}>
-            {status === 'idle' && (
+        {status === 'paused' && (
+          <ScenePanel
+            key="paused"
+            testId={PANEL}
+            title="Crane’s on hold."
+            actions={
               <>
-                <h2 className={h2}>Aura Tower</h2>
-                <p className="text-[15px] text-text-secondary max-w-[17rem]">
-                  Drop each slab on the one below. Whatever hangs over gets sliced off. Land it clean for a perfect.
-                </p>
-                <MetaLabel className="text-text-secondary">{isMobile ? 'Tap anywhere to start' : 'Press Space to start'}</MetaLabel>
-                <OverlayButton onClick={startGame} mono={mono} accent={ACCENT.fill} accentHover={ACCENT.hover}>Start</OverlayButton>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <SoundToggle />
-                  <OverlayButton onClick={() => setShowBoard(true)} variant="ghost" mono={mono}>See the board</OverlayButton>
-                </div>
+                <PanelButton primary onClick={resume}>Resume</PanelButton>
+                <PanelButton onClick={endRun}>End run</PanelButton>
               </>
-            )}
-            {status === 'paused' && (
-              <>
-                <h2 className="font-display text-text leading-none text-[clamp(1.6rem,5cqi,2.5rem)]">Paused</h2>
-                <MetaLabel className="text-text-secondary">{isMobile ? 'Tap anywhere to resume' : 'Space to resume'}</MetaLabel>
-                <OverlayButton onClick={resume} mono={mono} accent={ACCENT.fill} accentHover={ACCENT.hover}>Resume</OverlayButton>
-                <SoundToggle />
-              </>
-            )}
-            {status === 'over' && (
-              <>
-                <h2 className={h2}>{failLine}</h2>
-                <div className="flex flex-col items-center gap-1">
-                  <span className="tabular-nums text-text text-[clamp(1.6rem,6cqi,2.25rem)] font-semibold leading-none">{score}</span>
-                  <span className="text-sm text-text-secondary">
-                    {score === 1 ? 'floor stacked' : 'floors stacked'}{score > 0 && score === best ? ', a new best' : ''}
-                  </span>
-                  {perfects > 0 && (
-                    <span className="text-sm text-text-secondary">{perfects === 1 ? '1 perfect drop' : `${perfects} perfect drops`}</span>
-                  )}
-                </div>
-                <RunResult
-                  game="stacker"
-                  score={score}
-                  getToken={run.token}
-                  onPlayAgain={startGame}
-                  onShowBoard={() => setShowBoard(true)}
-                  mono={mono}
-                  accent={ACCENT.fill}
-                  accentHover={ACCENT.hover}
-                />
-              </>
-            )}
-          </GameOverlay>
+            }
+          >
+            {score} {plural(score)} up. {isMobile ? 'Tap to keep building.' : 'Space keeps building.'}
+          </ScenePanel>
         )}
+
+        {status === 'over' && (
+          <ScenePanel
+            key="over"
+            testId={PANEL}
+            title={result.missed ? 'That floor missed.' : 'You called it there.'}
+            score={score}
+            unit={unit}
+          >
+            {/* The leaderboard card, lined up with the panel, with one amber button. */}
+            <div
+              // Posting removes the name field; bring the keys back to the game.
+              onSubmit={() => setTimeout(() => { if (document.activeElement === document.body) refocus(); })}
+              className="[&>div]:max-w-none [&>div]:items-stretch [&>div>div]:justify-start [&>div>button]:self-start [&>div>button]:px-0
+                         [&_[aria-live]]:min-h-0 [&_[aria-live]]:items-start [&_[aria-live]]:text-left [&_[aria-live]:empty]:-mb-3
+                         [&_[type=button].text-white]:bg-accent-fill [&_[type=button].text-white]:!text-on-accent [&_[type=button].text-white:hover]:opacity-90
+                         [&_[type=submit]]:border [&_[type=submit]]:border-border [&_[type=submit]]:!bg-transparent [&_[type=submit]]:!text-text"
+            >
+              <RunResult
+                game="stacker"
+                score={score}
+                getToken={run.token}
+                onPlayAgain={startGame}
+                onShowBoard={() => setShowBoard(true)}
+                mono={mono}
+                playAgainLabel="Run it again"
+              />
+            </div>
+          </ScenePanel>
+        )}
+
         {showBoard && <BoardSheet game="stacker" onClose={() => { setShowBoard(false); refocus(); }} />}
       </div>
-
-      <ControlsHint>{isMobile ? 'Tap anywhere to drop' : 'Space or click to drop. P pauses.'}</ControlsHint>
     </div>
   );
 }
