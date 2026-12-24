@@ -19,7 +19,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { AnimatePresence, LazyMotion } from 'framer-motion';
 import { useMobileStore, isPhoneHistoryState, syncPhoneHistory } from '@/store/mobileStore';
-import { pageSettled } from '@/hooks/useHydrated';
+import { loadMotionFeatures } from '@/lib/motionLoader';
 import HomeScreen from './HomeScreen';
 import AppView from './AppView';
 import AssistantSheet from './AssistantSheet';
@@ -27,9 +27,8 @@ import PhoneWallpaper from './PhoneWallpaper';
 import type { AppType } from '../../../../shared/types';
 
 // The shell animates with the light `m` component; LazyMotion fetches the
-// animation features once the page has settled, not in the first download.
-const loadMotionFeatures = () =>
-  pageSettled().then(() => import('@/lib/motionFeatures')).then((mod) => mod.default);
+// animation features once the page has settled (lib/motionLoader.ts), not in
+// the first download.
 
 // Only an explicit lock shows it, so it stays out of the first download.
 const LockScreen = lazy(() => import('./LockScreen'));

@@ -54,8 +54,10 @@ export default function PhoneWallpaper({ className = '' }: { className?: string 
         // The picture is also a background layer, so the hand-over from
         // --boot-wallpaper never shows a frame of flat color while the <img>
         // decodes.
+        // Image-free until the page has loaded: a wallpaper with no flat base
+        // (a photo) shows the plain background, not its still.
         background: picture
-          ? [url && `url("${url}") center / cover no-repeat`, wallpaperBase(wallpaper, 'phone')].filter(Boolean).join(', ') || wallpaperSwatch(wallpaper)
+          ? [url && `url("${url}") center / cover no-repeat`, wallpaperBase(wallpaper, 'phone')].filter(Boolean).join(', ') || undefined
           : imageless(wallpaper),
         filter: mono ? 'grayscale(1)' : undefined,
       }}

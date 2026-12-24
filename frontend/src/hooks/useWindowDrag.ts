@@ -3,7 +3,7 @@
 import React from 'react';
 import { frame, useIsPresent, useMotionValue, type MotionValue } from 'framer-motion';
 import { useOSStore } from '@/store/osStore';
-import { clampWindowPosition, type Size } from '@/lib/windowGeometry';
+import { clampWindowPosition, menuBarHeight, type Size } from '@/lib/windowGeometry';
 import { computeSnap, sameSnap, type SnapBounds } from '@/lib/windowSnap';
 import { beginWindowGesture } from '@/lib/windowGesture';
 import type { WindowState } from '../../../shared/types';
@@ -152,7 +152,7 @@ export function useWindowDrag(win: WindowState, { busyRef }: WindowDragOptions =
       vw,
       vh,
       moved: null,
-      leftZones: computeSnap(e.clientX, e.clientY, vw, vh) === null,
+      leftZones: computeSnap(e.clientX, e.clientY, vw, vh, menuBarHeight()) === null,
       preview: null,
       end: beginWindowGesture(),
     };
@@ -189,7 +189,7 @@ export function useWindowDrag(win: WindowState, { busyRef }: WindowDragOptions =
 
     // A drag that starts inside a zone (window parked at an edge) must leave
     // it once before a preview can show, or every grab there would snap.
-    const zone = computeSnap(e.clientX, e.clientY, s.vw, s.vh);
+    const zone = computeSnap(e.clientX, e.clientY, s.vw, s.vh, menuBarHeight());
     if (zone === null) s.leftZones = true;
     const next = s.leftZones ? zone : null;
     if (!sameSnap(next, s.preview)) {

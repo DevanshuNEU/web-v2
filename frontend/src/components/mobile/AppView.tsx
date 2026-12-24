@@ -30,6 +30,7 @@ import { usePullToDismiss } from '@/hooks/usePullToDismiss';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useIsMono } from '@/hooks/usePalette';
 import { INSTANT, tween } from '@/lib/motion';
+import { motionReady } from '@/lib/motionLoader';
 import { focusContainer } from '@/lib/windowFocus';
 import ErrorBoundary from '@/components/util/ErrorBoundary';
 import AppLoader from '@/components/os/AppLoader';
@@ -131,6 +132,8 @@ export default function AppView() {
   const ink = mono ? 'text-text' : 'text-accent';
   const title = openAppType ? pushNav?.title ?? getMobileApp(openAppType).label : '';
 
+  const motionOn = motionReady();
+
   return (
     <AnimatePresence>
       {openAppType && (
@@ -143,11 +146,15 @@ export default function AppView() {
           // Slides up from below on the slow token and back down on the base
           // one, the same axis the pull-to-close gesture uses. Reduced motion
           // cross-fades in place instead.
-          initial={reduced ? { opacity: 0 } : { y: '100%' }}
+          // Before the animation features have loaded (lib/motionLoader.ts) the
+          // app starts in place and closes at once, so it is never stuck off screen.
+          initial={!motionOn ? false : reduced ? { opacity: 0 } : { y: '100%' }}
           animate={{ opacity: 1, y: offsetY }}
-          exit={reduced
-            ? { opacity: 0, transition: tween.fast }
-            : { y: '100%', transition: tween.base }}
+          exit={!motionOn
+            ? undefined
+            : reduced
+              ? { opacity: 0, transition: tween.fast }
+              : { y: '100%', transition: tween.base }}
           transition={
             reduced
               ? { opacity: tween.fast, y: INSTANT }

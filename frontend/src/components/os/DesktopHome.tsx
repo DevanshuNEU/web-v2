@@ -114,7 +114,9 @@ export default function DesktopHome() {
 
   // The URL follows the window in front, and Back and Forward move windows;
   // a visit to a deep link opens that window (or app, on a phone) once.
-  const linksHandled = useRef(false);
+  // Per shell: a viewport change hands the URL to the other shell, which opens
+  // what it names; the same shell starting again does not open it twice.
+  const linksHandled = useRef({ phone: false, desktop: false });
   useEffect(() => {
     if (shell === 'pending') return;
     let stop = () => {};
@@ -122,8 +124,8 @@ export default function DesktopHome() {
     const start = () => {
       void loadDeepLinks().then((links) => {
         if (cancelled) return;
-        const handleLoad = !linksHandled.current;
-        linksHandled.current = true;
+        const handleLoad = !linksHandled.current[shell];
+        linksHandled.current[shell] = true;
         stop = shell === 'desktop'
           ? links.startDesktopSync({ handleLoad })
           : links.startPhoneSync({ handleLoad });

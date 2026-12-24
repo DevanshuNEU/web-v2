@@ -25,6 +25,7 @@ import { getMobileApp, DOCK_ORDER, HOME_PAGES } from '@/lib/mobileAppRegistry';
 import { useMobileStore } from '@/store/mobileStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { tween, withReduced } from '@/lib/motion';
+import { motionReady } from '@/lib/motionLoader';
 import { useHydrated } from '@/hooks/useHydrated';
 import AppIcon from './AppIcon';
 import type { AppType } from '../../../../shared/types';
@@ -56,6 +57,8 @@ function allAppsInOrder(): AppType[] {
 
 export default function AppLibraryPage() {
   const reduced = useReducedMotion();
+  // Until the animation features load (lib/motionLoader.ts) nothing may start hidden.
+  const motionOn = motionReady();
   // The home screen is server-rendered and the server has no saved palette,
   // so the first client render uses the default too. This page sits off
   // screen at hydration, so the swap to a saved mono palette is never seen.
@@ -132,9 +135,9 @@ export default function AppLibraryPage() {
           {searching ? (
             <m.div
               key="results"
-              initial={{ opacity: reduced ? 1 : 0 }}
+              initial={{ opacity: reduced || !motionOn ? 1 : 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: reduced ? 1 : 0 }}
+              exit={motionOn ? { opacity: reduced ? 1 : 0 } : undefined}
               transition={withReduced(tween.fast, reduced)}
               className="flex min-h-0 flex-1 flex-col"
             >
@@ -143,9 +146,9 @@ export default function AppLibraryPage() {
           ) : (
             <m.div
               key="grid"
-              initial={{ opacity: reduced ? 1 : 0 }}
+              initial={{ opacity: reduced || !motionOn ? 1 : 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: reduced ? 1 : 0 }}
+              exit={motionOn ? { opacity: reduced ? 1 : 0 } : undefined}
               transition={withReduced(tween.fast, reduced)}
               className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-5 pt-5 pb-4"
             >
