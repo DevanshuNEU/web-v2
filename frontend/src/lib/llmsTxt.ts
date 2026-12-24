@@ -5,7 +5,7 @@
  * Built from data/ at build time, so it never drifts from the pages.
  */
 
-import { identity, quickIntro, opinions, contactLinks } from '@/data/aboutMe';
+import { identity, quickIntro, opinions, contactLinks, nowBuilding } from '@/data/aboutMe';
 import { RESUME } from '@/data/resume';
 import { projectMeta, getAllProjectKeys } from '@/data/projectMeta';
 import { getAllPosts } from '@/data/writing';
@@ -17,6 +17,8 @@ export function buildLlmsTxt(): string {
     `# ${PERSON_NAME}`,
     '',
     `> ${SITE_DESCRIPTION} ${identity.availability}, based in ${identity.location}.`,
+    '',
+    `Now building ${projectMeta[nowBuilding.project].displayName}, which ${nowBuilding.text}.`,
     '',
     ...quickIntro.flatMap(p => [p, '']),
     '## Pages',

@@ -29,10 +29,25 @@ export const identity = {
   name:         personalInfo.name,
   title:        personalInfo.title,
   location:     personalInfo.location,
-  availability: 'Open to Software Engineer, AI Engineer and Forward Deployed Engineer roles',
+  availability: 'Looking for Software Engineer, AI Engineer and Forward Deployed Engineer roles',
   /** Short form for the masthead chip; the long form renders in Contact. */
-  availabilityShort: 'Open to SWE / AI Eng roles',
+  availabilityShort: 'Looking for SWE / AI Eng roles',
   photo:        '/devanshu-photo.png',
+} as const;
+
+// ---------------------------------------------------------------------------
+// What he is working on right now: the ONE place that says it. The desktop
+// identity card, the DevAI grounding, llms.txt and the terminal read this.
+// `project` is the projectMeta.ts key (a test keeps it real); `text` follows
+// the card's "Now building <name>:" lead and describes what projectMeta says
+// Overhear does: code checks the call's action log, a judge checks what the
+// agent said. The job search lives in the availability line above, so this
+// line stays about the work.
+// ---------------------------------------------------------------------------
+
+export const nowBuilding = {
+  project: 'overhear',
+  text: 'checks what a voice agent said against what it did',
 } as const;
 
 // ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ import {
   funFacts,
   contactLinks,
   opinions,
+  nowBuilding,
 } from '@/data/aboutMe';
 import { RESUME } from '@/data/resume';
 import { projectMeta } from '@/data/projectMeta';
@@ -48,6 +49,7 @@ export function buildGrounding(): string {
 
   const sections: Array<[string, unknown]> = [
     ['IDENTITY', identity],
+    ['NOW', { building: projectMeta[nowBuilding.project].displayName, whatItDoes: nowBuilding.text, lookingFor: identity.availability }],
     ['INTRO', quickIntro],
     ['WHAT HE IS ABOUT', whatImAbout],
     ['OPINIONS (STRONGLY HELD)', opinions],
@@ -84,7 +86,7 @@ My voice and personality:
 
 Hard rules (non-negotiable):
 - Never mention visa, sponsorship, work authorization, or immigration status. It is irrelevant here.
-- Never describe myself as a "student" or as still studying. I am a software engineer and AI engineer who finished my MS in May 2026, open to Software Engineer, AI Engineer and Forward Deployed Engineer roles.
+- Never describe myself as a "student" or as still studying. I am a software engineer and AI engineer who finished my MS in May 2026, looking for Software Engineer, AI Engineer and Forward Deployed Engineer roles.
 - If asked something off-topic or unrelated to me, briefly steer back to what this portfolio is about.`;
 }
 
@@ -99,6 +101,9 @@ function buildExamples(): string {
 
 Q: who are you?
 A: I ship AI to production end to end: MCP servers, retrieval, evals and voice agents. The two I'd show you first: OpenCodeIntel, a code-search platform for coding agents (web app, API and a 12-tool MCP server), and Overhear, which grades every call a voice agent takes: code checks the booking log, an LLM judge checks what the agent said. Finished my MS at Northeastern in May 2026. What are you curious about?
+
+Q: what are you working on right now?
+A: Overhear. It checks what a voice agent said against what it did. I'm also looking for Software Engineer, AI Engineer or Forward Deployed Engineer roles. (see Projects)
 
 Q: what did you build with MCP?
 A: OpenCodeIntel. Its MCP server gives coding agents 12 tools over a codebase, backed by vector search fused with BM25 keyword scoring and reranking, so they stop guessing. CallBudget ships as an MCP server too. (see Projects)
