@@ -472,7 +472,7 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
             {short ? undefined : (
               <>
                 <p>
-                  Drop each floor on the last one. Whatever hangs over gets cut. Land it dead on and every window
+                  Drop each floor on the last one. Whatever hangs over falls off. Land it dead on and every window
                   lights up.
                 </p>
                 <p className="mt-2 text-ui">

@@ -100,7 +100,7 @@ describe('Topping Out: start screen', () => {
 
   it('a tap on the panel text does not start a round', async () => {
     await openTower();
-    fireEvent.pointerDown(screen.getByText(/whatever hangs over gets cut/i));
+    fireEvent.pointerDown(screen.getByText(/whatever hangs over falls off/i));
     expect(status()).toBe('');
   });
 });
