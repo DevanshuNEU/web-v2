@@ -23,7 +23,7 @@ import type { AppType } from '../../../../shared/types';
 // Curated desktop app list
 // ---------------------------------------------------------------------------
 
-const DESKTOP_APP_TYPES: AppType[] = ['about-me', 'projects', 'resume', 'contact'];
+const DESKTOP_APP_TYPES: AppType[] = ['about-me', 'projects', 'writing', 'resume', 'contact'];
 
 // ---------------------------------------------------------------------------
 // Single icon

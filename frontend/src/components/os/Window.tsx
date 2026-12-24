@@ -12,6 +12,7 @@ import { DEFAULT_MIN_SIZE, type ResizeDir } from '@/lib/windowGeometry';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
 import { useWindowDrag } from '@/hooks/useWindowDrag';
 import { useWindowResize } from '@/hooks/useWindowResize';
+import CopyLinkButton from '@/components/os/CopyLinkButton';
 import type { WindowState } from '../../../../shared/types';
 
 interface WindowProps {
@@ -287,8 +288,8 @@ export default function Window({ window, children }: WindowProps) {
           </span>
         </div>
 
-        {/* Spacer for symmetry */}
-        <div className="w-[60px] ml-auto" />
+        {/* Copy link: the same 60px as the lights, so the title stays centred */}
+        <CopyLinkButton app={window.appType} title={title} active={isActive} />
       </div>
 
       {/* Content: app-content makes every window a query container so app

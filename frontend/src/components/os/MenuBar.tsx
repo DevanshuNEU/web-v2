@@ -9,6 +9,8 @@ import { Z } from '@/lib/zLayers';
 import { tween } from '@/lib/motion';
 import { useOSStore } from '@/store/osStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
+import { useDeepLinkStore } from '@/store/deepLinkStore';
+import { twinPathFor } from '@/lib/deepLink';
 import { getAppLabel } from '@/lib/appRegistry';
 import { isSoundEnabled, setSoundEnabled } from '@/hooks/useSoundEffects';
 import { Sun, Moon, Volume2, VolumeX, Search } from 'lucide-react';
@@ -23,6 +25,12 @@ export default function MenuBar() {
     const active = s.windows.find(w => w.id === s.activeWindowId && w.isOpen && !w.isMinimized);
     return active ? active.appType : null;
   });
+
+  // The item the focused app shows, so "Plain version" lands on the same
+  // post or project. A string too, for the same reason.
+  const activeItem = useDeepLinkStore(s => (activeAppType ? s.items[activeAppType] ?? null : null));
+  const plainHref =
+    (activeAppType && twinPathFor({ app: activeAppType, item: activeItem ?? undefined })) || '/about';
 
   const [time, setTime] = useState<Date | null>(null);
   useEffect(() => {
@@ -93,6 +101,17 @@ export default function MenuBar() {
 
       {/* Right: system tray */}
       <div className="flex items-center gap-1">
+        {/* The plain HTML page for the focused window, or About. A real link,
+            so middle click opens a new tab. */}
+        <a
+          href={plainHref}
+          title={plainHref}
+          className="flex h-6 items-center whitespace-nowrap rounded-md px-2
+                     hover:bg-on-wall/10 transition-colors duration-150"
+        >
+          Plain version
+        </a>
+
         {/* Visible way into Spotlight: most visitors never guess Cmd+K */}
         <button
           type="button"

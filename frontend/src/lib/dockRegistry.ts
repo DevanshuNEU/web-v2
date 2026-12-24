@@ -57,6 +57,7 @@ export function getLaunchpadButtonRect(): DOMRect | null {
 export const DOCK_ORDER: AppType[] = [
   'about-me',
   'projects',
+  'writing',
   'resume',
   'contact',
   'dev-ai',

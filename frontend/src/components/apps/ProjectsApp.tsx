@@ -27,7 +27,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, CaretRight, Database, FileText, GitFork, GithubLogo, Star } from '@phosphor-icons/react';
+import { ArrowUpRight, BookOpen, CaretRight, Database, FileText, GitFork, GithubLogo, Star } from '@phosphor-icons/react';
 import type { EnrichedRepo } from '@/app/api/github/repos/route';
 import { projectMeta, getAllProjectKeys, type Achievement, type ProjectMeta } from '@/data/projectMeta';
 import MobilePushView, { useMobileNavigation } from '@/components/mobile/ui/MobilePushView';
@@ -36,6 +36,11 @@ import { useIsMono } from '@/hooks/usePalette';
 import { Hairline, MetaLabel } from '@/components/editorial';
 import { reveal, withReduced, INSTANT, tween } from '@/lib/motion';
 import { useHandoffStore } from '@/store/handoffStore';
+import { useDeepLinkStore } from '@/store/deepLinkStore';
+import { useMobileStore } from '@/store/mobileStore';
+import { projectSlugFromKey } from '@/lib/deepLink';
+import { openAppWindow } from '@/lib/windowFocus';
+import { getPostsForProject } from '@/data/posts';
 
 // Neutral graphite used for language dots in mono. The language NAME carries
 // the meaning, so hue is decorative here.
@@ -483,6 +488,21 @@ function ProjectLinks({ project, size = 'desktop' }: { project: Project; size?: 
       <a href={`/projects/${project.slug}`} target="_blank" rel="noopener" className={outline}>
         <FileText size={icon} aria-hidden /> Open as page
       </a>
+      {getPostsForProject(project.name).map(post => (
+        <button
+          key={post.slug}
+          type="button"
+          onClick={() => {
+            // Writing lands on this post, in a window or on the phone.
+            useHandoffStore.getState().setPendingPost(post.slug);
+            if (size === 'mobile') useMobileStore.getState().openApp('writing');
+            else openAppWindow('writing');
+          }}
+          className={`${outline} text-left`}
+        >
+          <BookOpen size={icon} aria-hidden className="shrink-0" /> Read the write-up: {post.card.title}
+        </button>
+      ))}
       {!project.repoUrl && <span className="px-1 text-ui text-text-secondary">Code isn&apos;t public</span>}
     </div>
   );
@@ -684,6 +704,10 @@ const ProjectsContext = createContext<Project[]>([]);
 
 function ProjectDetailMobile({ name }: { name: string }) {
   const project = useContext(ProjectsContext).find(p => p.name === name);
+  // The URL names the project on screen (hooks/useDeepLinkSync.ts).
+  useEffect(() => {
+    useDeepLinkStore.getState().setItem('projects', projectSlugFromKey(name));
+  }, [name]);
   if (!project) return null;
   return (
     <div data-projects-stage-scroll className="h-full overflow-y-auto pb-6">
@@ -701,6 +725,13 @@ function ProjectListMobile() {
   const openDetail = (p: Project) => {
     nav.push({ id: p.name, title: p.displayName, element: <ProjectDetailMobile name={p.name} /> });
   };
+
+  // Back on the list, no project is shown. Keyed on depth, not on the detail
+  // unmounting: that waits for its exit slide, and a quick second pick would
+  // land before it.
+  useEffect(() => {
+    if (nav.depth === 1) useDeepLinkStore.getState().setItem('projects', null);
+  }, [nav.depth]);
 
   // Search opens one project: push its detail view, once.
   const pendingProject = useHandoffStore(s => s.pendingProject);
@@ -810,6 +841,12 @@ export default function ProjectsApp({ variant }: { variant?: 'desktop' | 'mobile
     if (!target.featured) setFilter('all');
     setSelected(target.name);
   }, [pendingProject, projects, variant]);
+
+  // The URL names the project on the stage (hooks/useDeepLinkSync.ts).
+  useEffect(() => {
+    if (variant === 'mobile') return;
+    useDeepLinkStore.getState().setItem('projects', selected ? projectSlugFromKey(selected) : null);
+  }, [selected, variant]);
 
   // Keep the stage in step with the list: a filter that hides the selected
   // project selects the first one it shows.

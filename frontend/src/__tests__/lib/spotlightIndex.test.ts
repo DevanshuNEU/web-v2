@@ -24,7 +24,8 @@ describe('spotlight index', () => {
     ['rag', 'skill:rag'],
     ['mcp', 'skill:mcp'],
     ['evals', 'skill:llmeval'],
-    ['writing', 'writing:index'],
+    ['writing', 'app:writing'],
+    ['blog', 'app:writing'],
     ['rerankers', 'writing:rerankers-code-search'],
     ['resume', 'app:resume'],
     ['projects', 'app:projects'],
@@ -38,7 +39,13 @@ describe('spotlight index', () => {
     const [overhear] = searchSpotlight('overhear');
     expect(overhear.action).toEqual({ type: 'openProject', projectKey: 'overhear' });
     const [post] = searchSpotlight('rerankers');
-    expect(post.action).toEqual({ type: 'openPage', path: '/writing/rerankers-code-search' });
+    expect(post.action).toEqual({ type: 'openPost', slug: 'rerankers-code-search' });
+  });
+
+  it('opens every post in the Writing app, never the Browser', () => {
+    const writing = getSpotlightIndex().filter((i) => i.category === 'writing');
+    expect(writing).toHaveLength(posts.length);
+    for (const item of writing) expect(item.action.type).toBe('openPost');
   });
 
   it('matches from the start of a word, so "rag" does not find "storage"', () => {

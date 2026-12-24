@@ -58,6 +58,15 @@ export default function IdentityWidget({ onOpen }: { onOpen: (appType: AppType) 
           Email
         </a>
       </div>
+
+      {/* The plain HTML pages, for anyone who wants text over an OS. Quiet,
+          below the two actions; the -mb takes back padding the 44px target adds. */}
+      <a
+        href="/about"
+        className="mt-1 -mb-3 flex min-h-[44px] items-center justify-center text-ui text-text-secondary underline decoration-1 underline-offset-4 active:opacity-60 transition-opacity"
+      >
+        Plain version
+      </a>
     </section>
   );
 }

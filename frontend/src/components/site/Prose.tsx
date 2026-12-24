@@ -1,17 +1,26 @@
 /**
- * Renders a parsed /writing post body (lib/markdown.ts). Server component,
- * no motion. External links open in place, like every other link on the
- * plain pages.
+ * Renders a parsed /writing post body (lib/markdown.ts). No hooks and no
+ * motion, so it works as a server component on the plain page and inside the
+ * Writing app's window alike.
  *
- * Type scale: 17px body at 1.7 line height in a column capped near 68
- * characters, serif h2 section heads (26 to 30px) with room above them, serif
- * h3 sub-heads at 21px, and code blocks at 14px Geist Mono that scroll sideways
- * inside their own box instead of widening the page.
+ * Type scale: lead-size body at 1.7 line height in a column capped near 66
+ * characters, h2 section heads with room above them, h3 sub-heads, and code
+ * blocks in Geist Mono that scroll sideways inside their own box instead of
+ * widening the page.
+ *
+ * `variant`:
+ *   page    the plain page. h2 at head size under a hero title; links open
+ *           in place, like every other link on the plain pages.
+ *   window  the Writing app. The post title is the head size there, so h2
+ *           steps down to title and h3 to lead; links open in a new tab so
+ *           the desktop stays put.
  */
 
 import type { Block, Inline } from '@/lib/markdown';
 
-function InlineNodes({ nodes }: { nodes: Inline[] }) {
+export type ProseVariant = 'page' | 'window';
+
+function InlineNodes({ nodes, variant }: { nodes: Inline[]; variant: ProseVariant }) {
   return (
     <>
       {nodes.map((n, i) => {
@@ -22,7 +31,8 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
           return <strong key={i} className="font-semibold text-text">{n.text}</strong>;
         }
         if (n.type === 'link') {
-          return <a key={i} href={n.href} className="text-text underline underline-offset-4 decoration-text-secondary hover:decoration-text">{n.text}</a>;
+          const newTab = variant === 'window' ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+          return <a key={i} href={n.href} {...newTab} className="text-text underline underline-offset-4 decoration-text-secondary hover:decoration-text">{n.text}</a>;
         }
         return <span key={i}>{n.text}</span>;
       })}
@@ -30,7 +40,9 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
   );
 }
 
-export default function Prose({ blocks }: { blocks: Block[] }) {
+export default function Prose({ blocks, variant = 'page' }: { blocks: Block[]; variant?: ProseVariant }) {
+  const h2Size = variant === 'window' ? 'mt-8 text-title' : 'mt-9 text-head';
+  const h3Size = variant === 'window' ? 'mt-3 text-lead font-medium' : 'mt-4 text-title';
   return (
     <div className="flex flex-col gap-5 text-lead leading-[1.7] text-text">
       {blocks.map((b, i) => {
@@ -39,12 +51,12 @@ export default function Prose({ blocks }: { blocks: Block[] }) {
             <h2
               key={i}
               id={b.id}
-              className="mt-9 font-display text-head text-text text-balance scroll-mt-8"
+              className={`${h2Size} font-display text-text text-balance scroll-mt-8`}
             >
               {b.text}
             </h2>
           ) : (
-            <h3 key={i} id={b.id} className="mt-4 font-display text-title text-text text-balance scroll-mt-8">
+            <h3 key={i} id={b.id} className={`${h3Size} font-display text-text text-balance scroll-mt-8`}>
               {b.text}
             </h3>
           );
@@ -68,11 +80,11 @@ export default function Prose({ blocks }: { blocks: Block[] }) {
               key={i}
               className={`flex flex-col gap-2 pl-6 marker:text-text-secondary ${b.ordered ? 'list-decimal' : 'list-disc'}`}
             >
-              {b.items.map((item, j) => <li key={j} className="pl-1"><InlineNodes nodes={item} /></li>)}
+              {b.items.map((item, j) => <li key={j} className="pl-1"><InlineNodes nodes={item} variant={variant} /></li>)}
             </ListTag>
           );
         }
-        return <p key={i}><InlineNodes nodes={b.content} /></p>;
+        return <p key={i}><InlineNodes nodes={b.content} variant={variant} /></p>;
       })}
     </div>
   );

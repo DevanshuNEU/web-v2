@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { identity } from '@/data/aboutMe';
+import { posts, formatPostDate } from '@/data/posts';
 import {
   buildGrounding,
   buildConciergeSystem,
@@ -16,6 +17,21 @@ describe('conciergeContext', () => {
     expect(g).toContain('Financial Copilot'); // a known projectMeta displayName
     expect(g).toContain('IDENTITY');
     expect(g).toContain('PROJECTS');
+  });
+
+  it('grounds on every post, with its date, project and path', () => {
+    const g = buildGrounding();
+    expect(g).toContain('WRITING');
+    for (const p of posts) {
+      expect(g).toContain(p.title);
+      expect(g).toContain(`/writing/${p.slug}`);
+      expect(g).toContain(formatPostDate(p.datePublished));
+    }
+    expect(g).toContain('"project": "OpenCodeIntel"');
+  });
+
+  it('can point a visitor to Writing', () => {
+    expect(buildConciergeSystem()).toMatch(/About Me, Projects, Writing, or Resume/);
   });
 
   it('keeps the grounding free of visa/sponsorship framing', () => {

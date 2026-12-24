@@ -9,7 +9,7 @@
  *   app      devOS apps (open a window)
  *   project  portfolio projects (open that project in the Projects app)
  *   skill    skills (open the Skills app)
- *   writing  the /writing page and each post (open in the Browser app)
+ *   writing  each post (open that post in the Writing app)
  *   command  terminal commands (open Terminal and run it)
  */
 
@@ -40,6 +40,7 @@ export type SpotlightAction =
   | { type: 'openApp';      appType: AppType }
   | { type: 'openTerminal'; command: string }
   | { type: 'openProject';  projectKey: string }
+  | { type: 'openPost';     slug: string }
   | { type: 'openPage';     path: string };
 
 // ---------------------------------------------------------------------------
@@ -48,6 +49,7 @@ export type SpotlightAction =
 
 /** Words visitors type for an app that its name and description do not contain. */
 const APP_KEYWORDS: Partial<Record<AppType, string[]>> = {
+  'writing': ['blog', 'posts', 'articles', 'essays'],
   'resume': ['cv', 'pdf', 'experience', 'education'],
   'contact': ['email', 'hire', 'message'],
   'github-activity': ['github', 'commits'],
@@ -99,25 +101,16 @@ function buildSkillItems(): SpotlightItem[] {
   }));
 }
 
+/** Each post opens in the Writing app. The app itself is app:writing. */
 function buildWritingItems(): SpotlightItem[] {
-  return [
-    {
-      id:       'writing:index',
-      category: 'writing',
-      title:    'Writing',
-      subtitle: 'Notes on retrieval, evals and building OpenCodeIntel',
-      action:   { type: 'openPage', path: '/writing' },
-      keywords: ['blog', 'posts', 'articles', 'essays'],
-    },
-    ...getAllPosts().map((post): SpotlightItem => ({
-      id:       `writing:${post.slug}`,
-      category: 'writing',
-      title:    post.title,
-      subtitle: post.description,
-      action:   { type: 'openPage', path: `/writing/${post.slug}` },
-      keywords: ['writing', 'blog', 'post', ...post.keywords],
-    })),
-  ];
+  return getAllPosts().map((post): SpotlightItem => ({
+    id:       `writing:${post.slug}`,
+    category: 'writing',
+    title:    post.title,
+    subtitle: post.description,
+    action:   { type: 'openPost', slug: post.slug },
+    keywords: ['writing', 'blog', 'post', ...post.keywords],
+  }));
 }
 
 function buildCommandItems(): SpotlightItem[] {

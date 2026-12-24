@@ -9,6 +9,7 @@ import { useSpotlightStore } from '@/store/spotlightStore';
 import { useOSStore } from '@/store/osStore';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
 import { useHandoffStore } from '@/store/handoffStore';
+import { useMobileStore } from '@/store/mobileStore';
 
 function search(query: string) {
   render(<Spotlight />);
@@ -20,7 +21,7 @@ function search(query: string) {
 beforeEach(() => {
   useSpotlightStore.getState().close();
   useAssistantUiStore.setState({ open: false });
-  useHandoffStore.setState({ pendingProject: null, pendingPath: null });
+  useHandoffStore.setState({ pendingProject: null, pendingPath: null, pendingPost: null });
   useOSStore.setState({ windows: [], activeWindowId: null, nextZIndex: 1000, windowCounter: 1 });
 });
 
@@ -57,18 +58,17 @@ describe('Spotlight', () => {
     expect(terminal.querySelector('[data-row-lead] [data-app-tile="terminal"]')).not.toBeNull();
   });
 
-  it('gives a post a document glyph instead of an app tile', () => {
+  it('leads a post with the Writing tile, the app it opens in', () => {
     const rows = search('rerankers');
-    const lead = rows[0].querySelector('[data-row-lead]')!;
-    expect(lead.querySelector('[data-app-tile]')).toBeNull();
-    expect(lead.querySelector('svg')).not.toBeNull();
+    expect(rows[0].querySelector('[data-row-lead] [data-app-tile="writing"]')).not.toBeNull();
   });
 
-  it('a post opens in the Browser at its own page', () => {
+  it('a post opens in the Writing app on that post', () => {
     search('rerankers');
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(useOSStore.getState().windows.map((w) => w.appType)).toEqual(['browser']);
-    expect(useHandoffStore.getState().pendingPath).toBe('/writing/rerankers-code-search');
+    expect(useOSStore.getState().windows.map((w) => w.appType)).toEqual(['writing']);
+    expect(useHandoffStore.getState().pendingPost).toBe('rerankers-code-search');
+    expect(useHandoffStore.getState().pendingPath).toBeNull();
   });
 });
 
@@ -78,5 +78,13 @@ describe('phone search', () => {
     const rows = screen.getAllByRole('button');
     expect(rows[0]).toHaveTextContent('RAG Pipelines');
     expect(rows.at(-1)).toHaveTextContent('Ask AI');
+  });
+
+  it('opens a post in the Writing app on that post', () => {
+    useMobileStore.setState({ openAppType: null });
+    render(<SpotlightResults query="rerankers" />);
+    fireEvent.click(screen.getAllByRole('button')[0]);
+    expect(useMobileStore.getState().openAppType).toBe('writing');
+    expect(useHandoffStore.getState().pendingPost).toBe('rerankers-code-search');
   });
 });

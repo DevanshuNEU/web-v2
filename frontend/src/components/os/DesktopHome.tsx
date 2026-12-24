@@ -18,6 +18,8 @@ import { isFirstVisit, markVisited } from '@/lib/firstVisit';
 import { useLaunchpadStore } from '@/store/launchpadStore';
 import { useSpotlightStore } from '@/store/spotlightStore';
 import { useAssistantUiStore } from '@/store/assistantUiStore';
+import { useMobileStore } from '@/store/mobileStore';
+import { useDesktopDeepLinks, isDeepLinkVisit } from '@/hooks/useDeepLinkSync';
 
 /**
  * localStorage key that marks whether the user has ever visited devOS.
@@ -45,6 +47,14 @@ export default function DesktopHome() {
     check();
     window.addEventListener('resize', check);
     window.addEventListener('orientationchange', check);
+
+    // A deep link came for one window: no intro, no lock screen, and no
+    // first-visit About on top of it.
+    if (isDeepLinkVisit()) {
+      markVisited();
+      useMobileStore.getState().unlock();
+      setBooted();
+    }
 
     // The boot plays once per browser (lib/bootSession.ts), not once per tab.
     if (hasBootedThisSession()) setBooted();
@@ -92,6 +102,9 @@ export default function DesktopHome() {
     });
     return () => { cancelled = true; };
   }, [isBooted, isMobile, openWindow]);
+
+  // The URL follows the window in front, and Back and Forward move windows.
+  useDesktopDeepLinks(mounted && !isMobile);
 
   // Avoid hydration mismatch — render nothing until client mounts
   if (!mounted) return null;

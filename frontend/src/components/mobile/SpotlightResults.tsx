@@ -90,6 +90,10 @@ export default function SpotlightResults({ query, onRan }: SpotlightResultsProps
         useHandoffStore.getState().setPendingProject(item.action.projectKey);
         openApp('projects');
         break;
+      case 'openPost':
+        useHandoffStore.getState().setPendingPost(item.action.slug);
+        openApp('writing');
+        break;
       case 'openPage':
         // The phone already is a browser, so pages open in a real tab (as they
         // do from the Browser app's phone view).

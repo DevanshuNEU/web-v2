@@ -13,6 +13,9 @@ interface HandoffStore {
   /** Path on this site ("/writing/...") for the Browser app to load. */
   pendingPath: string | null;
   setPendingPath: (path: string | null) => void;
+  /** Post slug for the Writing app to show. */
+  pendingPost: string | null;
+  setPendingPost: (slug: string | null) => void;
 }
 
 export const useHandoffStore = create<HandoffStore>((set) => ({
@@ -20,4 +23,6 @@ export const useHandoffStore = create<HandoffStore>((set) => ({
   setPendingProject: (pendingProject) => set({ pendingProject }),
   pendingPath: null,
   setPendingPath: (pendingPath) => set({ pendingPath }),
+  pendingPost: null,
+  setPendingPost: (pendingPost) => set({ pendingPost }),
 }));
