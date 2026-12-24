@@ -74,6 +74,7 @@ export const RELEASES: Release[] = [
     highlight: true,
     changes: [
       { type: 'feature', text: 'Light the Bridge replaces Type Racer. You type on the code itself, every right key lights a cable, and a ghost car drives your best run' },
+      { type: 'feature', text: 'The Arcade opens on one night in Boston, with a place for each game and your best under it' },
       { type: 'feature', text: 'Every game has its own link, and search and the terminal open it directly' },
       { type: 'fix', text: 'A pasted snippet no longer counts as a run, and WPM no longer spikes in the first seconds' },
       { type: 'fix', text: 'Tetris is gone. The name and the look belong to someone else' },

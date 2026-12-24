@@ -21,9 +21,9 @@ describe('Arcade launcher', () => {
   it('lists the four games, the platformer first, then the leaderboards', () => {
     render(<GamesApp variant="mobile" />);
     const rows = screen.getAllByTestId('index-row').map(r => r.querySelector('.font-display')?.textContent);
-    expect(rows).toEqual(['Main Character', 'Amber Line', 'Topping Out', 'Light the Bridge']);
+    expect(rows).toEqual(['Main Character', 'Light the Bridge', 'Amber Line', 'Topping Out']);
     expect(screen.getByRole('button', { name: /Leaderboards/ })).toBeInTheDocument();
-    expect(screen.getByText('Four small games.')).toBeInTheDocument();
+    expect(screen.getByText('Four games, one night in Boston.')).toBeInTheDocument();
   });
 
   it('leaves the controls to each game, so the list shows no instructions', () => {
@@ -34,8 +34,8 @@ describe('Arcade launcher', () => {
   it('shows the best score saved on this device', () => {
     localStorage.setItem('devos-stacker-hs', '27');
     render(<GamesApp variant="mobile" />);
-    expect(screen.getByText('27')).toBeInTheDocument();
-    expect(screen.getByText('Your best')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Topping Out/ })).toHaveTextContent('Best 27 floors');
+    expect(screen.getByRole('button', { name: /Amber Line/ })).not.toHaveTextContent('Best');
   });
 
   it('opens the leaderboards with a tab per game and returns focus to the row on Back', async () => {
@@ -173,13 +173,18 @@ describe('TouchButton when the browser refuses pointer capture', () => {
 describe('Arcade launcher: Main Character is the featured game', () => {
   it('starts its story where Chapter 1 does, in Austin', () => {
     render(<GamesApp variant="desktop" />);
-    expect(screen.getByText('Four chapters, from a night run across Austin to Boston.')).toBeInTheDocument();
+    expect(screen.getByText('Austin to Boston, four chapters.')).toBeInTheDocument();
   });
 
-  it('marks the first game as featured and the rest as the grid', () => {
+  it('moves between the places with the arrow keys and opens one with Enter', async () => {
     render(<GamesApp variant="desktop" />);
-    const rows = screen.getAllByTestId('index-row');
-    expect(rows[0]).toHaveAttribute('data-featured', 'true');
-    expect(rows.slice(1).every(r => r.getAttribute('data-featured') === 'false')).toBe(true);
+    const places = screen.getAllByTestId('index-row');
+    places[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(places[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(places[3]).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(await screen.findByTestId('bridge-root')).toBeInTheDocument();
   });
 });

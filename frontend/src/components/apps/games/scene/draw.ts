@@ -64,6 +64,8 @@ export function glow(
   alpha: number,
   color: string = c.amber,
 ) {
+  // A lamp can't give off darkness: by day, the mono palette's dark lamps have no glow.
+  if (!c.dark && parseInt(color.slice(1, 3), 16) < 0x60) return;
   const before = ctx.globalAlpha;
   ctx.globalAlpha = before * alpha * (c.dark ? 1 : 0.6);
   ctx.drawImage(sprite(color), x - radius, y - radius, radius * 2, radius * 2);
