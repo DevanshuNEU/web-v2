@@ -23,7 +23,7 @@ By December 20 the pipeline looked different:
 - The query set changed, from 21 queries to 32.
 - I'd changed the labels. More on that below, because it's the part I'm least proud of.
 
-After that, `rerank-2` never made a codebase worse. Flask went from 60% to 72%, with six queries fixed and none broken. Across 14 codebases in four languages (Python, JavaScript and TypeScript, Java, Go), the average went from 78% to 94%.
+After that, `rerank-2` never made a codebase worse. Flask went from 60% to 72%, with six queries fixed and none broken. On my own eval of 665 queries, mostly built from function names, the average across 14 codebases in four languages (Python, JavaScript and TypeScript, Java, Go) went from 78% to 94%.
 
 My guess is the input. A reranker scoring 30 candidates of half-cut-off code has a lot of noise to read through. I never ran the test that would settle it, so treat that as a guess.
 
@@ -37,9 +37,9 @@ Then I "corrected" the labels. Every one of the six corrections added the answer
 
 ## The test I trust more
 
-The 94% runs on queries generated from function names. `CreateBatchInBatches` becomes "create batch in batches," which shares most of its words with the answer. It's an open-book exam. The log itself guessed real-world queries would land at 70 to 80%.
+The 94% comes from my own eval, and its queries are mostly generated from function names. `CreateBatchInBatches` becomes "create batch in batches," which shares most of its words with the answer. It's an open-book exam. The log itself guessed real-world queries would land at 70 to 80%.
 
-So the evidence I'd put weight on is the [ablation from December 21](https://github.com/OpenCodeIntel/retrieval-research/blob/main/RESEARCH_LOG.md), which ran 14 configurations on 7 codebases for 98 runs in all. Four of those codebases used 20 plain-English queries each instead of ones generated from names, like "open database connection" for GORM. I wrote a few of them and had Claude write the rest from my examples, so they're closer to how people search but they aren't an independent benchmark. On those 80 queries, reranking raised the number of right answers at rank 1 from 70 to 77. Across all seven codebases, the full system scored 92.1% with reranking and 83.7% without.
+So the evidence I'd put weight on is a separate, smaller test, the [ablation from December 21](https://github.com/OpenCodeIntel/retrieval-research/blob/main/RESEARCH_LOG.md): 14 configurations on 7 codebases, with 212 queries. Four of those codebases used 20 plain-English queries each instead of ones generated from names, like "open database connection" for GORM. I wrote a few of them and had Claude write the rest from my examples, so they're closer to how people search but they aren't an independent benchmark. On those 80 queries, reranking raised the number of right answers at rank 1 from 70 to 77. Across all seven codebases, the full system averaged 92.1% with reranking and 83.7% without.
 
 The same table had a result I didn't see coming. Without reranking, summary embeddings alone scored 84.1%, level with the full three-way fusion at 83.7%. With reranking on, the fusion beat the best single retriever on one codebase out of seven. I'd built three retrievers, and one retriever plus a reranker did nearly the same job.
 
@@ -47,7 +47,7 @@ The same table had a result I didn't see coming. Without reranking, summary embe
 
 OpenCodeIntel's production search uses Cohere's `rerank-v3.5`, which the research never tested. On production's 10-query regression set, reranking raises recall@10 from 0.80 to 0.85 and drops MRR from 0.80 to 0.658. It pulls one more right file into the top 10 and pushes some correct first answers down.
 
-So does reranking help code search? On my December harness, by 8.4 points, once everything around it changed. In production today it depends which number you care about.
+So does reranking help code search? On my December harness, in that 212-query test, by 8.4 points, once everything around it changed. In production today it depends which number you care about.
 
 If you add a reranker and your numbers drop, look at what you're feeding it before you blame the model. Then grep your answer key.
 

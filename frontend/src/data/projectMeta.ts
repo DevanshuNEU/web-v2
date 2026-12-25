@@ -32,7 +32,7 @@ export interface ProjectMeta {
   liveUrl?: string;
   /** Label for liveUrl when it is not a website ("Walkthrough", "PyPI"). */
   liveLabel?: string;
-  /** Public repo with the data behind the headline numbers (query sets, raw results). */
+  /** Public repo with the data behind the headline numbers (query sets, research log, scripts). */
   researchUrl?: string;
   /**
    * Devanshu's role, as the resume PDF (public/resume.pdf) states it. Only set
@@ -52,10 +52,10 @@ export const projectMeta: Record<string, ProjectMeta> = {
     status: 'active',
     story: [
       "Indexing parses each repo with tree-sitter into function-level chunks (Python and JavaScript grammars; TypeScript files go through the JavaScript one), embeds them and stores them in Pinecone. On the API and MCP search path, a query pulls the top 50 chunks by vector search, scores them with BM25, fuses the two rankings with reciprocal rank fusion and reranks the top 20 with Cohere rerank-v3.5. The research eval used a full BM25 index and Voyage rerank-2 instead. The public playground runs a lighter path: vector search with keyword and code-graph boosts, no model reranking. The MCP server speaks stdio for local agents and streamable HTTP for hosted Claude.ai connectors.",
-      "On a 665-query research eval across 14 open-source codebases, retrieval averaged 94% Hit@1, and a 98-run ablation isolated the reranker at +8.4 points. On the public playground, a cold search takes 641ms at the median and a cached repeat 242ms. One result went against me: rerankers trained on web text made code search worse. It stays in the research log.",
+      "On my own December 2025 research eval, 665 queries mostly built from function names across 14 open-source codebases, retrieval averaged 94% Hit@1. In a separate, smaller test of 212 queries on 7 codebases, adding Voyage rerank-2 raised average Hit@1 from 83.7% to 92.1%. On the public playground, a cold search takes 641ms at the median and a cached repeat 242ms. One result went against me: rerankers trained on web text made code search worse. It stays in the research log.",
     ],
     achievements: [
-      { metric: '94%', label: 'Average Hit@1, research eval', detail: '14 open-source codebases, 665 queries' },
+      { metric: '94%', label: 'Average Hit@1, my 665-query eval', detail: '14 open-source codebases, mostly function-name queries' },
       { metric: '641ms', label: 'p50 cold search, public playground', detail: 'Vector search with keyword and code-graph boosts' },
       { metric: '242ms', label: 'p50 cached repeat', detail: 'End to end from Boston, measured Oct 2026' },
       { metric: '12', label: 'MCP tools', detail: 'stdio for local agents, streamable HTTP for Claude.ai' },

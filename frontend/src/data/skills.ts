@@ -58,7 +58,7 @@ export const SKILLS: Skill[] = [
   { id: 'prometheus', name: 'Observability',    category: 'cloud',    level: 3, description: 'CloudWatch alarms and dashboards, Sentry error tracking.', deps: ['aws'] },
 
   // ── AI / ML Engineering ───────────────────────────────────────────────
-  { id: 'rag',        name: 'RAG Pipelines',    category: 'ai',       level: 5, description: 'Hybrid retrieval: vector + BM25 fused with RRF, then reranked. 94% average Hit@1 on the OpenCodeIntel research eval (665 queries).', deps: ['python', 'embeddings'] },
+  { id: 'rag',        name: 'RAG Pipelines',    category: 'ai',       level: 5, description: 'Hybrid retrieval: vector + BM25 fused with RRF, then reranked. 94% average Hit@1 on my own OpenCodeIntel research eval (665 queries, mostly built from function names).', deps: ['python', 'embeddings'] },
   { id: 'openai',     name: 'OpenAI API',       category: 'ai',       level: 5, description: 'GPT-4o, embeddings, function calling, structured outputs. Both completion and embedding APIs.', deps: ['python', 'ts'] },
   { id: 'mcp',        name: 'MCP Servers',      category: 'ai',       level: 5, description: 'A 12-tool code-search MCP server (OpenCodeIntel) and a 4-tool FastMCP server (CallBudget), over stdio and streamable HTTP.', deps: ['python', 'ts'] },
   { id: 'embeddings', name: 'Embeddings',       category: 'ai',       level: 5, description: 'OpenAI, Voyage AI, Cohere. Embedding models, reranking, semantic similarity at scale.', deps: ['openai'] },
