@@ -3,20 +3,13 @@
 import { useTheme } from '@/store/themeStore';
 import { useIsMono } from '@/hooks/usePalette';
 import { useHydrated, usePageLoaded } from '@/hooks/useHydrated';
-import { phoneWallpaperUrl, wallpaperBase, wallpaperSwatch } from '@/data/wallpapers';
-
-/** An animated wallpaper's own gradient (its still is too small for a phone screen). */
-function imageless(wallpaper: ReturnType<typeof useTheme>['wallpaper']): string {
-  const thumb = wallpaper?.thumbnail;
-  return thumb && !thumb.startsWith('/') ? thumb : wallpaperSwatch(wallpaper);
-}
+import { phoneWallpaperUrl, wallpaperBase } from '@/data/wallpapers';
 
 /**
  * The phone wallpaper: the phone crop of the active wallpaper (1170x2532),
  * covering the screen from its center. Shared by the home screen and the lock
  * screen so both show the same picture. The picture's flat tones sit under it
- * while it decodes; wallpapers with no image (the old animated ones, which the
- * phone does not run) paint their gradient instead. Mono renders it in gray.
+ * while it decodes. Mono renders it in gray.
  *
  * The home screen is server-rendered, and the server cannot know which
  * wallpaper this visitor saved. Until hydration it paints --boot-wallpaper,
@@ -54,11 +47,8 @@ export default function PhoneWallpaper({ className = '' }: { className?: string 
         // The picture is also a background layer, so the hand-over from
         // --boot-wallpaper never shows a frame of flat color while the <img>
         // decodes.
-        // Image-free until the page has loaded: a wallpaper with no flat base
-        // (a photo) shows the plain background, not its still.
-        background: picture
-          ? [url && `url("${url}") center / cover no-repeat`, wallpaperBase(wallpaper, 'phone')].filter(Boolean).join(', ') || undefined
-          : imageless(wallpaper),
+        // Image-free until the page has loaded: the flat tones alone.
+        background: [url && `url("${url}") center / cover no-repeat`, wallpaperBase(wallpaper, 'phone')].filter(Boolean).join(', ') || undefined,
         filter: mono ? 'grayscale(1)' : undefined,
       }}
     >

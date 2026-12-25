@@ -20,24 +20,12 @@ beforeEach(() => {
 });
 
 describe('migrateTheme', () => {
-  it('points saved PNG wallpapers at the WebP files (version 1 to 2)', async () => {
-    const { migrateTheme } = await freshStore();
-    const png = { id: 'light-desert', imageUrl: '/wallpapers/light-dessert.png', thumbnail: '/wallpapers/light-dessert.png' };
-    const live = { id: 'dark-aurora', thumbnail: 'linear-gradient(#000,#111)' };
-    const out = migrateTheme({ palette: 'mono', mode: 'light', wallpaper: png, wallpaperByMode: { light: png, dark: live } }, 1) as Record<string, never>;
-    const webp = { id: 'light-desert', imageUrl: '/wallpapers/light-dessert.webp', thumbnail: '/wallpapers/light-dessert.webp' };
-    expect(out).toMatchObject({ palette: 'mono', wallpaper: webp, wallpaperByMode: { light: webp, dark: live } });
-  });
-
-
-  it('moves a pre-v1 mono visitor to color with amber, keeping mode and wallpaper', async () => {
+  it('moves a pre-v1 mono visitor to color with amber, keeping the mode', async () => {
     const { migrateTheme, AMBER } = await freshStore();
-    const wallpaper = { id: 'dark-mountain', name: 'M', type: 'static', theme: 'dark' };
-    const out = migrateTheme({ palette: 'mono', accentColor: '#FF9500', mode: 'light', wallpaper }, 0) as Record<string, unknown>;
+    const out = migrateTheme({ palette: 'mono', accentColor: '#FF9500', mode: 'light' }, 0) as Record<string, unknown>;
     expect(out.palette).toBe('color');
     expect(out.accentColor).toBe(AMBER);
     expect(out.mode).toBe('light');
-    expect(out.wallpaper).toEqual(wallpaper);
   });
 
   it('resets the accent of a pre-v1 color visitor to the default', async () => {
@@ -51,20 +39,6 @@ describe('migrateTheme', () => {
     const { migrateTheme, AMBER } = await freshStore();
     expect((migrateTheme({ accentColor: '#635bff' }, 2) as Record<string, unknown>).accentColor).toBe(AMBER);
     expect((migrateTheme({ accentColor: '#FF9500' }, 2) as Record<string, unknown>).accentColor).toBe('#FF9500');
-  });
-
-  it('replaces the old default wallpapers with Zakim and keeps picked ones (version 2 to 3)', async () => {
-    const { migrateTheme } = await freshStore();
-    const grid = { id: 'dark-signal-grid', theme: 'dark' };
-    const vista = { id: 'light-mountains', theme: 'light' };
-    const out = migrateTheme({ mode: 'dark', wallpaper: grid, wallpaperByMode: { dark: grid, light: vista } }, 2) as Record<string, never>;
-    expect((out.wallpaper as { id: string }).id).toBe('zakim-dark');
-    expect(out.wallpaperByMode).toEqual({});
-
-    const aurora = { id: 'dark-aurora', theme: 'dark' };
-    const kept = migrateTheme({ mode: 'dark', wallpaper: aurora, wallpaperByMode: { dark: aurora } }, 2) as Record<string, never>;
-    expect(kept.wallpaper).toEqual(aurora);
-    expect(kept.wallpaperByMode).toEqual({ dark: aurora });
   });
 
   it('keeps a light visitor on light and lets everyone else follow the system (version 2 to 3)', async () => {
@@ -96,7 +70,7 @@ describe('themeStore defaults and persistence', () => {
     const first = await freshStore();
     first.useThemeStore.getState().setPalette('mono');
     const saved = JSON.parse(localStorage.getItem(KEY)!);
-    expect(saved.version).toBe(3);
+    expect(saved.version).toBe(4);
     expect(saved.state.palette).toBe('mono');
 
     const second = await freshStore();

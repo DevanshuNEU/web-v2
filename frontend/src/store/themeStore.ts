@@ -1,26 +1,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { ZAKIM_WALLPAPERS, wallpapers } from "@/data/wallpapers";
+
+export { ZAKIM_WALLPAPERS };
 
 export interface Wallpaper {
   id: string;
   name: string;
-  type: "static" | "gradient" | "animated";
-  theme: "light" | "dark" | "both";
-  thumbnail?: string;
-  /** A still of an animated wallpaper, used only for its Preferences thumbnail. */
-  previewUrl?: string;
-  imageUrl?: string;
-  /** A phone-shaped crop of a static wallpaper, used by the phone shell. */
-  phoneImageUrl?: string;
-  gradientConfig?: {
-    colors: string[];
-    angle: number;
-  };
-  animatedConfig?: {
-    colors: string[];
-    speed: number;
-    pattern: "mesh" | "radial" | "wave" | "particles" | "starfield" | "grid";
-  };
+  theme: "light" | "dark";
+  thumbnail: string;
+  imageUrl: string;
+  /** The phone-shaped crop, used by the phone shell. */
+  phoneImageUrl: string;
 }
 
 export type Palette = "mono" | "color";
@@ -53,32 +44,6 @@ interface ThemeStore {
   setWallpaperTint: (color: string) => void;
 }
 
-// Default wallpapers
-export const DEFAULT_WALLPAPERS: Wallpaper[] = [
-  {
-    id: "gradient-mesh-light",
-    name: "Gradient Flow",
-    type: "animated",
-    theme: "light",
-    animatedConfig: {
-      colors: ["#667eea", "#764ba2", "#f093fb"],
-      speed: 15,
-      pattern: "mesh",
-    },
-  },
-  {
-    id: "gradient-mesh-dark",
-    name: "Dark Matter",
-    type: "animated",
-    theme: "dark",
-    animatedConfig: {
-      colors: ["#0f2027", "#203a43", "#2c5364"],
-      speed: 20,
-      pattern: "mesh",
-    },
-  },
-];
-
 /** Lamp amber from the Zakim wallpaper: the default accent of the color palette. */
 export const AMBER = "#FFB964";
 /** Amber as text and rings on light surfaces (6.5:1 on the light window). */
@@ -100,34 +65,6 @@ export const ACCENT_COLORS = {
   red: "#FF3B30",
 };
 
-/** Zakim Bridge at dusk (dark) and in early morning (light): the default wallpaper. */
-export const ZAKIM_WALLPAPERS: Record<"light" | "dark", Wallpaper> = {
-  dark: {
-    id: "zakim-dark",
-    name: "Zakim",
-    type: "static",
-    theme: "dark",
-    imageUrl: "/wallpapers/zakim-dark-desktop.webp",
-    phoneImageUrl: "/wallpapers/zakim-dark-phone.webp",
-    thumbnail: "/wallpapers/previews/zakim-dark.webp",
-  },
-  light: {
-    id: "zakim-light",
-    name: "Zakim",
-    type: "static",
-    theme: "light",
-    imageUrl: "/wallpapers/zakim-light-desktop.webp",
-    phoneImageUrl: "/wallpapers/zakim-light-phone.webp",
-    thumbnail: "/wallpapers/previews/zakim-light.webp",
-  },
-};
-
-/** The wallpaper each theme shows until the visitor picks one. */
-const DEFAULT_WALLPAPER_BY_MODE: Record<"light" | "dark", Wallpaper> = ZAKIM_WALLPAPERS;
-
-/** The defaults before Zakim. A saved copy of one of these was never a pick. */
-const OLD_DEFAULT_WALLPAPER_IDS = new Set(["dark-signal-grid", "light-mountains"]);
-
 /** The visitor's system theme, or dark when it cannot be read (server, old browsers). */
 export function systemMode(): "light" | "dark" {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "dark";
@@ -135,63 +72,32 @@ export function systemMode(): "light" | "dark" {
 }
 
 export function defaultWallpaperFor(mode: "light" | "dark"): Wallpaper {
-  return DEFAULT_WALLPAPER_BY_MODE[mode];
-}
-
-/**
- * Version 2 moved the photo wallpapers from PNG to WebP. The whole wallpaper
- * object is saved, URL included, so a saved pick has to point at the new file.
- */
-function withWebpFiles(wallpaper: unknown): unknown {
-  if (!wallpaper || typeof wallpaper !== "object") return wallpaper;
-  const next = { ...(wallpaper as Record<string, unknown>) };
-  for (const key of ["imageUrl", "thumbnail"]) {
-    const url = next[key];
-    if (typeof url === "string" && url.startsWith("/wallpapers/")) {
-      next[key] = url.replace(/\.png$/, ".webp");
-    }
-  }
-  return next;
+  return ZAKIM_WALLPAPERS[mode];
 }
 
 /**
  * Persisted theme migration. Before version 1, mono was the default, so a
  * stored "mono" says nothing about what the visitor wanted. Everyone saved
  * before then moves to the color palette and the blurple accent once; every
- * other saved choice (mode, wallpaper, tint) is kept.
+ * other saved choice (mode, tint) is kept. Saved wallpapers are not handled
+ * here: restoreWallpapers reads them on every load, whatever the version.
  */
 export function migrateTheme(persisted: unknown, version: number): unknown {
   let state = (persisted ?? {}) as Record<string, unknown>;
   if (version < 1) {
     state = { ...state, palette: "color", accentColor: BLURPLE };
   }
-  if (version < 2) {
-    const byMode = (state.wallpaperByMode ?? {}) as Record<string, unknown>;
-    state = {
-      ...state,
-      wallpaper: withWebpFiles(state.wallpaper),
-      wallpaperByMode: Object.fromEntries(
-        Object.entries(byMode).map(([mode, wallpaper]) => [mode, withWebpFiles(wallpaper)])
-      ),
-    };
-  }
   if (version < 3) {
-    // Version 3: Zakim and amber replace Signal Grid, Mountain Vista and
-    // blurple as the defaults, and the theme follows the system setting.
-    // A saved blurple was the old default, so it moves to amber; any other
-    // accent was a pick and stays. Only light was a deliberate theme choice
-    // (dark was the default), so only light visitors keep a fixed theme.
+    // Version 3: amber replaces blurple as the default accent, and the theme
+    // follows the system setting. A saved blurple was the old default, so it
+    // moves to amber; any other accent was a pick and stays. Only light was a
+    // deliberate theme choice (dark was the default), so only light visitors
+    // keep a fixed theme.
     const accent = typeof state.accentColor === "string" ? state.accentColor.toUpperCase() : "";
-    const notOldDefault = (w: unknown) =>
-      !(w && typeof w === "object" && OLD_DEFAULT_WALLPAPER_IDS.has(String((w as { id?: unknown }).id)));
-    const byMode = (state.wallpaperByMode ?? {}) as Record<string, unknown>;
-    const mode = state.mode === "light" ? "light" : "dark";
     state = {
       ...state,
       accentColor: !accent || accent === BLURPLE ? AMBER : state.accentColor,
       followSystem: state.mode !== "light",
-      wallpaper: notOldDefault(state.wallpaper) ? state.wallpaper : DEFAULT_WALLPAPER_BY_MODE[mode],
-      wallpaperByMode: Object.fromEntries(Object.entries(byMode).filter(([, w]) => notOldDefault(w))),
     };
   }
   return state;
@@ -200,20 +106,56 @@ export function migrateTheme(persisted: unknown, version: number): unknown {
 type ModeState = Pick<ThemeStore, "mode" | "wallpaper" | "wallpaperByMode">;
 
 /**
- * Switch theme and restore the wallpaper the visitor last picked for it,
- * falling back to the theme default only if they never picked one. The
- * outgoing wallpaper is remembered first, so a pick that predates
- * wallpaperByMode is kept too.
+ * The wallpaper for a theme: the one on screen if it belongs to that theme,
+ * else the visitor's pick for the theme, else the same picture as the one on
+ * screen in this theme's version (a picked Pressed disc stays Pressed disc),
+ * else Zakim.
  */
+function wallpaperFor(
+  mode: "light" | "dark",
+  picks: ModeState["wallpaperByMode"],
+  onScreen: Wallpaper | null | undefined
+): Wallpaper {
+  if (onScreen?.theme === mode) return onScreen;
+  return (
+    picks[mode] ??
+    wallpapers.find((w) => w.theme === mode && w.name === onScreen?.name) ??
+    defaultWallpaperFor(mode)
+  );
+}
+
+/** Switch theme, keeping the wallpaper the visitor picked. */
 function switchMode(state: ModeState, mode: "light" | "dark"): ModeState {
-  const remembered = { ...state.wallpaperByMode };
-  if (state.wallpaper && state.wallpaper.theme === state.mode) {
-    remembered[state.mode] = state.wallpaper;
+  return {
+    mode,
+    wallpaperByMode: state.wallpaperByMode,
+    wallpaper: wallpaperFor(mode, state.wallpaperByMode, state.wallpaper),
+  };
+}
+
+/** The catalog's wallpaper for a saved value, by id. Retired or unknown: undefined. */
+function fromCatalog(saved: unknown): Wallpaper | undefined {
+  const id = (saved as { id?: unknown } | null | undefined)?.id;
+  return wallpapers.find((w) => w.id === id);
+}
+
+/**
+ * Read saved wallpapers against the catalog. Only the id is trusted, so a
+ * retired file is never requested again. A theme whose saved pick is retired
+ * or unknown gets Zakim.
+ */
+function restoreWallpapers(state: ModeState, mode: "light" | "dark"): ModeState {
+  const picks: ModeState["wallpaperByMode"] = {};
+  for (const theme of ["light", "dark"] as const) {
+    const saved = state.wallpaperByMode?.[theme];
+    if (!saved) continue;
+    const found = fromCatalog(saved);
+    picks[theme] = found?.theme === theme ? found : defaultWallpaperFor(theme);
   }
   return {
     mode,
-    wallpaperByMode: remembered,
-    wallpaper: remembered[mode] ?? defaultWallpaperFor(mode),
+    wallpaperByMode: picks,
+    wallpaper: wallpaperFor(mode, picks, fromCatalog(state.wallpaper)),
   };
 }
 
@@ -228,7 +170,7 @@ export const useThemeStore = create<ThemeStore>()(
       // Color is the default; Mono (black and white) is opt-in.
       palette: "color",
       accentColor: AMBER,
-      wallpaper: DEFAULT_WALLPAPER_BY_MODE[FIRST_MODE],
+      wallpaper: defaultWallpaperFor(FIRST_MODE),
       wallpaperByMode: {},
       wallpaperTint: null,
 
@@ -258,30 +200,25 @@ export const useThemeStore = create<ThemeStore>()(
       setWallpaper: (wallpaper) =>
         set((state) => ({
           wallpaper,
-          wallpaperByMode:
-            wallpaper.theme === "light" || wallpaper.theme === "dark"
-              ? { ...state.wallpaperByMode, [wallpaper.theme]: wallpaper }
-              : state.wallpaperByMode,
+          wallpaperByMode: { ...state.wallpaperByMode, [wallpaper.theme]: wallpaper },
         })),
 
       setWallpaperTint: (color) => set({ wallpaperTint: color }),
     }),
     {
       name: "portfolio-os-theme", // localStorage key
-      // Version 1 made color the default, version 2 moved wallpapers to WebP,
-      // version 3 made Zakim, amber and the system theme the defaults; see
-      // migrateTheme.
-      version: 3,
+      // Version 1 made color the default, version 3 made amber and the system
+      // theme the defaults (see migrateTheme). Version 4 retired the old
+      // wallpapers; merge replaces them and the bump writes that back.
+      version: 4,
       migrate: migrateTheme,
       // A visitor who follows the system gets today's system theme on load,
       // whatever was saved last time, so nothing flips after hydration.
       merge: (persisted, current) => {
         const merged = { ...current, ...(persisted as Partial<ThemeStore>) };
-        if (merged.followSystem === false) return merged;
-        const mode = systemMode();
-        return mode === merged.mode
-          ? { ...merged, followSystem: true }
-          : { ...merged, ...switchMode(merged, mode), followSystem: true };
+        const followSystem = merged.followSystem !== false;
+        const mode = followSystem ? systemMode() : merged.mode;
+        return { ...merged, ...restoreWallpapers(merged, mode), followSystem };
       },
     }
   )
