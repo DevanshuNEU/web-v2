@@ -152,11 +152,13 @@ function restoreWallpapers(state: ModeState, mode: "light" | "dark"): ModeState 
     const found = fromCatalog(saved);
     picks[theme] = found?.theme === theme ? found : defaultWallpaperFor(theme);
   }
-  return {
-    mode,
-    wallpaperByMode: picks,
-    wallpaper: wallpaperFor(mode, picks, fromCatalog(state.wallpaper)),
-  };
+  const onScreen = fromCatalog(state.wallpaper);
+  // A pick saved without the per-theme map stays its theme's pick. Zakim is
+  // the default, so it says nothing; a carried version always has a map.
+  if (onScreen && onScreen !== defaultWallpaperFor(onScreen.theme) && !Object.keys(picks).length) {
+    picks[onScreen.theme] = onScreen;
+  }
+  return { mode, wallpaperByMode: picks, wallpaper: wallpaperFor(mode, picks, onScreen) };
 }
 
 const FIRST_MODE = systemMode();

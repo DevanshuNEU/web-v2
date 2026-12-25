@@ -149,6 +149,24 @@ describe('saved choices', () => {
     expect(shown()).toBe('disc-light');
   });
 
+  it('keeps a pick saved without the per-theme map once the other theme gets its own', async () => {
+    await load({ mode: 'dark', followSystem: false, wallpaper: byId('disc-dark') });
+    const s = useThemeStore.getState();
+    s.toggleMode();
+    s.setWallpaper(byId('threads-light'));
+    s.toggleMode();
+    expect(shown()).toBe('disc-dark');
+  });
+
+  it('does not count the saved Zakim default as a pick', async () => {
+    await load({ mode: 'dark', followSystem: false, wallpaper: byId('zakim-dark'), wallpaperByMode: {} });
+    const s = useThemeStore.getState();
+    s.toggleMode();
+    s.setWallpaper(byId('disc-light'));
+    s.toggleMode();
+    expect(shown()).toBe('disc-dark');
+  });
+
   it('reads the files from the catalog, never from storage', async () => {
     const stale = { ...byId('disc-dark'), imageUrl: '/wallpapers/gone.png' };
     await load({ mode: 'dark', followSystem: false, wallpaper: stale });
