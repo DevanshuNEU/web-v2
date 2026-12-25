@@ -85,10 +85,10 @@ export interface ResultItem {
 export const results: ResultItem[] = [
   // Each caption names how honest the number is: an average, a planted set,
   // a simulation. projectMeta, resume and skills use the same framing.
-  // projectMeta.ts opencodeintel achievements: '94%', 'Average Hit@1, my
-  // 665-query eval', '14 open-source codebases, mostly function-name queries'.
-  // The project page this figure opens has the full sentence.
-  { figure: '94%',      project: 'OpenCodeIntel', caption: 'Average Hit@1, 665 queries, mostly function names', source: 'opencodeintel' },
+  // projectMeta.ts opencodeintel achievements: '94%', 'Average Hit@1, research eval',
+  // '14 open-source codebases, 665 queries'. resume.ts calls it the average
+  // Hit@1 across the 14 codebases, so the caption says "average".
+  { figure: '94%',      project: 'OpenCodeIntel', caption: 'Average Hit@1, 665 queries',      source: 'opencodeintel' },
   // projectMeta.ts overhear story: "On a 39-call golden dataset, mostly
   // synthetic, ... caught 23 of 23 planted failures".
   { figure: '23 of 23', project: 'Overhear',      caption: 'Planted failures caught, 39 mostly synthetic calls', source: 'overhear' },

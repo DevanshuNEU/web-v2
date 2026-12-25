@@ -40,8 +40,8 @@ const OUT = join(HERE, '../../src/data/sandbox/opencodeintel.json');
 // The framing the site already uses for the headline (src/data/projectMeta.ts).
 const FRAMING = {
   headline: '94%',
-  label: 'Average Hit@1, my 665-query eval',
-  detail: '14 open-source codebases, mostly function-name queries',
+  label: 'Average Hit@1, 665-query eval',
+  detail: '14 open-source codebases',
   ablation: 'a separate, smaller test (7 codebases, 212 queries) put the reranker at +8.4 points',
   reranker: 'rerankers trained on web text made code search worse',
 };

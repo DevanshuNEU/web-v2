@@ -15,9 +15,10 @@ import { DEVAI_TOOL_RULES } from '@/lib/devaiActions';
  * synthetic set, and the 47% comes from a simulation. About, Projects,
  * Resume, Skills, Spotlight and DevAI all read these data files.
  *
- * The 94% also comes from my own eval of mostly function-name queries, and
- * the +8.4 points from a separate, smaller test (212 queries, 7 codebases).
- * Neither saved per-query results.
+ * The +8.4 points comes from a separate ablation, never the 665-query eval.
+ * The short spots (resume, home figure, skills) stop there. The project
+ * story, the article and the sandbox also say the 94% queries are mostly
+ * built from function names. Neither number saved per-query results.
  */
 
 const caption = (project: string) => results.find((r) => r.project === project)!.caption;
@@ -50,10 +51,18 @@ const prose = strings({ story: Object.values(projectMeta).map((p) => p.story), R
 const writingDir = join(process.cwd(), 'src/content/writing');
 const articles = readdirSync(writingDir).map((f) => readFileSync(join(writingDir, f), 'utf8'));
 
+// The sandbox's own words, as one run of text: comments out, JSX wraps joined.
+const sandboxCopy = readFileSync(join(process.cwd(), 'src/components/sandbox/OpenCodeIntelSandbox.tsx'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\{' '\}/g, ' ')
+  .replace(/&rsquo;/g, "'")
+  .replace(/\s+/g, ' ');
+
 // Everything a visitor or DevAI can be told.
 const everything = [
   ...claims,
   ...articles,
+  sandboxCopy,
   ...strings(sandbox.source.framing),
   buildConciergeSystem(),
   DEVAI_TOOL_RULES,
@@ -61,7 +70,7 @@ const everything = [
 
 describe('honest framing of the headline numbers', () => {
   it('the About captions say average, the set, and simulated', () => {
-    expect(caption('OpenCodeIntel')).toBe('Average Hit@1, 665 queries, mostly function names');
+    expect(caption('OpenCodeIntel')).toBe('Average Hit@1, 665 queries');
     expect(caption('Overhear')).toMatch(/39 mostly synthetic calls/);
     expect(caption('CallBudget')).toMatch(/simulated/);
   });
@@ -77,21 +86,27 @@ describe('honest framing of the headline numbers', () => {
     for (const q of quotes(/94%/)) expect(q, q).toMatch(/averag/i);
   });
 
-  it('the 94% tiles keep average and the query count, the share image label too', () => {
-    const tile = metric('opencodeintel', '94%');
-    expect(tile.label).toMatch(/\b665\b/);
-    expect(tile.detail).toMatch(/mostly function-name/);
+  it('the 94% tile label keeps the query count, for the share image', () => {
+    expect(metric('opencodeintel', '94%').label).toMatch(/\b665\b/);
   });
 
-  it('every sentence that claims 94% says it is my own eval of mostly function-name queries', () => {
-    const said = [...prose, ...articles, DEVAI_TOOL_RULES.split('Examples:')[1]]
-      .flatMap(sentences)
-      .filter((s) => /\b94%/.test(s));
-    expect(said.length).toBeGreaterThan(5);
+  it('the project story says once that the queries are mostly function names', () => {
+    const story = projectMeta.opencodeintel.story.join(' ');
+    expect(story.match(/function.name/gi)).toHaveLength(1);
+    const claim = sentences(story).find((s) => /\b94%/.test(s))!;
+    expect(claim).toMatch(/\bmy own\b/);
+    expect(claim).toMatch(/mostly built from function names/);
+  });
+
+  it('the article and the sandbox say it too', () => {
+    const said = articles.flatMap(sentences).filter((s) => /\b94%/.test(s));
+    expect(said.length).toBeGreaterThan(1);
     for (const s of said) {
-      expect(s, s).toMatch(/\bmy\b/i);
+      expect(s, s).toMatch(/\bmy own\b/i);
       expect(s, s).toMatch(/mostly.*function.name/i);
     }
+    expect(sandboxCopy).toMatch(/My 94% comes from a bigger eval of my own, mostly function-name queries/);
+    expect(sandboxCopy).toMatch(/Most of these queries are generated from function names/);
   });
 
   it('the +8.4 never shares a sentence with the 665-query eval', () => {
@@ -100,14 +115,16 @@ describe('honest framing of the headline numbers', () => {
     for (const s of said) expect(s, s).not.toMatch(/\b665\b/);
   });
 
-  it('the project story and resume give the +8.4 its own 212 queries and 7 codebases', () => {
-    const said = prose.flatMap(sentences).filter((s) => /83\.7% to 92\.1%/.test(s));
+  it('the project story and resume call the +8.4 a separate ablation', () => {
+    const said = prose.flatMap(sentences).filter((s) => /8\.4\b/.test(s));
     expect(said.length).toBe(2);
-    for (const s of said) {
-      expect(s, s).toMatch(/separate, smaller test/);
-      expect(s, s).toMatch(/\b212 queries\b/);
-      expect(s, s).toMatch(/\b7 codebases\b/);
-    }
+    for (const s of said) expect(s, s).toMatch(/separate ablation/i);
+  });
+
+  it('the article and the sandbox give that ablation its 212 queries', () => {
+    expect(articles.join(' ')).toMatch(/separate, smaller test[\s\S]*212 queries/);
+    expect(sandboxCopy).toMatch(/separate, smaller test/);
+    expect(sandboxCopy).toMatch(/ablationShape\.queries\} queries/);
   });
 
   it('212 is the sum of the query sets in that test', () => {
