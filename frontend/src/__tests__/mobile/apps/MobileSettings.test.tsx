@@ -37,7 +37,6 @@ vi.mock('@/hooks/useSoundEffects', async () => {
 import MobileSettings from '@/components/apps/MobileSettings';
 import SettingsApp from '@/components/apps/SettingsApp';
 import { useThemeStore, ACCENT_COLORS, ZAKIM_WALLPAPERS } from '@/store/themeStore';
-import { wallpapers } from '@/data/wallpapers';
 import { setSoundEnabled } from '@/hooks/useSoundEffects';
 
 beforeEach(() => {
@@ -248,25 +247,15 @@ describe('MobileSettings: Palette (Color/Mono)', () => {
 });
 
 describe('MobileSettings - Wallpaper (REAL wiring)', () => {
-  it('opening Wallpaper shows the three signature wallpapers first, the rest under More', async () => {
+  it('opening Wallpaper shows the three signature wallpapers and nothing else', async () => {
     useThemeStore.setState({ wallpaper: ZAKIM_WALLPAPERS.dark });
     render(<MobileSettings />);
     await userEvent.click(screen.getByRole('button', { name: /^Wallpaper/ }));
     const signature = screen.getByTestId('wallpaper-grid-signature');
     const names = [...signature.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['Use Zakim wallpaper', 'Use Pressed disc wallpaper', 'Use 665 queries wallpaper']);
-    // More is closed while the current wallpaper is a signature one.
-    expect(screen.queryByTestId('wallpaper-grid-more')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /more wallpapers/i }));
-    expect(screen.getByTestId('wallpaper-grid-more').querySelectorAll('button').length).toBeGreaterThan(0);
-  });
-
-  it('opens More by itself when the current wallpaper lives there', async () => {
-    const more = wallpapers.find((w) => w.theme === 'dark' && w.id === 'dark-mountain')!;
-    useThemeStore.setState({ wallpaper: more });
-    render(<MobileSettings />);
-    await userEvent.click(screen.getByRole('button', { name: /^Wallpaper/ }));
-    expect(screen.getByTestId('wallpaper-grid-more')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /more wallpapers/i })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^use .+ wallpaper$/i })).toHaveLength(3);
   });
 
   it('tapping a wallpaper thumbnail updates themeStore.wallpaper', async () => {

@@ -16,8 +16,8 @@
  * moves beside the controls from 640px of column.
  *
  * Theme offers System (the default: follow the visitor's setting), Light and
- * Dark; a manual pick persists. Wallpapers lead with the three signature
- * pictures and keep the rest under More. Palette, accent (Color-gated),
+ * Dark; a manual pick persists. Wallpapers are the three signature pictures.
+ * Palette, accent (Color-gated),
  * sound effects and the analytics opt-out write to their stores as before.
  *
  * Animation contract (shared with AboutMeApp / ResumeApp): content reveals
@@ -47,7 +47,7 @@ import React, {
 } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
-import { Check, CaretRight } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTheme, ACCENT_COLORS } from '@/store/themeStore';
 import type { Wallpaper } from '@/store/themeStore';
@@ -55,9 +55,7 @@ import { useAnalyticsStore } from '@/store/analyticsStore';
 import { useOSStore } from '@/store/osStore';
 import { useIsMono } from '@/hooks/usePalette';
 import {
-  groupWallpapersForTheme,
-  isSignatureWallpaper,
-  wallpaperStill,
+  getWallpapersForTheme,
   wallpaperSwatch,
 } from '@/data/wallpapers';
 import { hexToRgb, inkOn, triple } from '@/lib/accent';
@@ -407,7 +405,6 @@ function WallpaperThumb({
   onSelect: (wp: Wallpaper) => void;
 }) {
   const mono = useIsMono();
-  const still = wallpaperStill(wp);
   return (
     <button
       type="button"
@@ -421,11 +418,7 @@ function WallpaperThumb({
                     ${selected ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'ring-1 ring-border [@media(hover:hover)and(pointer:fine)]:group-hover:ring-text-secondary'}`}
         style={{ aspectRatio: '16/10', filter: mono ? 'grayscale(1)' : undefined }}
       >
-        {still ? (
-          <Image src={still} alt="" fill sizes="(min-width: 1200px) 320px, 240px" className="object-cover" />
-        ) : (
-          <span className="absolute inset-0" style={{ background: wallpaperSwatch(wp) }} />
-        )}
+        <Image src={wp.thumbnail} alt="" fill sizes="(min-width: 1200px) 320px, 240px" className="object-cover" />
 
         {selected && (
           <span
@@ -438,7 +431,6 @@ function WallpaperThumb({
       </span>
       <span className="flex items-baseline gap-1.5 truncate text-ui">
         <span className={`truncate ${selected ? 'font-medium text-text' : 'text-text-secondary'}`}>{wp.name}</span>
-        {wp.type === 'animated' && <span className="text-text-secondary">, live</span>}
       </span>
     </button>
   );
@@ -463,10 +455,7 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
   } = useTheme();
   const { pinged, ping } = useAppliedPulse(reduced);
 
-  const { signature, more } = groupWallpapersForTheme(mode);
-  // More starts open when the current wallpaper lives there, so the pick is
-  // never hidden.
-  const [moreOpen, setMoreOpen] = useState(() => !!wallpaper && !isSignatureWallpaper(wallpaper));
+  const signature = getWallpapersForTheme(mode);
 
   // No toasts here: the whole screen changes, and the row says "Applied".
   const themeChoice: ThemeChoice = followSystem ? 'system' : mode;
@@ -604,8 +593,8 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
         </div>
       </div>
 
-      {/* Wallpaper: the three signature pictures, then everything else
-          behind More. Grids add columns as the window grows. */}
+      {/* Wallpaper: the three signature pictures. The grid adds a column as
+          the window grows. */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <div className="flex items-baseline gap-3">
@@ -614,7 +603,6 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
           </div>
           <span className="text-ui text-text-secondary">
             {wallpaper?.name ?? 'None'}
-            {wallpaper?.type === 'animated' && ', live'}
           </span>
         </div>
 
@@ -624,35 +612,6 @@ function AppearanceBody({ reduced }: { reduced: boolean | null }) {
           ))}
         </div>
 
-        {more.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => setMoreOpen((open) => !open)}
-              aria-expanded={moreOpen}
-              aria-controls="settings-more-wallpapers"
-              className="inline-flex min-h-[32px] items-center gap-1.5 self-start rounded-md text-ui font-medium text-text-secondary hover:text-text"
-            >
-              <CaretRight
-                size={16}
-                aria-hidden
-                className={`transition-transform duration-fast ease-out ${moreOpen ? 'rotate-90' : ''}`}
-              />
-              More
-            </button>
-            {moreOpen && (
-              <div
-                id="settings-more-wallpapers"
-                className="grid grid-cols-2 gap-4 [@container(min-width:420px)]:grid-cols-3 [@container(min-width:720px)]:grid-cols-4"
-                data-testid="wallpaper-grid-more"
-              >
-                {more.map((wp) => (
-                  <WallpaperThumb key={wp.id} wp={wp} selected={wallpaper?.id === wp.id} onSelect={handleWallpaper} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
