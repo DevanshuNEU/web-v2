@@ -36,3 +36,9 @@ export const useHandoffStore = create<HandoffStore>((set) => ({
   pendingGame: null,
   setPendingGame: (pendingGame) => set({ pendingGame }),
 }));
+
+/**
+ * A game request dies with the Arcade it was for: closed while still loading,
+ * it must not steer the next ordinary open.
+ */
+export const forgetGameRequest = () => useHandoffStore.setState({ pendingGame: null });

@@ -28,7 +28,8 @@ const LIVELY = 2.6;
 
 function bestOf(card: GameCard, isMobile: boolean): number {
   // Light the Bridge keeps code and sentence bests apart; show this device's.
-  if (card.id === 'bridge') return readBest(isMobile ? 'prose' : 'code') || readBest(isMobile ? 'code' : 'prose');
+  // A phone shows the old code best until a sentence run sets its own.
+  if (card.id === 'bridge') return isMobile ? readBest('prose') || readBest('code') : readBest('code');
   return bestScore(card.hsKey);
 }
 

@@ -28,7 +28,7 @@ beforeEach(() => {
   localStorage.clear();
   useOSStore.setState({ windows: [], activeWindowId: null, nextZIndex: 1000, windowCounter: 1, isBooted: true });
   useDeepLinkStore.setState({ items: {} });
-  useHandoffStore.setState({ pendingProject: null, pendingPost: null, pendingPath: null });
+  useHandoffStore.setState({ pendingProject: null, pendingPost: null, pendingPath: null, pendingGame: null });
   useMobileStore.setState({ locked: false, openAppType: null, openApps: [] });
   const spy = vi.spyOn(window.history, 'pushState');
   pushes = () => spy.mock.calls.length;
@@ -193,5 +193,41 @@ describe('phone', () => {
     await landed;
     expect(useMobileStore.getState().openAppType).toBe('games');
     expect(url()).toBe('/?app=arcade');
+  });
+
+  it('asks the Arcade for the same game on Forward', async () => {
+    stop = startPhoneSync({ handleLoad: true });
+    useMobileStore.setState({ locked: false });
+    useMobileStore.getState().openApp('games');
+    useDeepLinkStore.getState().setItem('games', 'amber-line');
+    expect(url()).toBe('/?app=arcade&game=amber-line');
+
+    let landed = popped();
+    window.history.back();
+    await landed;
+    useMobileStore.getState().closeAppFromPopstate();
+
+    landed = popped();
+    window.history.forward();
+    await landed;
+    expect(useHandoffStore.getState().pendingGame).toBe('amber-line');
+  });
+});
+
+describe('a game request whose Arcade closes before loading it', () => {
+  it('is dropped with the desktop window', () => {
+    useHandoffStore.getState().setPendingGame('amber-line');
+    useOSStore.getState().openWindow('games');
+    useOSStore.getState().closeWindow(useOSStore.getState().windows[0].id);
+    expect(useHandoffStore.getState().pendingGame).toBeNull();
+  });
+
+  it('is dropped with the phone app, by Done or by Back', () => {
+    for (const close of ['closeApp', 'closeAppFromPopstate'] as const) {
+      useHandoffStore.getState().setPendingGame('amber-line');
+      useMobileStore.getState().openApp('games');
+      useMobileStore.getState()[close]();
+      expect(useHandoffStore.getState().pendingGame).toBeNull();
+    }
   });
 });

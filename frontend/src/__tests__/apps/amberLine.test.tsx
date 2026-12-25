@@ -156,6 +156,17 @@ describe('Amber Line, playing', () => {
     expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('stops drawing once the crash has played out', () => {
+    const root = open();
+    fireEvent.keyDown(root, { key: ' ' });
+    wait(8000);
+    expect(title()).not.toBeNull();
+    wait(2000);
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    wait(500);
+    expect(frames).not.toHaveBeenCalled();
+  });
+
   it('runs into the wall, says so, and starts again from Space', () => {
     const root = open();
     fireEvent.keyDown(root, { key: ' ' });

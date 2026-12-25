@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAnalyticsStore } from '@/store/analyticsStore';
+import { forgetGameRequest } from '@/store/handoffStore';
 import type { AppType } from '../../../shared/types';
 
 /**
@@ -149,6 +150,7 @@ export const useMobileStore = create<MobileStore>((set) => ({
     set((state) => {
       const target = appType ?? state.openAppType;
       if (!target) return state;
+      if (target === 'games') forgetGameRequest();
       const remaining = state.openApps.filter((a) => a !== target);
       const newOpenAppType =
         state.openAppType === target ? null : state.openAppType;
@@ -167,6 +169,7 @@ export const useMobileStore = create<MobileStore>((set) => ({
       historyEntries = 0;
       if (!state.openAppType) return state;
       const target = state.openAppType;
+      if (target === 'games') forgetGameRequest();
       analytics().trackAppClose(target);
       return {
         openApps: state.openApps.filter((a) => a !== target),

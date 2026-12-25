@@ -43,6 +43,26 @@ describe('Light the Bridge', () => {
     expect(screen.getByText('Tap the card and type. The clock starts on your first key.')).toBeInTheDocument();
   });
 
+  it('keeps Back on a short landscape phone until the keyboard is in use', () => {
+    vi.stubGlobal('visualViewport', { height: 260, scale: 1, offsetTop: 0, addEventListener: () => {}, removeEventListener: () => {} });
+    render(<BridgeGame onBack={() => {}} isMobile />);
+    const back = () => screen.queryByRole('button', { name: 'Back to arcade' });
+    expect(back()).toBeInTheDocument();
+    act(() => { field().focus(); });
+    expect(back()).not.toBeInTheDocument();
+    act(() => { field().blur(); });
+    expect(back()).toBeInTheDocument();
+  });
+
+  it('shows the new best in the bar even when storage is blocked', () => {
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    render(<BridgeGame onBack={() => {}} isMobile={false} />);
+    expect(screen.queryByText('Best')).not.toBeInTheDocument();
+    typeLine(LINES.code[0].text);
+    expect(screen.getByText('Best')).toBeInTheDocument();
+    blocked.mockRestore();
+  });
+
   it('has autocorrect and autocapitalize off', () => {
     render(<BridgeGame onBack={() => {}} isMobile />);
     expect(field()).toHaveAttribute('autocorrect', 'off');

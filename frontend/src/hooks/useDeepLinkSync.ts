@@ -295,6 +295,8 @@ export function startPhoneSync({ handleLoad }: { handleLoad: boolean }): () => v
       const link = parseDeepLink(window.location.search);
       if (link) {
         syncPhoneHistory(e.state);
+        // The Arcade forgot its game when it closed, so ask for it again.
+        if (link.app === 'games') handOff(link);
         useMobileStore.setState(s => ({
           openAppType: link.app,
           openApps: [link.app, ...s.openApps.filter(a => a !== link.app)],

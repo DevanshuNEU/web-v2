@@ -38,6 +38,17 @@ describe('Arcade launcher', () => {
     expect(screen.getByRole('button', { name: /Amber Line/ })).not.toHaveTextContent('Best');
   });
 
+  it('keeps a phone sentence best off the computer, and shows the old Type Racer best until there is one', () => {
+    localStorage.setItem('devos-bridge-prose-hs', '90');
+    const desk = render(<GamesApp variant="desktop" />);
+    expect(screen.getByRole('button', { name: /Light the Bridge/ })).not.toHaveTextContent('Best');
+    desk.unmount();
+    localStorage.removeItem('devos-bridge-prose-hs');
+    localStorage.setItem('devos-typeracer-hs', '64');
+    render(<GamesApp variant="mobile" />);
+    expect(screen.getByRole('button', { name: /Light the Bridge/ })).toHaveTextContent('Best 64 WPM');
+  });
+
   it('opens the leaderboards with a tab per game and returns focus to the row on Back', async () => {
     render(<GamesApp variant="mobile" />);
     await userEvent.click(screen.getByRole('button', { name: /Leaderboards/ }));

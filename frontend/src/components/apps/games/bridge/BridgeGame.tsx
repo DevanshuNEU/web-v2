@@ -19,7 +19,7 @@ import { useKeyboardInset } from '../scene/useKeyboardInset';
 import { useSceneCanvas, type SceneFrame } from '../scene/useSceneCanvas';
 import {
   accuracy, elapsed, finalWpm, ghostProgress, keyCount, liveWpm, newRun, pauseRun, pressKey,
-  readBest, readGhost, saveRun, type Ghost, type Mode, type Run,
+  readBest, readGhost, saveRun, MAX_WPM, type Ghost, type Mode, type Run,
 } from './run';
 import { LINES } from './snippets';
 import { paintBridge, paintLive, paintStill, sceneLayout, type SceneLayout } from './scene';
@@ -101,7 +101,9 @@ export default function BridgeGame({ onBack, isMobile }: { onBack: () => void; i
   const [size, setSize] = useState({ w: 0, h: 0, card: 170 });
   const compact = size.h > 0 && size.h < 300;
   // A phone on its side with the keyboard up: the game's own bar steps aside too.
-  const tight = isMobile && inset.seen > 0 && inset.seen < 280;
+  // Without the field in use there is no keyboard, and Back has to stay.
+  const [typing, setTyping] = useState(false);
+  const tight = isMobile && typing && inset.seen > 0 && inset.seen < 280;
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -231,7 +233,8 @@ export default function BridgeGame({ onBack, isMobile }: { onBack: () => void; i
     const wpm = finalWpm(done.keys, ms);
     const rivalNow = rivalRef.current;
     saveRun(mode, lines[index].id, wpm, done.times);
-    setBest(b => Math.max(b, readBest(mode)));
+    // From the run itself: with storage blocked there is nothing to read back.
+    if (wpm <= MAX_WPM) setBest(b => Math.max(b, wpm));
     setResult({ wpm, acc: accuracy(done.keys, done.misses), seconds: (ms / 1000).toFixed(1), versus: versusBest(wpm, rivalNow) });
     doneAt.current = performance.now() / 1000;
     tones.rise();
@@ -343,8 +346,8 @@ export default function BridgeGame({ onBack, isMobile }: { onBack: () => void; i
               onChar={onChar}
               onReject={() => setNotice('rejected')}
               onEscape={() => load(index)}
-              onBlur={pause}
-              onFocus={() => setNotice(n => (n === 'paused' ? null : n))}
+              onBlur={() => { setTyping(false); pause(); }}
+              onFocus={() => { setTyping(true); setNotice(n => (n === 'paused' ? null : n)); }}
             />
           </div>
 

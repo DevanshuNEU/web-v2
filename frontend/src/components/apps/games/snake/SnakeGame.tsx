@@ -38,6 +38,7 @@ const SPEED_KEY = 'devos-snake-speed';
 const SPEED_ORDER: SnakeSpeed[] = ['chill', 'classic', 'fast'];
 /** The crash plays out before the panel covers it. */
 const PANEL_DELAY_MS = 700;
+const SETTLE_MS = 1300;
 
 type Status = 'idle' | 'playing' | 'paused' | 'over';
 
@@ -270,7 +271,15 @@ export default function SnakeGame({ onBack, isMobile }: { onBack: () => void; is
     }
   }, [reduced]);
 
-  const animate = status === 'playing' || (!reduced && status !== 'paused');
+  // The crash plays out in about a second. After that nothing moves, so stop drawing.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    if (status !== 'over') return;
+    const t = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [status]);
+  const animate = status === 'playing' || (!reduced && status !== 'paused' && !(status === 'over' && settled));
   const { canvasRef, redraw } = useSceneCanvas(draw, animate);
   useEffect(() => { redraw(); }, [redraw, status, score, themeKey, reduced]);
 
