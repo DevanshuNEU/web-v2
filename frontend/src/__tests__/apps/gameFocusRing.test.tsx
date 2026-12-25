@@ -11,7 +11,7 @@ import { stubCanvas } from '../setup/canvas';
 import PlatformerGame from '@/components/apps/games/platformer/PlatformerGame';
 import SnakeGame from '@/components/apps/games/snake/SnakeGame';
 import StackerGame from '@/components/apps/games/stacker/StackerGame';
-import TetrisGame from '@/components/apps/games/tetris/TetrisGame';
+import BridgeGame from '@/components/apps/games/bridge/BridgeGame';
 
 beforeEach(() => {
   stubCanvas();
@@ -23,7 +23,7 @@ describe('game roots do not draw the site focus ring while played', () => {
     ['platformer-root', PlatformerGame],
     ['snake-root', SnakeGame],
     ['stacker-root', StackerGame],
-    ['tetris-root', TetrisGame],
+    ['bridge-root', BridgeGame],
   ] as const)('%s opts out of the ring', (id, Game) => {
     const { getByTestId } = render(<Game onBack={() => {}} isMobile={false} />);
     expect(getByTestId(id)).toHaveAttribute('data-no-focus-ring');

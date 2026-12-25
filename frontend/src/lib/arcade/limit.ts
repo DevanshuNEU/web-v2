@@ -6,7 +6,7 @@
  * so guessing the crown code never uses up a player's score posts.
  */
 
-// Rounds of Aura Tower can be 15 seconds and two people may share one
+// Rounds of Topping Out can be 15 seconds and two people may share one
 // network, so this allows a post every 15 seconds on average.
 export const SUBMITS_PER_WINDOW = 40;
 export const WINDOW_MS = 10 * 60 * 1000;

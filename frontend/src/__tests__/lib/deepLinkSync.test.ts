@@ -80,7 +80,8 @@ describe('desktopLink and phoneLink', () => {
   it('names the active window and its item', () => {
     const windows = [win('projects-1', 'projects'), win('games-2', 'games')];
     expect(desktopLink(windows, 'projects-1', { projects: 'saar' })).toEqual({ app: 'projects', item: 'saar' });
-    expect(desktopLink(windows, 'games-2', { games: 'x' })).toEqual({ app: 'games' });
+    expect(desktopLink(windows, 'games-2', { games: 'sigma-snake' })).toEqual({ app: 'games', item: 'sigma-snake' });
+    expect(desktopLink([win('contact-3', 'contact')], 'contact-3', { contact: 'x' })).toEqual({ app: 'contact' });
     expect(desktopLink(windows, 'projects-1', { projects: null })).toEqual({ app: 'projects' });
   });
 

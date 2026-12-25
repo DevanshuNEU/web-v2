@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { appRegistry, getAppLabel } from '@/lib/appRegistry';
+import { forgetGameRequest } from '@/store/handoffStore';
 import { fitWindow, type WindowBounds } from '@/lib/windowGeometry';
 import type { WindowState, AppType } from '../../../shared/types';
 
@@ -91,6 +92,7 @@ export const useOSStore = create<OSStore>()(
   },
 
   closeWindow: (windowId: string) => {
+    if (get().windows.find(w => w.id === windowId)?.appType === 'games') forgetGameRequest();
     set(state => {
       const remainingWindows = state.windows.filter(w => w.id !== windowId);
       const newActiveId =

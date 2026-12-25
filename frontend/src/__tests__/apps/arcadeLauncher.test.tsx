@@ -18,12 +18,12 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('Arcade launcher', () => {
-  it('lists the five games, the platformer first, then the leaderboards', () => {
+  it('lists the four games, the platformer first, then the leaderboards', () => {
     render(<GamesApp variant="mobile" />);
     const rows = screen.getAllByTestId('index-row').map(r => r.querySelector('.font-display')?.textContent);
-    expect(rows).toEqual(['Main Character', 'Sigma Snake', 'Aura Tower', 'Tetris', 'Type Racer']);
+    expect(rows).toEqual(['Main Character', 'Light the Bridge', 'Amber Line', 'Topping Out']);
     expect(screen.getByRole('button', { name: /Leaderboards/ })).toBeInTheDocument();
-    expect(screen.getByText('Five small games.')).toBeInTheDocument();
+    expect(screen.getByText('Four games, one night in Boston.')).toBeInTheDocument();
   });
 
   it('leaves the controls to each game, so the list shows no instructions', () => {
@@ -34,18 +34,29 @@ describe('Arcade launcher', () => {
   it('shows the best score saved on this device', () => {
     localStorage.setItem('devos-stacker-hs', '27');
     render(<GamesApp variant="mobile" />);
-    expect(screen.getByText('27')).toBeInTheDocument();
-    expect(screen.getByText('Your best')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Topping Out/ })).toHaveTextContent('Best 27 floors');
+    expect(screen.getByRole('button', { name: /Amber Line/ })).not.toHaveTextContent('Best');
+  });
+
+  it('keeps a phone sentence best off the computer, and shows the old Type Racer best until there is one', () => {
+    localStorage.setItem('devos-bridge-prose-hs', '90');
+    const desk = render(<GamesApp variant="desktop" />);
+    expect(screen.getByRole('button', { name: /Light the Bridge/ })).not.toHaveTextContent('Best');
+    desk.unmount();
+    localStorage.removeItem('devos-bridge-prose-hs');
+    localStorage.setItem('devos-typeracer-hs', '64');
+    render(<GamesApp variant="mobile" />);
+    expect(screen.getByRole('button', { name: /Light the Bridge/ })).toHaveTextContent('Best 64 WPM');
   });
 
   it('opens the leaderboards with a tab per game and returns focus to the row on Back', async () => {
     render(<GamesApp variant="mobile" />);
     await userEvent.click(screen.getByRole('button', { name: /Leaderboards/ }));
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['Main Character', 'Endless', 'Sigma Snake', 'Aura Tower', 'This week', 'All time']);
+    expect(tabs.map(t => t.textContent)).toEqual(['Main Character', 'Endless', 'Amber Line', 'Topping Out', 'This week', 'All time']);
     expect(await screen.findByText('No scores this week yet.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Aura Tower' }));
-    expect(screen.getByRole('tab', { name: 'Aura Tower' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Topping Out' }));
+    expect(screen.getByRole('tab', { name: 'Topping Out' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Back to arcade' }));
     expect(await screen.findByRole('button', { name: /Leaderboards/ })).toHaveFocus();
   });
@@ -132,30 +143,40 @@ describe('useGameLoop', () => {
   });
 });
 
-describe('Sigma Snake, a full round', () => {
-  it('starts, crashes into the wall, shows a fail line and the leaderboard card', async () => {
+describe('Amber Line, a full round', () => {
+  // jsdom lays nothing out, and the scene waits for a box before it moves.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('starts, crashes into the wall, says so and shows the leaderboard card', async () => {
     render(<GamesApp variant="mobile" />);
-    await userEvent.click(screen.getByText('Sigma Snake'));
-    expect(await screen.findByRole('heading', { name: 'Sigma Snake' })).toBeInTheDocument();
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
-    expect(screen.getByRole('button', { name: 'Sound off' })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]);
+    await userEvent.click(screen.getByText('Amber Line'));
+    expect(await screen.findByRole('heading', { name: 'Amber Line' })).toBeInTheDocument();
+    const realTimeout = globalThis.setTimeout;
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+    // The scene's loop started on a real frame; let it land so the next one is faked.
+    await act(() => new Promise(done => { realTimeout(done, 60); }));
+    expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Start the line' }));
     // Chill speed: 220ms a move from x = 10 heading right, the wall is 10 moves away.
     await act(async () => { vi.advanceTimersByTime(4000); });
-    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run it again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'See the board' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/Game over/);
+    expect(screen.getByRole('status')).toHaveTextContent(/Run over/);
   });
 
   it('pauses when she switches apps', async () => {
     render(<GamesApp variant="mobile" />);
-    await userEvent.click(screen.getByText('Sigma Snake'));
-    await screen.findByRole('heading', { name: 'Sigma Snake' });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]);
+    await userEvent.click(screen.getByText('Amber Line'));
+    await screen.findByRole('heading', { name: 'Amber Line' });
+    fireEvent.click(screen.getByRole('button', { name: 'Start the line' }));
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
-    expect(screen.getByRole('heading', { name: 'Paused' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Holding at the platform.' })).toBeInTheDocument();
   });
 });
 
@@ -173,13 +194,18 @@ describe('TouchButton when the browser refuses pointer capture', () => {
 describe('Arcade launcher: Main Character is the featured game', () => {
   it('starts its story where Chapter 1 does, in Austin', () => {
     render(<GamesApp variant="desktop" />);
-    expect(screen.getByText('Four chapters, from a night run across Austin to Boston.')).toBeInTheDocument();
+    expect(screen.getByText('Austin to Boston, four chapters.')).toBeInTheDocument();
   });
 
-  it('marks the first game as featured and the rest as the grid', () => {
+  it('moves between the places with the arrow keys and opens one with Enter', async () => {
     render(<GamesApp variant="desktop" />);
-    const rows = screen.getAllByTestId('index-row');
-    expect(rows[0]).toHaveAttribute('data-featured', 'true');
-    expect(rows.slice(1).every(r => r.getAttribute('data-featured') === 'false')).toBe(true);
+    const places = screen.getAllByTestId('index-row');
+    places[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(places[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(places[3]).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(await screen.findByTestId('bridge-root')).toBeInTheDocument();
   });
 });

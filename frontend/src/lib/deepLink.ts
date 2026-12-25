@@ -3,6 +3,7 @@
  *
  *   /?app=projects&item=overhear       Projects, on Overhear
  *   /?app=writing&post=rerankers-...   Writing, on that post
+ *   /?app=arcade&game=light-the-bridge the Arcade, on that game
  *   /?app=arcade                       any app, by its short name
  *
  * Pure module, no DOM: the desktop and phone sync hooks, the window's Copy
@@ -11,7 +12,7 @@
  *
  * Items use the public slug, the one in the plain page's URL
  * (/projects/saar, not the projectMeta key "lco"). Apps that have no items
- * ignore an item param.
+ * ignore an item param. In the Arcade the item is a game.
  *
  * Parsing is forgiving: `app` takes a short name or the AppType itself,
  * `item`, `post` and `project` all mean the item, and the audit's form
@@ -22,6 +23,7 @@
 import type { AppType } from '../../../shared/types';
 import { projectMeta } from '@/data/projectMeta';
 import { getPostBySlug } from '@/data/posts';
+import { gameBySlug } from '@/components/apps/games/registry';
 
 export interface DeepLink {
   app: AppType;
@@ -57,7 +59,18 @@ const ALIAS_TO_APP: Record<string, AppType> = Object.fromEntries([
 const ITEM_KEY: Partial<Record<AppType, string>> = {
   projects: 'item',
   writing: 'post',
+  games: 'game',
 };
+
+/**
+ * Names from games that have been replaced or taken down, so old links still
+ * land somewhere: Type Racer became Light the Bridge, Tetris is gone.
+ */
+const OLD_GAME_SLUGS: Record<string, string> = {
+  typeracer: 'light-the-bridge',
+  'type-racer': 'light-the-bridge',
+};
+const OLD_GAME_APPS = ['typeracer', 'type-racer', 'tetris'];
 
 /** Apps whose items are addressable. */
 export function appHasItems(app: AppType): boolean {
@@ -82,6 +95,7 @@ export function projectSlugFromKey(key: string): string | null {
 export function isKnownItem(app: AppType, item: string): boolean {
   if (app === 'projects') return projectKeyFromSlug(item) !== null;
   if (app === 'writing') return getPostBySlug(item) !== null;
+  if (app === 'games') return gameBySlug(item) !== undefined;
   return false;
 }
 
@@ -106,7 +120,7 @@ export function parseDeepLink(search: string | URLSearchParams): DeepLink | null
   const params = typeof search === 'string' ? new URLSearchParams(search) : search;
   let appParam = params.get('app');
   // || not ??: an empty key ("item=&post=x") should fall through to the next.
-  let itemParam = params.get('item') || params.get('post') || params.get('project') || null;
+  let itemParam = params.get('item') || params.get('post') || params.get('project') || params.get('game') || null;
 
   // The audit's form: ?open=projects/overhear
   const open = params.get('open');
@@ -116,9 +130,16 @@ export function parseDeepLink(search: string | URLSearchParams): DeepLink | null
     itemParam = itemParam ?? (i || null);
   }
 
+  const name = appParam?.toLowerCase() ?? '';
+  if (OLD_GAME_APPS.includes(name)) {
+    const slug = OLD_GAME_SLUGS[name];
+    return slug ? { app: 'games', item: slug } : { app: 'games' };
+  }
+
   const app = appFromAlias(appParam);
   if (!app) return null;
-  const item = itemParam?.toLowerCase();
+  let item = itemParam?.toLowerCase();
+  if (app === 'games' && item) item = OLD_GAME_SLUGS[item] ?? item;
   if (item && SLUG.test(item) && appHasItems(app) && isKnownItem(app, item)) {
     return { app, item };
   }

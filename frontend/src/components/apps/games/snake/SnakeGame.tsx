@@ -1,38 +1,71 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+/**
+ * Amber Line: an amber night train picks up riders in Boston, and each rider
+ * adds a car. The rules are Snake (logic.ts); ride.ts adds the ring around
+ * the waiting rider, and scene.ts draws the city.
+ *
+ * Keys are handled on the focused game root only, so arrow keys and Space keep
+ * working in every other window.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Pause } from 'lucide-react';
-import { useIsMono } from '@/hooks/usePalette';
 import { useSwipe } from '@/hooks/useSwipe';
-import { Hairline, MetaLabel } from '@/components/editorial';
-import { bestScore, FUN, isButtonTarget, leftRoot, GameHeader, OverlayButton, GameOverlay, ControlsHint, GameStatus } from '../shared/chrome';
-import { arcadeTheme } from '../shared/theme';
-import { drawCreature, creature, type CreatureId } from '../shared/cast';
-import { Juice } from '../shared/juice';
-import { hype, comboTier } from '../shared/slang';
-import { sfx, buzz } from '../shared/sound';
-import { SoundToggle } from '../shared/TouchButton';
+import { BoardSheet } from '../leaderboard/Leaderboard';
 import { useRun } from '../leaderboard/useRun';
-import { RunResult, BoardSheet } from '../leaderboard/Leaderboard';
-import { SNAKE_GRID, SNAKE_SPEEDS, createSnake, enqueueTurn, step, tickMs } from './logic';
-import type { Dir, SnakeSpeed, SnakeState } from './logic';
+import { layer } from '../scene/draw';
+import { createParticles } from '../scene/particles';
+import SceneHeader from '../scene/SceneHeader';
+import PanelResult from '../scene/PanelResult';
+import ScenePanel, { PanelButton } from '../scene/ScenePanel';
+import { tones } from '../scene/tones';
+import { useAutoPause } from '../scene/useAutoPause';
+import { useSceneCanvas, type SceneFrame } from '../scene/useSceneCanvas';
+import { useSceneColors } from '../scene/useSceneColors';
+import { bestScore, isButtonTarget } from '../shared/chrome';
+import { buzz } from '../shared/sound';
+import { SNAKE_SPEEDS, tickMs, type Dir, type SnakeSpeed } from './logic';
+import { RING_SECONDS, advance, attract, newRide, posedRide, turn, type Crash, type Ride, type RideEvent } from './ride';
+import {
+  drawCallout, drawRider, drawTrail, drawTrain, paintMap, px, py, sceneLayout, trainSprites,
+  type Layout, type Sprites,
+} from './scene';
+import { carPoses } from './track';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SNAKE - keys are handled on the focused game root only, so arrow keys and
-// Space keep working in every other window (they used to be captured globally).
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Snake rules live in games/snake/logic.ts (pure, unit tested). This view owns
-// the loop, the input and the drawing.
-//
-// Sigma Snake: the food is a rotating cast of meme snacks, eating two within
-// COMBO_WINDOW keeps a combo going (the hype words get louder), and at a
-// combo of 3 the snake puts its sunglasses on.
-const FOOD_CAST: CreatureId[] = ['croissant', 'mango', 'toaster', 'bean', 'pebble', 'frog', 'capy'];
-const COMBO_WINDOW = 2.4;
+const BEST_KEY = 'devos-snake-hs';
 const SPEED_KEY = 'devos-snake-speed';
 const SPEED_ORDER: SnakeSpeed[] = ['chill', 'classic', 'fast'];
+/** The crash plays out before the panel covers it. */
+const PANEL_DELAY_MS = 700;
+const SETTLE_MS = 1300;
+
+type Status = 'idle' | 'playing' | 'paused' | 'over';
+
+interface Result {
+  /** Null when the player ended the run from the pause panel. */
+  crash: Crash | null;
+  streak: number;
+  newBest: boolean;
+}
+
+const HEADLINES: Record<Crash | 'ended', string> = {
+  wall: 'The wall was there first.',
+  train: 'You ran into your own train.',
+  ended: 'You ended the run.',
+};
+
+const KEYS: Record<string, Dir> = {
+  ArrowUp: 'UP', w: 'UP', W: 'UP', ArrowDown: 'DOWN', s: 'DOWN', S: 'DOWN',
+  ArrowLeft: 'LEFT', a: 'LEFT', A: 'LEFT', ArrowRight: 'RIGHT', d: 'RIGHT', D: 'RIGHT',
+};
+
+const riders = (n: number) => `${n} ${n === 1 ? 'rider' : 'riders'}`;
+
+/** The sentences under the big number: "Best streak 4. A new best." */
+function summary({ streak, newBest }: Result): string {
+  return [streak > 1 && `Best streak ${streak}.`, newBest && 'A new best.'].filter(Boolean).join(' ');
+}
 
 function readSpeed(isMobile: boolean): SnakeSpeed {
   const fallback: SnakeSpeed = isMobile ? 'chill' : 'classic';
@@ -45,29 +78,21 @@ function readSpeed(isMobile: boolean): SnakeSpeed {
   }
 }
 
-// Chill / Classic / Fast. Real radios, so arrow keys move between them and a
-// screen reader hears "Speed, Chill, selected".
+/** Real radios, so arrow keys move between them and a screen reader hears the choice. */
 function SpeedPicker({ value, onChange }: { value: SnakeSpeed; onChange: (s: SnakeSpeed) => void }) {
   return (
-    <fieldset className="flex flex-col items-center gap-2">
+    <fieldset>
       <legend className="sr-only">Speed</legend>
-      <div className="flex border border-border">
-        {SPEED_ORDER.map((s) => (
+      <div className="flex gap-0.5 rounded-[8px] border border-border p-0.5">
+        {SPEED_ORDER.map(s => (
           <label
             key={s}
-            className={`relative flex min-h-11 min-w-[4.5rem] cursor-pointer items-center justify-center px-3 text-sm
-                        transition-colors duration-150 ease-out has-[:focus-visible]:outline has-[:focus-visible]:outline-2
-                        has-[:focus-visible]:outline-offset-[-2px]
-                        ${value === s ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
+            className={`relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[6px] px-3 text-ui
+                        transition-colors duration-fast ease-out has-[:focus-visible]:outline has-[:focus-visible]:outline-2
+                        has-[:focus-visible]:outline-accent
+                        ${value === s ? 'bg-text/[0.08] font-semibold text-text' : 'text-text-secondary hover:bg-text/[0.04] hover:text-text'}`}
           >
-            <input
-              type="radio"
-              name="snake-speed"
-              value={s}
-              checked={value === s}
-              onChange={() => onChange(s)}
-              className="sr-only"
-            />
+            <input type="radio" name="snake-speed" value={s} checked={value === s} onChange={() => onChange(s)} className="sr-only" />
             {SNAKE_SPEEDS[s].label}
           </label>
         ))}
@@ -77,410 +102,369 @@ function SpeedPicker({ value, onChange }: { value: SnakeSpeed; onChange: (s: Sna
 }
 
 export default function SnakeGame({ onBack, isMobile }: { onBack: () => void; isMobile: boolean }) {
-  const mono = useIsMono();
-  const reduced = useReducedMotion();
-  const [cellSize, setCellSize] = useState(18);
-  const [status, setStatus] = useState<'idle' | 'playing' | 'paused' | 'over'>('idle');
-  const [score, setScore] = useState(0);
-  const [best, setBest] = useState(() => bestScore('devos-snake-hs'));
-  const [speed, setSpeedState] = useState<SnakeSpeed>(() => readSpeed(isMobile));
-  const rootRef      = useRef<HTMLDivElement>(null);
-  const canvasRef    = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const gameRef      = useRef<SnakeState>(createSnake());
-  const speedRef     = useRef(speed);
-  const statusRef    = useRef<'idle' | 'playing' | 'paused' | 'over'>('idle');
-  const juiceRef     = useRef(new Juice(false));
-  const comboRef     = useRef({ n: 0, lastAt: -10, clock: 0 });
-  const [failLine, setFailLine] = useState('Cooked.');
-  const [showBoard, setShowBoard] = useState(false);
-  const run = useRun('snake');
-  useEffect(() => { juiceRef.current.reduced = !!reduced; }, [reduced]);
+  const reduced = useReducedMotion() === true;
+  const { colors, mono, key: themeKey } = useSceneColors();
 
-  useEffect(() => { statusRef.current = status; }, [status]);
-  useEffect(() => { speedRef.current = speed; }, [speed]);
+  const [status, setStatus] = useState<Status>('idle');
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState(() => bestScore(BEST_KEY));
+  const [speed, setSpeedState] = useState<SnakeSpeed>(() => readSpeed(isMobile));
+  const [result, setResult] = useState<Result>({ crash: null, streak: 0, newBest: false });
+  const [panelUp, setPanelUp] = useState(false);
+  const [resumeFocus, setResumeFocus] = useState(true);
+  const [showBoard, setShowBoard] = useState(false);
+  const [round, setRound] = useState(0);
+  const run = useRun('snake');
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The draw loop runs outside React, so it reads everything from refs.
+  const rideRef = useRef<Ride | null>(null);
+  rideRef.current ??= posedRide();
+  const statusRef = useRef<Status>('idle');
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
+  const themeRef = useRef({ key: themeKey, mono });
+  themeRef.current = { key: themeKey, mono };
+  const lastRef = useRef(0);
+  const bestRef = useRef(best);
+  bestRef.current = best;
+  const panelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const fx = useRef({
+    particles: createParticles(),
+    /** The last pickup's words, while they rise. One at a time, so two never collide. */
+    callout: null as { text: string; x: number; y: number; age: number } | null,
+    /** Seconds since the crash, and since the rider on the platform arrived. */
+    crashAge: 0,
+    riderAge: 1,
+  });
+  const cache = useRef<{ key: string; layout?: Layout; map?: HTMLCanvasElement; sprites?: Sprites; font: string }>({ key: '', font: '' });
+
+  const refocus = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
+  // Take focus on open so the keys work at once.
+  useEffect(() => { refocus(); }, [refocus]);
+  useEffect(() => () => clearTimeout(panelTimer.current), []);
+
+  const go = useCallback((next: Status) => {
+    statusRef.current = next;
+    setStatus(next);
+  }, []);
 
   const setSpeed = useCallback((s: SnakeSpeed) => {
     setSpeedState(s);
     try { localStorage.setItem(SPEED_KEY, s); } catch { /* private mode */ }
   }, []);
 
-  // Take focus on open so the keys work at once (and only here).
-  useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
-  const refocus = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
+  // ── The run ───────────────────────────────────────────────────────────────
 
-  // Cell size from both dimensions of the board area, so the whole board
-  // always fits (it used to overflow short windows) and grows when maximized.
+  const finish = useCallback((crash: Crash | null) => {
+    const ride = rideRef.current!;
+    const total = ride.snake.score;
+    const newBest = total > bestRef.current;
+    if (newBest) {
+      setBest(total);
+      try { localStorage.setItem(BEST_KEY, String(total)); } catch { /* private mode */ }
+    }
+    setResult({ crash, streak: ride.bestStreak, newBest });
+    // With reduced motion the scene stops here, so the last callout would hang.
+    if (reduced) fx.current.callout = null;
+    go('over');
+    // The pause button leaves the header now; don't let focus leave with it.
+    if (rootRef.current?.contains(document.activeElement)) refocus();
+    clearTimeout(panelTimer.current);
+    panelTimer.current = setTimeout(() => setPanelUp(true), crash && !reduced ? PANEL_DELAY_MS : 0);
+  }, [go, refocus, reduced]);
+
+  const onEvent = useCallback((event: RideEvent, L: Layout) => {
+    const { particles } = fx.current;
+    const x = px(L, event.cell.x + 0.5);
+    const y = py(L, event.cell.y + 0.5);
+    if (event.type === 'rider') {
+      setScore(event.score);
+      fx.current.riderAge = 0;
+      fx.current.callout = { text: event.streak >= 3 ? `${event.streak} in a row` : '+1', x, y: y - L.cs, age: 0 };
+      if (!reduced) particles.burst(x, y, { count: 14, speed: L.cs * 5, life: 0.5, size: L.cs * 0.4 });
+      tones.chime(event.streak - 1);
+      buzz(8);
+      return;
+    }
+    fx.current.crashAge = 0;
+    if (!reduced) particles.burst(x, y, { count: 22, speed: L.cs * 6, life: 0.7, size: L.cs * 0.5, color: colorsRef.current.miss });
+    tones.end();
+    buzz(40);
+    finish(event.reason);
+  }, [finish, reduced]);
+  const onEventRef = useRef(onEvent);
+  onEventRef.current = onEvent;
+
+  // ── Drawing ───────────────────────────────────────────────────────────────
+
+  const draw = useCallback(({ ctx, w, h, dpr, dt }: SceneFrame) => {
+    const c = colorsRef.current;
+    const held = cache.current;
+    const key = `${w}x${h}x${dpr}/${themeRef.current.key}`;
+    if (held.key !== key) {
+      held.key = key;
+      held.layout = sceneLayout(w, h);
+      held.map = layer(w, h, dpr, x => paintMap(x, c, held.layout!), held.map);
+      held.sprites = trainSprites(c, themeRef.current.mono, held.layout.cs, dpr);
+    }
+    const L = held.layout!;
+    if (!held.font && rootRef.current) held.font = getComputedStyle(rootRef.current).fontFamily || 'system-ui';
+
+    // The game's clock runs off real time, so a slow frame never slows the train.
+    const now = performance.now();
+    const ms = dt > 0 ? Math.min(250, now - lastRef.current) : 0;
+    if (dt > 0) lastRef.current = now;
+
+    if (ms > 0 && statusRef.current === 'playing') {
+      const next = advance(rideRef.current!, ms, speedRef.current);
+      rideRef.current = next.ride;
+      next.events.forEach(e => onEventRef.current(e, L));
+    } else if (ms > 0 && statusRef.current === 'idle') {
+      rideRef.current = attract(rideRef.current!, ms);
+    }
+
+    const at = statusRef.current;
+    const ride = rideRef.current!;
+    const { snake } = ride;
+    const effects = fx.current;
+    const step = at === 'paused' ? 0 : ms / 1000;
+    effects.particles.step(step, 0);
+    effects.crashAge += step;
+    effects.riderAge += step;
+    if (effects.callout && (effects.callout.age += step) >= 1) effects.callout = null;
+
+    // How far the train is between two cells. Reduced motion moves cell by cell.
+    const pace = tickMs(at === 'idle' ? 'classic' : speedRef.current, snake.score);
+    const alpha = reduced || at === 'over' ? 1 : Math.min(1, ride.acc / pace);
+
+    ctx.drawImage(held.map!, 0, 0, w, h);
+    drawTrail(ctx, c, L, ride.trail);
+
+    if (snake.food.x >= 0) {
+      const left = ride.ring - (reduced ? 0 : ride.acc / 1000);
+      const arrived = reduced || at !== 'playing' ? 1 : Math.min(1, effects.riderAge / 0.15);
+      drawRider(ctx, c, L, snake.food, { ring: at === 'over' ? undefined : left / RING_SECONDS, alpha: arrived });
+    }
+    // The rider just picked up fades as the engine reaches them.
+    if (snake.ate && alpha < 0.8 && !reduced) drawRider(ctx, c, L, snake.body[0], { alpha: 1 - alpha });
+
+    const poses = carPoses(snake, alpha);
+    // After a crash the cars go dark one by one from the front.
+    const dark = at === 'over' && snake.over
+      ? reduced ? poses.length : Math.floor(effects.crashAge / Math.min(0.05, 0.6 / poses.length))
+      : 0;
+    drawTrain(ctx, c, L, held.sprites!, poses, dark);
+
+    effects.particles.draw(ctx, c);
+    const f = effects.callout;
+    if (f) {
+      drawCallout(ctx, c, L, {
+        text: f.text,
+        x: f.x,
+        y: f.y - (reduced ? 0 : f.age * 28),
+        alpha: Math.min(1, (1 - f.age) * 2),
+        font: held.font,
+      });
+    }
+  }, [reduced]);
+
+  // The crash plays out in about a second. After that nothing moves, so stop drawing.
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
-    const update = () => {
-      const el = containerRef.current; if (!el) return;
-      const fit = Math.floor(Math.min(el.clientWidth - 24, el.clientHeight - 24) / SNAKE_GRID);
-      setCellSize(Math.max(10, Math.min(fit, 32)));
-    };
-    const obs = new ResizeObserver(update);
-    if (containerRef.current) obs.observe(containerRef.current);
-    update();
-    return () => obs.disconnect();
-  }, []);
+    setSettled(false);
+    if (status !== 'over') return;
+    const t = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [status]);
+  const animate = status === 'playing' || (!reduced && status !== 'paused' && !(status === 'over' && settled));
+  const { canvasRef, redraw } = useSceneCanvas(draw, animate);
+  useEffect(() => { redraw(); }, [redraw, status, score, themeKey, reduced]);
 
-  // Draw at device pixel density, with every segment placed `alpha` of the
-  // way from where it was to where it is, so the snake glides between moves.
-  const draw = useCallback((alpha = 1) => {
-    const canvas = canvasRef.current; if (!canvas) return;
-    const ctx = canvas.getContext('2d'); if (!ctx) return;
-    const cs = cellSize; const s = SNAKE_GRID * cs;
-    const dpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 3);
-    if (canvas.width !== Math.round(s * dpr)) { canvas.width = Math.round(s * dpr); canvas.height = Math.round(s * dpr); }
-    ctx.setTransform?.(dpr, 0, 0, dpr, 0, 0);
-    const th = arcadeTheme(mono);
-    const { body, prev, food, dir, score: sc } = gameRef.current;
-    const juice = juiceRef.current;
-    const t = comboRef.current.clock;
-    const shake = juice.offset();
-    ctx.save?.();
-    ctx.translate?.(shake.x, shake.y);
-    ctx.fillStyle = th.board; ctx.fillRect(0, 0, s, s);
-    ctx.fillStyle = th.boardAlt;
-    for (let x = 0; x < SNAKE_GRID; x++)
-      for (let y = 0; y < SNAKE_GRID; y++)
-        if ((x + y) % 2 === 0) ctx.fillRect(x * cs, y * cs, cs, cs);
+  // ── Controls ──────────────────────────────────────────────────────────────
 
-    // Food: a meme snack that bobs gently.
-    if (food.x >= 0) {
-      const kind = FOOD_CAST[sc % FOOD_CAST.length];
-      const bob = reduced ? 0 : Math.sin(t * 5) * cs * 0.06;
-      drawCreature(ctx, kind, food.x * cs + cs / 2, food.y * cs + cs / 2 + bob, cs * 1.35, { mono, t });
-    }
-
-    const a = Math.max(0, Math.min(1, alpha));
-    const pos = (i: number) => {
-      const cur = body[i]; const from = prev[i] ?? cur;
-      return { x: from.x + (cur.x - from.x) * a, y: from.y + (cur.y - from.y) * a };
-    };
-    // Body: chunky sticker segments, outline first so they read as one tube.
-    const bodyFill = mono ? '#d4d4d8' : th.lime;
-    const stripe = mono ? '#a1a1aa' : th.pink;
-    for (const pass of [0, 1]) {
-      for (let i = body.length - 1; i >= 1; i--) {
-        const p = pos(i);
-        const r = cs * (pass === 0 ? 0.5 : 0.4) * (1 - Math.min(0.3, i / (body.length + 6) * 0.3));
-        ctx.beginPath(); ctx.arc(p.x * cs + cs / 2, p.y * cs + cs / 2, r, 0, Math.PI * 2);
-        ctx.fillStyle = pass === 0 ? th.outline : (i % 4 === 2 ? stripe : bodyFill);
-        ctx.fill();
-      }
-    }
-    // Head, with eyes that look where it is going.
-    const h = pos(0);
-    const hx = h.x * cs + cs / 2; const hy = h.y * cs + cs / 2;
-    ctx.beginPath(); ctx.arc(hx, hy, cs * 0.6, 0, Math.PI * 2); ctx.fillStyle = th.outline; ctx.fill();
-    ctx.beginPath(); ctx.arc(hx, hy, cs * 0.5, 0, Math.PI * 2); ctx.fillStyle = mono ? '#f4f4f5' : th.lime; ctx.fill();
-    const dx = dir === 'LEFT' ? -1 : dir === 'RIGHT' ? 1 : 0;
-    const dy = dir === 'UP' ? -1 : dir === 'DOWN' ? 1 : 0;
-    const px = -dy; const py = dx; // perpendicular
-    const sigma = comboRef.current.n >= 3;
-    for (const side of [-1, 1]) {
-      const ex = hx + dx * cs * 0.12 + px * side * cs * 0.22;
-      const ey = hy + dy * cs * 0.12 + py * side * cs * 0.22;
-      if (sigma) {
-        ctx.fillStyle = th.outline;
-        ctx.beginPath(); ctx.arc(ex, ey, cs * 0.17, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.beginPath(); ctx.arc(ex, ey, cs * 0.15, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.beginPath(); ctx.arc(ex + dx * cs * 0.05, ey + dy * cs * 0.05, cs * 0.08, 0, Math.PI * 2); ctx.fillStyle = th.outline; ctx.fill();
-      }
-    }
-    if (sigma) {
-      // sunglasses bridge
-      const bx = hx + dx * cs * 0.12; const by = hy + dy * cs * 0.12;
-      ctx.strokeStyle = th.outline; ctx.lineWidth = Math.max(1.5, cs * 0.08);
-      ctx.beginPath(); ctx.moveTo(bx - px * cs * 0.22, by - py * cs * 0.22); ctx.lineTo(bx + px * cs * 0.22, by + py * cs * 0.22); ctx.stroke();
-    }
-    juice.draw(ctx);
-    ctx.restore?.();
-  }, [cellSize, mono, reduced]);
-
-  const endGame = useCallback(() => {
-    setStatus('over'); statusRef.current = 'over';
-    const line = hype('fail');
-    setFailLine(line.charAt(0).toUpperCase() + line.slice(1) + '.');
-    const head = gameRef.current.body[0]; const cs = cellSize; const side = SNAKE_GRID * cs;
-    // Keep the word on the board even when the crash is at an edge.
-    const fx = Math.min(side - cs * 4, Math.max(cs * 4, head.x * cs + cs / 2));
-    const fy = Math.min(side - cs * 2, Math.max(cs * 2, head.y * cs));
-    juiceRef.current.float(fx, fy, hype('fail'), arcadeTheme(mono).danger, Math.max(16, cs * 1.1), 1.2);
-    juiceRef.current.shake(8, 0.3);
-    sfx('boom'); buzz(40);
-    const fs = gameRef.current.score;
-    setBest(b => { const nb = Math.max(b, fs); try { localStorage.setItem('devos-snake-hs', nb.toString()); } catch { /* */ } return nb; });
-  }, [cellSize, mono]);
-
-  // A meal: burst in the snack's colour, a hype word that gets louder with
-  // the combo, a blip.
-  const onAte = useCallback((st: SnakeState) => {
-    const c = comboRef.current;
-    c.n = c.clock - c.lastAt <= COMBO_WINDOW ? c.n + 1 : 1;
-    c.lastAt = c.clock;
-    const cs = cellSize; const head = st.body[0];
-    const kind = FOOD_CAST[(st.score - 1 + FOOD_CAST.length) % FOOD_CAST.length];
-    const th = arcadeTheme(mono);
-    const color = mono ? creature(kind).mono : creature(kind).fill;
-    juiceRef.current.burst(head.x * cs + cs / 2, head.y * cs + cs / 2, color, 10 + c.n * 2, 120 + c.n * 20, Math.max(3, cs * 0.22));
-    const tier = comboTier(c.n);
-    const text = c.n >= 2 ? `${hype(tier)} x${c.n}` : hype('small');
-    juiceRef.current.float(head.x * cs + cs / 2, head.y * cs - cs * 0.4, text, tier === 'huge' ? th.sun : tier === 'big' ? th.pink : th.text, Math.max(13, cs * (0.8 + Math.min(c.n, 6) * 0.08)));
-    if (c.n >= 6) juiceRef.current.shake(4, 0.12);
-    sfx(c.n >= 2 ? 'combo' : 'eat', c.n); buzz(8);
-  }, [cellSize, mono]);
-
-  // requestAnimationFrame with an accumulator: the rules advance in whole
-  // ticks at the chosen speed, the drawing runs every frame in between.
-  // The loop reads draw / onAte / endGame through a ref, so a resize (new
-  // cellSize, new callbacks) never restarts it and the snake keeps moving
-  // while the window is dragged.
-  const fx = useRef({ draw, onAte, endGame });
-  fx.current = { draw, onAte, endGame };
-
-  useEffect(() => {
-    if (status !== 'playing' || typeof window === 'undefined' || !window.requestAnimationFrame) return;
-    const cb = fx;
-    let raf = 0; let last = performance.now(); let acc = 0;
-    const frame = (now: number) => {
-      const dtMs = Math.min(250, now - last);
-      acc += dtMs; last = now;
-      comboRef.current.clock += dtMs / 1000;
-      juiceRef.current.update(dtMs / 1000);
-      let tick = tickMs(speedRef.current, gameRef.current.score);
-      while (acc >= tick) {
-        acc -= tick;
-        const next = step(gameRef.current);
-        gameRef.current = next;
-        if (next.ate) { setScore(next.score); cb.current.onAte(next); }
-        if (next.over) { cb.current.endGame(); return; }
-        tick = tickMs(speedRef.current, next.score);
-      }
-      cb.current.draw(reduced ? 1 : acc / tick);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [status, reduced]);
-
-  // After a crash, keep drawing for a moment so the shake and the fail word
-  // play out under the game-over card.
-  useEffect(() => {
-    if (status !== 'over' || typeof window === 'undefined' || !window.requestAnimationFrame) return;
-    let raf = 0; let last = performance.now(); const until = last + 1300;
-    const frame = (now: number) => {
-      juiceRef.current.update(Math.min(0.05, (now - last) / 1000)); last = now;
-      draw(1);
-      if (now < until) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [status, draw]);
-
-  useEffect(() => { draw(); }, [draw]);
-
-  const startGame = useCallback(() => {
-    gameRef.current = createSnake();
-    juiceRef.current.clear();
-    comboRef.current = { n: 0, lastAt: -10, clock: 0 };
-    setShowBoard(false);
-    run.begin();
-    setScore(0); setStatus('playing'); statusRef.current = 'playing'; draw();
-    // The overlay button that started the game unmounts; keep focus in the game.
+  const start = useCallback(() => {
+    // Focus first: the button that started the run is about to unmount.
     refocus();
-  }, [draw, refocus, run]);
+    clearTimeout(panelTimer.current);
+    rideRef.current = newRide();
+    fx.current.particles.clear();
+    fx.current.callout = null;
+    fx.current.riderAge = 1;
+    lastRef.current = performance.now();
+    run.begin();
+    setRound(n => n + 1);
+    setScore(0);
+    setPanelUp(false);
+    setShowBoard(false);
+    go('playing');
+  }, [go, refocus, run]);
 
-  // Single source of truth for direction changes (keyboard, swipe, D-pad all
-  // funnel through here). The queue checks each turn against the last queued one.
-  const changeDir = useCallback((d: Dir) => {
-    gameRef.current = enqueueTurn(gameRef.current, d);
-  }, []);
-
-  // Shared pause toggle (space key + on-screen pause button).
-  const togglePause = useCallback(() => {
-    setStatus(s => { const next = s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s; statusRef.current = next; return next; });
-  }, []);
+  /** `byPlayer` is false when the game pauses itself, and then focus stays where it went. */
+  const pause = useCallback((byPlayer: boolean) => {
+    if (statusRef.current !== 'playing') return;
+    setResumeFocus(byPlayer);
+    go('paused');
+  }, [go]);
 
   const resume = useCallback(() => {
-    statusRef.current = 'playing'; setStatus('playing'); refocus();
-  }, [refocus]);
+    if (statusRef.current !== 'paused') return;
+    refocus();
+    lastRef.current = performance.now();
+    go('playing');
+  }, [go, refocus]);
 
-  // Switching apps or locking the phone pauses the round.
-  useEffect(() => {
-    const onHide = () => { if (document.hidden && statusRef.current === 'playing') togglePause(); };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, [togglePause]);
+  const endRun = useCallback(() => {
+    refocus();
+    finish(null);
+  }, [finish, refocus]);
 
-  // Space: start from idle / game over, otherwise pause or resume. On a
-  // focused button, Space and Enter press that button instead.
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    const map: Record<string, Dir> = {
-      ArrowUp: 'UP', w: 'UP', W: 'UP', ArrowDown: 'DOWN', s: 'DOWN', S: 'DOWN',
-      ArrowLeft: 'LEFT', a: 'LEFT', A: 'LEFT', ArrowRight: 'RIGHT', d: 'RIGHT', D: 'RIGHT',
-    };
-    const d = map[e.key];
-    if (d && (e.target as HTMLElement).tagName !== 'INPUT') { e.preventDefault(); changeDir(d); return; }
-    if (e.key === ' ' && !isButtonTarget(e) && (e.target as HTMLElement).tagName !== 'INPUT') {
+  const steer = useCallback((d: Dir) => {
+    if (statusRef.current === 'playing') rideRef.current = turn(rideRef.current!, d);
+  }, []);
+
+  useAutoPause(rootRef, () => pause(false));
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const el = e.target as HTMLInputElement;
+    // A speed radio keeps its arrow keys, and Space still starts the run.
+    const radio = el.type === 'radio';
+    if (showBoard || (el.tagName === 'INPUT' && !radio) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const dir = KEYS[e.key];
+    if (dir) {
+      if (radio) return;
       e.preventDefault();
-      if (statusRef.current === 'idle' || statusRef.current === 'over') startGame();
-      else togglePause();
+      steer(dir);
+      return;
     }
-  }, [changeDir, togglePause, startGame]);
+    const at = statusRef.current;
+    if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && (at === 'playing' || at === 'paused')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (at === 'playing') pause(true);
+      else resume();
+      return;
+    }
+    if ((e.key === ' ' || e.key === 'Enter') && !isButtonTarget(e)) {
+      e.preventDefault();
+      if (e.repeat) return;
+      // Not until the panel is up, so a late Space never skips past a crash.
+      if (at === 'idle' || (at === 'over' && panelUp)) start();
+      else if (at === 'playing') pause(true);
+      else if (at === 'paused') resume();
+    }
+  };
 
-  const handleBlur = useCallback((e: React.FocusEvent) => {
-    if (leftRoot(e) && statusRef.current === 'playing') togglePause();
-  }, [togglePause]);
-
-  // Swipes turn the moment the finger has travelled far enough, without
+  // A swipe turns the moment the finger has travelled far enough, without
   // waiting for it to lift, and one drag can chain several turns.
   const swipe = useSwipe({
     fireOnMove: true,
     threshold: 24,
-    onSwipe: (dir) => changeDir(({ left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' } as const)[dir]),
+    onSwipe: dir => steer(({ left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' } as const)[dir]),
   });
 
-  const canvasSize = SNAKE_GRID * cellSize;
-
-  // D-pad buttons turn on pointerdown (no wait for the click after the finger
-  // lifts). Keyboard presses arrive as a click with detail 0 and still work.
-  const ctrlBtn = "flex items-center justify-center border border-border text-text-secondary hover:text-text hover:border-text/40 active:scale-95 active:bg-text/10 transition-[color,border-color,transform,background-color] duration-100 ease-out cursor-pointer select-none touch-none [-webkit-touch-callout:none]";
-  const dpadSize = isMobile ? 'w-14 h-14' : 'w-11 h-11';
-  const dpad = (d: Dir, label: string, title: string, icon: React.ReactNode, extra = '') => (
-    <button
-      type="button"
-      className={`${ctrlBtn} ${dpadSize} ${extra}`}
-      onPointerDown={(e) => { e.preventDefault(); changeDir(d); }}
-      onClick={(e) => { if (e.detail === 0) changeDir(d); }}
-      title={title}
-      aria-label={label}
-    >
-      {icon}
-    </button>
-  );
-
-  const actionButton = (
-    <OverlayButton
-      size="sm"
-      mono={mono}
-      accent={FUN.snake.fill}
-      accentHover={FUN.snake.hover}
-      onClick={() => {
-        if (status === 'idle' || status === 'over') startGame();
-        else togglePause();
-      }}
-    >
-      {status === 'idle' || status === 'over' ? 'Start' : status === 'paused' ? 'Resume' : 'Pause'}
-    </OverlayButton>
-  );
-
   const announce =
-    status === 'playing' ? 'Snake started.' :
+    status === 'playing' ? 'Amber Line started.' :
     status === 'paused' ? 'Paused.' :
-    status === 'over' ? `Game over. ${score} ${score === 1 ? 'point' : 'points'}.` : '';
+    status === 'over' ? `Run over. ${riders(score)}.` : '';
+
+  const live = status === 'playing' || status === 'paused';
 
   return (
     <div
       ref={rootRef}
-      tabIndex={0}
-      aria-label="Sigma Snake"
+      tabIndex={-1}
+      role="group"
+      aria-label="Amber Line"
       onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
       data-testid="snake-root"
-      // focus here is for the keys; the accent ring around the whole game read as a glitch
+      // Focus here is for the keys; a ring around the whole game read as a glitch.
       data-no-focus-ring
-      className="h-full flex flex-col overflow-hidden overscroll-contain select-none focus-visible:[outline-offset:-2px]"
+      className="flex h-full select-none flex-col overflow-hidden overscroll-contain"
     >
-      <GameStatus>{announce}</GameStatus>
-      <GameHeader title="Sigma Snake" score={score} best={best} onBack={onBack} onReset={startGame}>
-        {isMobile && status === 'playing' && (
-          <button
-            type="button"
-            onClick={togglePause}
-            onPointerDown={(e) => e.preventDefault()}
-            aria-label="Pause"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-text-secondary hover:text-text"
+      <p role="status" className="sr-only">{announce}</p>
+      <SceneHeader
+        title="Amber Line"
+        stats={[{ label: 'Riders', value: score }, { label: 'Best', value: Math.max(best, score) }]}
+        onBack={onBack}
+        onPause={live ? () => (status === 'paused' ? resume() : pause(true)) : undefined}
+        paused={status === 'paused'}
+        // A phone has no room for a fifth button; its pause panel can end the run.
+        onRestart={live && !isMobile ? start : undefined}
+      />
+
+      <div {...swipe} className="relative min-h-0 flex-1 overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label="Amber Line board"
+          className="absolute inset-0 h-full w-full touch-none [-webkit-touch-callout:none]"
+        />
+
+        {status === 'idle' && (
+          <ScenePanel
+            testId="snake-panel"
+            title="Pick up riders."
+            actions={
+              <>
+                <PanelButton primary onClick={start}>Start the line</PanelButton>
+                <PanelButton onClick={() => setShowBoard(true)}>See the board</PanelButton>
+              </>
+            }
           >
-            <Pause size={18} />
-          </button>
+            <div className="flex flex-col gap-3">
+              <div>
+                <p>Each one adds a car. Reach the next before its ring runs out to keep your streak.</p>
+                <p className="mt-2 text-ui">{isMobile ? 'Swipe anywhere to steer.' : 'Arrow keys or WASD to steer. Space pauses.'}</p>
+              </div>
+              <SpeedPicker value={speed} onChange={setSpeed} />
+            </div>
+          </ScenePanel>
         )}
-      </GameHeader>
-      <div ref={containerRef} {...swipe} className="relative flex-1 min-h-0 flex items-center justify-center p-3 bg-surface/20 overflow-hidden touch-none">
-        <div>
-          <canvas
-            ref={canvasRef}
-            width={canvasSize}
-            height={canvasSize}
-            style={{ width: canvasSize, height: canvasSize }}
-            role="img"
-            aria-label="Sigma Snake board"
-            className="block border border-border"
-          />
-          {status !== 'playing' && (
-            <GameOverlay reduced={reduced} key={status}>
-              {status === 'idle' && (
-                <>
-                  <h2 className="font-display text-text leading-none text-[clamp(1.8rem,7cqi,2.75rem)]">Sigma Snake</h2>
-                  <p className="text-[15px] text-text-secondary max-w-[17rem]">Eat the snacks back to back to keep a combo. At three, the shades come out.</p>
-                  <SpeedPicker value={speed} onChange={setSpeed} />
-                  <MetaLabel className="text-text-secondary">{isMobile ? 'Swipe anywhere to steer' : 'Press Space to start'}</MetaLabel>
-                  <OverlayButton onClick={startGame} mono={mono} accent={FUN.snake.fill} accentHover={FUN.snake.hover}>Start</OverlayButton>
-                  <SoundToggle />
-                </>
-              )}
-              {status === 'paused' && (
-                <>
-                  <h2 className="font-display text-text leading-none text-[clamp(1.6rem,5cqi,2.5rem)]">Paused</h2>
-                  {!isMobile && <MetaLabel className="text-text-secondary">Space to resume</MetaLabel>}
-                  <OverlayButton onClick={resume} mono={mono} accent={FUN.snake.fill} accentHover={FUN.snake.hover}>Resume</OverlayButton>
-                </>
-              )}
-              {status === 'over' && (
-                <>
-                  <h2 className="font-display text-text leading-none text-[clamp(1.8rem,7cqi,2.75rem)]">{failLine}</h2>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="tabular-nums text-text text-[clamp(1.6rem,6cqi,2.25rem)] font-semibold leading-none">{score}</span>
-                    <span className="text-sm text-text-secondary">{score === 1 ? 'snack eaten' : 'snacks eaten'}{score > 0 && score === best ? ', a new best' : ''}</span>
-                  </div>
-                  <RunResult
-                    game="snake"
-                    score={score}
-                    getToken={run.token}
-                    onPlayAgain={startGame}
-                    onShowBoard={() => setShowBoard(true)}
-                    mono={mono}
-                    accent={FUN.snake.fill}
-                    accentHover={FUN.snake.hover}
-                  />
-                  <SpeedPicker value={speed} onChange={setSpeed} />
-                </>
-              )}
-            </GameOverlay>
-          )}
-          {showBoard && <BoardSheet game="snake" onClose={() => { setShowBoard(false); refocus(); }} />}
-        </div>
+
+        {status === 'paused' && (
+          <ScenePanel
+            testId="snake-panel"
+            title="Holding at the platform."
+            actions={
+              <>
+                <PanelButton primary focusOnMount={resumeFocus} onClick={resume}>Resume</PanelButton>
+                <PanelButton onClick={endRun}>End run</PanelButton>
+              </>
+            }
+          >
+            {score === 0 ? 'Nobody aboard yet.' : `${riders(score)} aboard.`}
+          </ScenePanel>
+        )}
+
+        {status === 'over' && panelUp && (
+          <ScenePanel
+            testId="snake-panel"
+            title={HEADLINES[result.crash ?? 'ended']}
+            score={score}
+            unit={score === 1 ? 'rider' : 'riders'}
+          >
+            <div className="flex flex-col gap-3">
+              {summary(result) && <p>{summary(result)}</p>}
+              <PanelResult
+                key={round}
+                game="snake"
+                score={score}
+                getToken={run.token}
+                onPlayAgain={start}
+                onShowBoard={() => setShowBoard(true)}
+                mono={mono}
+                refocus={refocus}
+              />
+              <SpeedPicker value={speed} onChange={setSpeed} />
+            </div>
+          </ScenePanel>
+        )}
+
+        {showBoard && <BoardSheet game="snake" onClose={() => { setShowBoard(false); refocus(); }} />}
       </div>
-
-      {/* On a phone the whole board is the swipe surface: no D-pad. The
-          desktop keeps the on-screen pad for small windows and mice. */}
-      {!isMobile && (
-        <div className="flex-shrink-0">
-          <Hairline />
-          <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-surface/10">
-            {dpad('UP', 'Move up', 'Up (↑)', <ChevronUp size={16} />)}
-            {dpad('LEFT', 'Move left', 'Left (←)', <ChevronLeft size={16} />)}
-            {dpad('DOWN', 'Move down', 'Down (↓)', <ChevronDown size={16} />)}
-            {dpad('RIGHT', 'Move right', 'Right (→)', <ChevronRight size={16} />)}
-            <div className="w-px h-5 bg-border mx-1" />
-            {actionButton}
-          </div>
-        </div>
-      )}
-
-      {/* On a phone the start card already says to swipe; the strip would only cost board space. */}
-      {!isMobile && <ControlsHint>Arrow keys or WASD to steer. Space to pause.</ControlsHint>}
     </div>
   );
 }

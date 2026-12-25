@@ -12,9 +12,9 @@ import {
 } from './api';
 
 const GAME_NAMES: Record<ArcadeGame, string> = {
-  snake: 'Sigma Snake',
+  snake: 'Amber Line',
   platformer: 'Main Character',
-  stacker: 'Aura Tower',
+  stacker: 'Topping Out',
   endless: 'Main Character: Endless',
 };
 

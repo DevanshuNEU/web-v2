@@ -76,7 +76,8 @@ describe('buildDeepLink', () => {
     expect(buildDeepLink({ app: 'projects', item: 'saar' })).toBe('/?app=projects&item=saar');
     expect(buildDeepLink({ app: 'writing', item: POST })).toBe(`/?app=writing&post=${POST}`);
     expect(buildDeepLink({ app: 'games' })).toBe('/?app=arcade');
-    expect(buildDeepLink({ app: 'games', item: 'x' })).toBe('/?app=arcade');
+    expect(buildDeepLink({ app: 'games', item: 'light-the-bridge' })).toBe('/?app=arcade&game=light-the-bridge');
+    expect(buildDeepLink({ app: 'contact', item: 'x' })).toBe('/?app=contact');
   });
 
   it('round-trips through parseDeepLink', () => {
@@ -102,7 +103,8 @@ describe('items', () => {
   it('knows which apps have items and which items exist', () => {
     expect(appHasItems('projects')).toBe(true);
     expect(appHasItems('writing')).toBe(true);
-    expect(appHasItems('games')).toBe(false);
+    expect(appHasItems('games')).toBe(true);
+    expect(appHasItems('contact')).toBe(false);
     expect(isKnownItem('projects', 'saar')).toBe(true);
     expect(isKnownItem('writing', POST)).toBe(true);
     expect(isKnownItem('writing', 'saar')).toBe(false);
@@ -160,7 +162,7 @@ describe('the deep-link rewrite in next.config.ts', () => {
     expect(appValue.test('nope')).toBe(false);
 
     const itemRules = before.filter(r => r.has?.length === 2);
-    expect(itemRules.map(r => r.has![1].key).sort()).toEqual(['item', 'post', 'project']);
+    expect(itemRules.map(r => r.has![1].key).sort()).toEqual(['game', 'item', 'post', 'project']);
     for (const rule of itemRules) {
       expect(rule.destination).toBe('/open/:app/:item');
       expect(new RegExp(`^${rule.has![1].value}$`).test('saar')).toBe(true);

@@ -62,6 +62,11 @@ export function isDeepLinkVisit(): boolean {
 
 /** Tell the app where to land before it opens. Apps consume this once. */
 function handOff(link: DeepLink): void {
+  // An Arcade link with no game means its game list, so Back leaves a game.
+  if (link.app === 'games') {
+    useHandoffStore.getState().setPendingGame(link.item ?? 'launcher');
+    return;
+  }
   if (!link.item) return;
   if (link.app === 'projects') {
     const known = projectKeyFromSlug(link.item);
@@ -290,6 +295,8 @@ export function startPhoneSync({ handleLoad }: { handleLoad: boolean }): () => v
       const link = parseDeepLink(window.location.search);
       if (link) {
         syncPhoneHistory(e.state);
+        // The Arcade forgot its game when it closed, so ask for it again.
+        if (link.app === 'games') handOff(link);
         useMobileStore.setState(s => ({
           openAppType: link.app,
           openApps: [link.app, ...s.openApps.filter(a => a !== link.app)],

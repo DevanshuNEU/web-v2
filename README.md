@@ -29,7 +29,7 @@
 | **Browser** | My work, live on the open web |
 | **Analytics** | What you did here. Transparent, I promise |
 | **Ping Me** | A contact form that actually sends email |
-| **Arcade** | Snake and Tetris, with touch controls on mobile |
+| **Arcade** | Four small games, including Light the Bridge, a typing game on the Zakim |
 | **Preferences** | Light or dark, mono or color, accent, wallpaper, sound |
 | **Changelog** | What changed and when |
 | **Help** | A guided tour, different on desktop and phone |

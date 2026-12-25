@@ -32,6 +32,7 @@ export function leadingAppType(action: SpotlightAction): AppType | null {
     case 'openApp': return action.appType;
     case 'openProject': return 'projects';
     case 'openPost': return 'writing';
+    case 'openGame': return 'games';
     case 'openTerminal': return 'terminal';
     case 'openPage': return null;
   }
