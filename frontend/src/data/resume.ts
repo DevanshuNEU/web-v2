@@ -91,7 +91,7 @@ export const RESUME: ResumeData = {
   },
 
   summary:
-    'AI engineer who ships AI to production end to end: MCP servers, RAG with retrieval evals, LLM-as-a-judge eval harnesses and voice agents, plus the full-stack, infra and design work around them. OpenCodeIntel is a code-search platform for AI coding agents (web app, REST API, 12-tool MCP server) at 94% average Hit@1 on a 665-query, 14-codebase research eval; Overhear grades voice-agent calls with code checks plus an LLM judge on a 39-call, mostly synthetic golden dataset; CallBudget cuts expected pharmacy calls 47% in simulation with a voice agent that abstains instead of guessing. Earlier: two years full-time on a Java / Spring Boot quotation platform, and teaching cloud computing on AWS to 100+ graduate students.',
+    'AI engineer who ships AI to production end to end: MCP servers, RAG with retrieval evals, LLM-as-a-judge eval harnesses and voice agents, plus the full-stack, infra and design work around them. OpenCodeIntel is a code-search platform for AI coding agents (web app, REST API, 12-tool MCP server) that ranked the right code first 94% of the time on average in my own 665-query eval across 14 codebases; Overhear grades voice-agent calls with code checks plus an LLM judge on a 39-call, mostly synthetic golden dataset; CallBudget cuts expected pharmacy calls 47% in simulation with a voice agent that abstains instead of guessing. Earlier: two years full-time on a Java / Spring Boot quotation platform, and teaching cloud computing on AWS to 100+ graduate students.',
 
   experience: [
     {
@@ -180,7 +180,7 @@ export const RESUME: ResumeData = {
       role:   'Creator & Maintainer',
       tech:   'Python · FastAPI · FastMCP · tree-sitter · Pinecone · Redis · React · TypeScript',
       period: 'Nov 2025 - Present',
-      desc:   'Code-search platform for AI coding agents: a web app, a REST API and an MCP server exposing 12 tools (semantic code search, dependency graph, impact analysis, context assembly) over stdio and streamable HTTP. Benchmarked retrieval to 94% average Hit@1 across 14 OSS codebases (665-query research eval), +8.4 points from reranking (Voyage rerank-2) isolated via a 98-run ablation. Public playground search: p50 641ms cold, 242ms cached. 700+ commits and 450+ tests, solo.',
+      desc:   'Code-search platform for AI coding agents: a web app, a REST API and an MCP server exposing 12 tools (semantic code search, dependency graph, impact analysis, context assembly) over stdio and streamable HTTP. Built a 665-query eval across 14 open-source codebases where search ranked the right code first 94% of the time on average; a separate ablation showed reranking adds 8.4 points. Public playground search: p50 641ms cold, 242ms cached. 700+ commits and 450+ tests, solo.',
       link:   'opencodeintel.com',
     },
     {

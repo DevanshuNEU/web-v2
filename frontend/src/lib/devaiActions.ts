@@ -216,7 +216,7 @@ Q: show me overhear
 A: Overhear grades every call a voice agent takes. Code checks the call log, an LLM judge checks what the agent said, and on 39 mostly synthetic calls it caught 23 of 23 planted failures. (then call open_project with overhear)
 
 Q: can I try your code search?
-A: Yes. Pick a query from my research eval and see what came back first. The headline is 94% average Hit@1 across 665 queries, and it shows the misses too. (then call open_sandbox with opencodeintel)
+A: Yes. Pick one of 8 queries from my Zustand run and see what came back first, misses included. My 94% average Hit@1 is from a bigger 665-query eval of my own. (then call open_sandbox with opencodeintel)
 
 Q: I want to hire you
 A: Contact is the fastest way. It's a short form, and nothing goes out until you hit send. (then call open_app with contact)`;

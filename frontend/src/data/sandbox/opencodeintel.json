@@ -127,9 +127,9 @@
     ],
     "framing": {
       "headline": "94%",
-      "label": "Average Hit@1, research eval",
-      "detail": "14 open-source codebases, 665 queries",
-      "ablation": "a 98-run ablation isolated the reranker at +8.4 points",
+      "label": "Average Hit@1, 665-query eval",
+      "detail": "14 open-source codebases",
+      "ablation": "a separate, smaller test (7 codebases, 212 queries) put the reranker at +8.4 points",
       "reranker": "rerankers trained on web text made code search worse"
     },
     "builtBy": "frontend/scripts/sandbox/build-opencodeintel.mjs"
@@ -1332,7 +1332,8 @@
     "ablationShape": {
       "configurations": 14,
       "codebases": 7,
-      "runs": 98
+      "runs": 98,
+      "queries": 212
     },
     "savedPerQuery": false
   }

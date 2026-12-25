@@ -92,7 +92,7 @@ export interface SandboxData {
     ablationLoggedAverages: { withRerank: number; withoutRerank: number };
     ablationFile: string;
     ablationSection: string;
-    ablationShape: { configurations: number; codebases: number; runs: number };
+    ablationShape: { configurations: number; codebases: number; runs: number; queries: number };
     savedPerQuery: boolean;
   };
 }

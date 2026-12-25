@@ -188,8 +188,9 @@ export default function OpenCodeIntelSandbox() {
       source={{ label: 'retrieval-research on GitHub', href: data.source.commitUrl }}
       note={
         <>
-          Zustand only. You can pick 8 of the 21 queries, and every count is out of all 21. My 94% has no per-query
-          results to replay, so its tables are at the bottom.
+          Zustand only. You can pick 8 of the 21 queries, and every count is out of all 21. My 94% comes from a bigger
+          eval of my own, mostly function-name queries. I didn&rsquo;t save per-query results for it, so only its tables
+          are at the bottom.
         </>
       }
     >
@@ -305,16 +306,17 @@ export default function OpenCodeIntelSandbox() {
           </summary>
           <div className="mt-2 flex flex-col gap-5 text-ui text-text-secondary">
             <p className="text-pretty max-w-[62ch]">
-              My eval script printed both to the console, and I copied the tables into my research log. I didn&rsquo;t
+              My eval scripts printed both to the console, and I copied the tables into my research log. I didn&rsquo;t
               save per-query results, so I can&rsquo;t replay them here.
             </p>
 
             <div className="flex flex-col gap-2 min-w-0">
               <h5 className="text-ui font-medium text-text">
-                94% Hit@1, {NUMBERS.codebases} codebases, {NUMBERS.queries} queries
+                94% average Hit@1, {NUMBERS.queries} queries, {NUMBERS.codebases} codebases
               </h5>
               <p className="text-pretty max-w-[62ch]">
-                The plain average of the {NUMBERS.codebases} per-codebase scores is {oneDecimal(NUMBERS.averageWithRerank)}%.
+                On my own eval, the plain average of the {NUMBERS.codebases} per-codebase scores is{' '}
+                {oneDecimal(NUMBERS.averageWithRerank)}%.
                 Without the reranker it&rsquo;s {oneDecimal(NUMBERS.averageFusionOnly)}%. Most of these queries are
                 generated from function names, which makes them easier than real searches.
               </p>
@@ -343,12 +345,13 @@ export default function OpenCodeIntelSandbox() {
 
             <div className="flex flex-col gap-2 min-w-0">
               <h5 className="text-ui font-medium text-text">
-                +{oneDecimal(NUMBERS.ablationGain)} points from the reranker, {NUMBERS.ablationRuns} runs
+                +{oneDecimal(NUMBERS.ablationGain)} points from the reranker, {data.headline.ablationShape.queries} queries
               </h5>
               <p className="text-pretty max-w-[62ch]">
-                {data.headline.ablationShape.configurations} setups on {data.headline.ablation.length} codebases. The
-                full system averaged {oneDecimal(NUMBERS.ablationWithRerank)}% with the reranker and{' '}
-                {oneDecimal(NUMBERS.ablationWithoutRerank)}% without.{' '}
+                This is a separate, smaller test: {data.headline.ablation.length} codebases and{' '}
+                {data.headline.ablationShape.queries} queries, run under {data.headline.ablationShape.configurations}{' '}
+                setups. Adding Voyage rerank-2 raised average Hit@1 from{' '}
+                {oneDecimal(NUMBERS.ablationWithoutRerank)}% to {oneDecimal(NUMBERS.ablationWithRerank)}%.{' '}
                 {data.headline.ablation.filter((r) => r.queries === 'plain-English').length} of the{' '}
                 {data.headline.ablation.length} used plain-English queries instead of generated ones.
               </p>

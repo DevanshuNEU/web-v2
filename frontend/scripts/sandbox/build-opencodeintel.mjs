@@ -40,9 +40,9 @@ const OUT = join(HERE, '../../src/data/sandbox/opencodeintel.json');
 // The framing the site already uses for the headline (src/data/projectMeta.ts).
 const FRAMING = {
   headline: '94%',
-  label: 'Average Hit@1, research eval',
-  detail: '14 open-source codebases, 665 queries',
-  ablation: 'a 98-run ablation isolated the reranker at +8.4 points',
+  label: 'Average Hit@1, 665-query eval',
+  detail: '14 open-source codebases',
+  ablation: 'a separate, smaller test (7 codebases, 212 queries) put the reranker at +8.4 points',
   reranker: 'rerankers trained on web text made code search worse',
 };
 
@@ -392,7 +392,9 @@ async function main() {
       ablationLoggedAverages,
       ablationFile: FILES.log,
       ablationSection: 'Day 7 Part 3, Reranking Impact',
-      ablationShape: { configurations: 14, codebases: 7, runs: 98 },
+      // 212: 20 plain-English queries on each of four codebases, plus the
+      // Express (50), Flask (50) and Zustand (32) sets.
+      ablationShape: { configurations: 14, codebases: 7, runs: 98, queries: 212 },
       savedPerQuery: false,
     },
   };
