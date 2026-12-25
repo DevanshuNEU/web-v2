@@ -128,6 +128,8 @@ describe('Amber Line, playing', () => {
   beforeEach(() => {
     localStorage.clear();
     stubCanvas();
+    // Riders wait in the top left corner, never on the way to the wall.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     // jsdom lays nothing out, and the scene waits for a box before it draws.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(520);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(520);

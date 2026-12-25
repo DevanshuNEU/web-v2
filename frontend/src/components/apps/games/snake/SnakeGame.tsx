@@ -12,11 +12,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useSwipe } from '@/hooks/useSwipe';
-import { RunResult, BoardSheet } from '../leaderboard/Leaderboard';
+import { BoardSheet } from '../leaderboard/Leaderboard';
 import { useRun } from '../leaderboard/useRun';
 import { layer } from '../scene/draw';
 import { createParticles } from '../scene/particles';
 import SceneHeader from '../scene/SceneHeader';
+import PanelResult from '../scene/PanelResult';
 import ScenePanel, { PanelButton } from '../scene/ScenePanel';
 import { tones } from '../scene/tones';
 import { useAutoPause } from '../scene/useAutoPause';
@@ -60,11 +61,9 @@ const KEYS: Record<string, Dir> = {
 
 const riders = (n: number) => `${n} ${n === 1 ? 'rider' : 'riders'}`;
 
-/** What follows the big number: "riders. Best streak 4. A new best." */
-function summary(score: number, { streak, newBest }: Result): string {
-  const word = score === 1 ? 'rider' : 'riders';
-  const extra = [streak > 1 && `Best streak ${streak}.`, newBest && 'A new best.'].filter(Boolean);
-  return extra.length ? [`${word}.`, ...extra].join(' ') : word;
+/** The sentences under the big number: "Best streak 4. A new best." */
+function summary({ streak, newBest }: Result): string {
+  return [streak > 1 && `Best streak ${streak}.`, newBest && 'A new best.'].filter(Boolean).join(' ');
 }
 
 function readSpeed(isMobile: boolean): SnakeSpeed {
@@ -399,13 +398,18 @@ export default function SnakeGame({ onBack, isMobile }: { onBack: () => void; is
           <ScenePanel
             testId="snake-panel"
             title="Pick up riders."
-            actions={<PanelButton primary onClick={start}>Start the line</PanelButton>}
+            actions={
+              <>
+                <PanelButton primary onClick={start}>Start the line</PanelButton>
+                <PanelButton onClick={() => setShowBoard(true)}>See the board</PanelButton>
+              </>
+            }
           >
             <div className="flex flex-col gap-3">
-              <p>
-                Each one adds a car. Reach the next before its ring runs out to keep your streak.{' '}
-                {isMobile ? 'Swipe anywhere to steer.' : 'Arrow keys or WASD to steer. Space pauses.'}
-              </p>
+              <div>
+                <p>Each one adds a car. Reach the next before its ring runs out to keep your streak.</p>
+                <p className="mt-2 text-ui">{isMobile ? 'Swipe anywhere to steer.' : 'Arrow keys or WASD to steer. Space pauses.'}</p>
+              </div>
               <SpeedPicker value={speed} onChange={setSpeed} />
             </div>
           </ScenePanel>
@@ -431,29 +435,20 @@ export default function SnakeGame({ onBack, isMobile }: { onBack: () => void; is
             testId="snake-panel"
             title={HEADLINES[result.crash ?? 'ended']}
             score={score}
-            unit={summary(score, result)}
+            unit={score === 1 ? 'rider' : 'riders'}
           >
             <div className="flex flex-col gap-3">
-              {/* The leaderboard card, lined up with the panel, with one amber button. */}
-              <div
-                // Posting removes the name field; bring the keys back to the game.
-                onSubmit={() => setTimeout(() => { if (document.activeElement === document.body) refocus(); })}
-                className="[&>div]:max-w-none [&>div]:items-stretch [&>div>div]:justify-start [&>div>button]:self-start [&>div>button]:px-0
-                           [&_[aria-live]]:min-h-0 [&_[aria-live]]:items-start [&_[aria-live]]:text-left
-                           [&_[type=button].text-white]:bg-accent-fill [&_[type=button].text-white]:!text-on-accent [&_[type=button].text-white:hover]:opacity-90
-                           [&_[type=submit]]:border [&_[type=submit]]:border-border [&_[type=submit]]:!bg-transparent [&_[type=submit]]:!text-text"
-              >
-                <RunResult
-                  key={round}
-                  game="snake"
-                  score={score}
-                  getToken={run.token}
-                  onPlayAgain={start}
-                  onShowBoard={() => setShowBoard(true)}
-                  mono={mono}
-                  playAgainLabel="Run it again"
-                />
-              </div>
+              {summary(result) && <p>{summary(result)}</p>}
+              <PanelResult
+                key={round}
+                game="snake"
+                score={score}
+                getToken={run.token}
+                onPlayAgain={start}
+                onShowBoard={() => setShowBoard(true)}
+                mono={mono}
+                refocus={refocus}
+              />
               <SpeedPicker value={speed} onChange={setSpeed} />
             </div>
           </ScenePanel>

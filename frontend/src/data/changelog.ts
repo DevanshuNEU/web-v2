@@ -70,11 +70,14 @@ export const RELEASES: Release[] = [
     date: 'Dec 2026',
     codename: 'Cable Stay',
     summary:
-      'Type Racer is now Light the Bridge: type a line and the Zakim lights up, one cable at a time.',
+      'The Arcade is one night in Boston now: Light the Bridge, Amber Line and Topping Out, next to Main Character.',
     highlight: true,
     changes: [
+      { type: 'feature', text: 'The Arcade opens on one scene, with a place for each game and your best under it' },
       { type: 'feature', text: 'Light the Bridge replaces Type Racer. You type on the code itself, every right key lights a cable, and a ghost car drives your best run' },
-      { type: 'feature', text: 'The Arcade opens on one night in Boston, with a place for each game and your best under it' },
+      { type: 'feature', text: 'Sigma Snake is now Amber Line: drive a night train, pick up riders, and keep your streak before each ring runs out' },
+      { type: 'feature', text: 'Aura Tower is now Topping Out: a tower goes up across from the Zakim, from dusk through night to morning' },
+      { type: 'feature', text: 'Your saved bests and the leaderboards carry over' },
       { type: 'feature', text: 'Every game has its own link, and search and the terminal open it directly' },
       { type: 'fix', text: 'A pasted snippet no longer counts as a run, and WPM no longer spikes in the first seconds' },
       { type: 'fix', text: 'Tetris is gone. The name and the look belong to someone else' },

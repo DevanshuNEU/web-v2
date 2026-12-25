@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import SceneHeader, { type SceneStat } from '../scene/SceneHeader';
+import PanelResult from '../scene/PanelResult';
 import ScenePanel, { PanelButton } from '../scene/ScenePanel';
 import { layer } from '../scene/draw';
 import { createParticles } from '../scene/particles';
@@ -20,7 +21,7 @@ import { bestScore, isButtonTarget, GameStatus } from '../shared/chrome';
 import { FIXED_DT } from '../shared/useGameLoop';
 import { buzz } from '../shared/sound';
 import { useRun } from '../leaderboard/useRun';
-import { RunResult, BoardSheet } from '../leaderboard/Leaderboard';
+import { BoardSheet } from '../leaderboard/Leaderboard';
 import { SLAB_H, WORLD_W, createStacker, drop, tick, top, type StackerState } from './logic';
 import {
   cityShift, idleFrame, overFrame, paintCity, paintClouds, paintCrane, paintDebris, paintSky, paintStars,
@@ -412,8 +413,7 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
     status === 'playing' ? 'Topping Out started.' :
     status === 'paused' ? 'Paused.' :
     status === 'over' ? `Run over. ${score} ${plural(score)}.` : '';
-  const unit = [
-    `${plural(score)}.`,
+  const summary = [
     perfects > 0 ? `${perfects} perfect.` : '',
     result.newBest ? 'A new best.' : '',
   ].filter(Boolean).join(' ');
@@ -434,7 +434,8 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
         title="Topping Out"
         stats={stats}
         onBack={onBack}
-        onRestart={status === 'idle' ? undefined : startGame}
+        // A phone has no room for a fifth button; its pause panel can end the run.
+        onRestart={(status === 'playing' || status === 'paused') && !isMobile ? startGame : undefined}
         onPause={status === 'playing' || status === 'paused'
           ? () => { if (statusRef.current === 'playing') pause(); else resume(); refocus(); }
           : undefined}
@@ -487,7 +488,7 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
           <ScenePanel
             key="paused"
             testId={PANEL}
-            title="Crane’s on hold."
+            title="Crane's on hold."
             actions={
               <>
                 <PanelButton primary onClick={resume}>Resume</PanelButton>
@@ -495,7 +496,7 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
               </>
             }
           >
-            {score} {plural(score)} up. {isMobile ? 'Tap to keep building.' : 'Space keeps building.'}
+            {score === 0 ? 'Nothing up yet.' : `${score} ${plural(score)} up.`}
           </ScenePanel>
         )}
 
@@ -503,27 +504,20 @@ export default function StackerGame({ onBack, isMobile }: { onBack: () => void; 
           <ScenePanel
             key="over"
             testId={PANEL}
-            title={result.missed ? 'That floor missed.' : 'You called it there.'}
+            title={result.missed ? 'That floor missed.' : 'You ended the run.'}
             score={score}
-            unit={unit}
+            unit={plural(score)}
           >
-            {/* The leaderboard card, lined up with the panel, with one amber button. */}
-            <div
-              // Posting removes the name field; bring the keys back to the game.
-              onSubmit={() => setTimeout(() => { if (document.activeElement === document.body) refocus(); })}
-              className="[&>div]:max-w-none [&>div]:items-stretch [&>div>div]:justify-start [&>div>button]:self-start [&>div>button]:px-0
-                         [&_[aria-live]]:min-h-0 [&_[aria-live]]:items-start [&_[aria-live]]:text-left [&_[aria-live]:empty]:-mb-3
-                         [&_[type=button].text-white]:bg-accent-fill [&_[type=button].text-white]:!text-on-accent [&_[type=button].text-white:hover]:opacity-90
-                         [&_[type=submit]]:border [&_[type=submit]]:border-border [&_[type=submit]]:!bg-transparent [&_[type=submit]]:!text-text"
-            >
-              <RunResult
+            <div className="flex flex-col gap-3">
+              {summary && <p>{summary}</p>}
+              <PanelResult
                 game="stacker"
                 score={score}
                 getToken={run.token}
                 onPlayAgain={startGame}
                 onShowBoard={() => setShowBoard(true)}
                 mono={mono}
-                playAgainLabel="Run it again"
+                refocus={refocus}
               />
             </div>
           </ScenePanel>

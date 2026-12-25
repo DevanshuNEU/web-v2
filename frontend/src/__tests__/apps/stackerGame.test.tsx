@@ -144,7 +144,7 @@ describe('Topping Out: pause and the end of a run', () => {
     await openTower();
     fireEvent.pointerDown(play());
     await userEvent.click(pauseButton());
-    expect(within(panel()).getByRole('heading', { name: 'Crane’s on hold.' })).toBeInTheDocument();
+    expect(within(panel()).getByRole('heading', { name: "Crane's on hold." })).toBeInTheDocument();
     fireEvent.pointerDown(play());
     expect(status()).toBe('Topping Out started.');
     expect(floorsLabel()).toBe('Topping Out, 0 floors stacked');
@@ -156,7 +156,7 @@ describe('Topping Out: pause and the end of a run', () => {
     fireEvent.pointerDown(play());
     await userEvent.click(pauseButton());
     await userEvent.click(within(panel()).getByRole('button', { name: 'End run' }));
-    expect(within(panel()).getByRole('heading', { name: 'You called it there.' })).toBeInTheDocument();
+    expect(within(panel()).getByRole('heading', { name: 'You ended the run.' })).toBeInTheDocument();
     expect(status()).toBe('Run over. 1 floor.');
     expect(localStorage.getItem('devos-stacker-hs')).toBe('1');
   });
@@ -170,7 +170,7 @@ describe('Topping Out: pause and the end of a run', () => {
     expect(within(panel()).getByRole('heading', { name: 'That floor missed.' })).toBeInTheDocument();
     expect(status()).toBe('Run over. 1 floor.');
     expect(localStorage.getItem('devos-stacker-hs')).toBe('1');
-    expect(within(panel()).getByText('floor. A new best.')).toBeInTheDocument();
+    expect(within(panel()).getByText('A new best.')).toBeInTheDocument();
     expect(drawn.length).toBeGreaterThan(0);
     // The only canvas text is the floor count and its one-line callout.
     expect(drawn.filter(t => !/^(\d+|Dead on)$/.test(t))).toEqual([]);

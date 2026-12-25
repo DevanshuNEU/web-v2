@@ -66,7 +66,8 @@ export default function ScenePanel({
         </p>
       )}
       {children && <div className="text-body text-text-secondary">{children}</div>}
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {/* Stays in view when a short window makes the card scroll. */}
+      {actions && <div className="sticky -bottom-5 z-10 -my-2 flex shrink-0 flex-wrap gap-2 bg-bg py-2">{actions}</div>}
     </div>
   );
 }
