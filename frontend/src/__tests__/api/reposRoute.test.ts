@@ -10,7 +10,10 @@ vi.mock('@/lib/github', () => ({
     repo('callbudget', 'https://www.loom.com/share/0231954a438c4b3ab011fd21f4f41bf2'),
     repo('overhear', 'https://example.com/elsewhere'),
   ]),
-  getOrgRepos: vi.fn(async () => [repo('saar', 'https://pypi.org/project/saar')]),
+  getOrgRepos: vi.fn(async () => [
+    repo('saar', 'https://pypi.org/project/saar'),
+    repo('opencodeintel', 'https://opencodeintel.com'),
+  ]),
 }));
 
 import { GET } from '@/app/api/github/repos/route';
@@ -23,6 +26,12 @@ describe('/api/github/repos liveLabel', () => {
     expect(by('saar').liveLabel).toBe('PyPI'); // trailing slash differs, still a match
     expect(by('overhear').liveLabel).toBeUndefined();
     expect(by('overhear').homepage).toBe('https://example.com/elsewhere');
+  });
+
+  it('drops the expired domain GitHub still lists as a repo website', async () => {
+    const data = await (await GET()).json();
+    const oci = data.find((r: { name: string }) => r.name === 'opencodeintel');
+    expect(oci.homepage).toBeNull();
   });
 
   it('uses projectMeta links for entries with no public repo', async () => {

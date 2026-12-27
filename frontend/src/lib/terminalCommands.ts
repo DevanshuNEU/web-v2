@@ -44,7 +44,7 @@ export const CONTACT = {
   email: 'chicholikar.d@northeastern.edu',
   linkedin: 'linkedin.com/in/devanshuchicholikar',
   github: 'github.com/DevanshuNEU',
-  web: 'opencodeintel.com',
+  repo: 'github.com/OpenCodeIntel/opencodeintel',
 } as const;
 
 /** Aliases accepted by the `open` command, mapped to their app windows. */
@@ -233,7 +233,7 @@ export const commandRegistry: Record<string, CommandHandler> = {
     `  mail  ${CONTACT.email}`,
     `  link  ${CONTACT.linkedin}`,
     `  code  ${CONTACT.github}`,
-    `  web   ${CONTACT.web}`,
+    `  repo  ${CONTACT.repo}`,
     '',
     '  Or type open ping to send a message.',
     '',

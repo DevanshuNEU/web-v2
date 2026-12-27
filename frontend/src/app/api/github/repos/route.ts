@@ -36,6 +36,9 @@ function sameUrl(a: string, b: string | undefined): boolean {
   return norm(a) === norm(b);
 }
 
+/** Expired Dec 2026. The GitHub repos' website field still names it. */
+const EXPIRED_HOMEPAGE = /opencodeintel\.com/i;
+
 export async function GET() {
   try {
     const [personalRepos, orgRepos] = await Promise.all([
@@ -46,13 +49,15 @@ export async function GET() {
     const enrich = (repos: typeof personalRepos, org: 'DevanshuNEU' | 'OpenCodeIntel'): EnrichedRepo[] =>
       repos.map(repo => {
         const meta = projectMeta[repo.name] ?? projectMeta[repo.name.toLowerCase()];
+        const homepage =
+          repo.homepage && !EXPIRED_HOMEPAGE.test(repo.homepage) ? repo.homepage : null;
         return {
           name: repo.name,
           displayName: meta?.displayName ?? repo.name,
           tagline: meta?.tagline ?? repo.description ?? '',
           description: repo.description,
           htmlUrl: repo.html_url,
-          homepage: repo.homepage || meta?.liveUrl || null,
+          homepage: homepage ?? meta?.liveUrl ?? null,
           language: repo.language,
           stars: repo.stargazers_count,
           forks: repo.forks_count,
@@ -68,7 +73,7 @@ export async function GET() {
           slug: meta?.slug,
           // Keep the label when GitHub's homepage is the same link projectMeta names
           // (callbudget's Loom, saar's PyPI page); a different homepage gets the default.
-          liveLabel: !repo.homepage || sameUrl(repo.homepage, meta?.liveUrl) ? meta?.liveLabel : undefined,
+          liveLabel: !homepage || sameUrl(homepage, meta?.liveUrl) ? meta?.liveLabel : undefined,
         };
       });
 

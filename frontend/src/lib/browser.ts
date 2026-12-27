@@ -33,7 +33,7 @@ export const SITE_LINKS: StartLink[] = [
 
 /** Other sites. They block framing, so they open in a new tab. */
 export const EXTERNAL_LINKS: StartLink[] = [
-  { label: 'OpenCodeIntel', url: 'https://opencodeintel.com',      note: 'Code search for AI coding agents' },
+  { label: 'OpenCodeIntel', url: 'https://github.com/OpenCodeIntel/opencodeintel', note: 'Code search for AI coding agents' },
   { label: 'Saar',          url: 'https://getsaar.com',            note: 'Claude.ai token and cost meter' },
   { label: 'GitHub',        url: 'https://github.com/DevanshuNEU', note: 'The code' },
 ];

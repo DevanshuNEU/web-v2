@@ -62,7 +62,6 @@ export const projectMeta: Record<string, ProjectMeta> = {
     ],
     extraTech: ['Python', 'FastAPI', 'FastMCP', 'tree-sitter', 'Pinecone', 'Cohere', 'Supabase', 'Redis', 'React', 'TypeScript'],
     repoUrl: 'https://github.com/OpenCodeIntel/opencodeintel',
-    liveUrl: 'https://opencodeintel.com',
     researchUrl: 'https://github.com/OpenCodeIntel/retrieval-research',
     role: 'Creator & maintainer, solo',
   },

@@ -25,7 +25,7 @@ describe('Person', () => {
       'https://github.com/Devanshuc',
     ]);
     for (const u of PERSON_SAME_AS) {
-      expect(u).not.toMatch(/opencodeintel\.com|getsaar\.com|github\.com\/OpenCodeIntel/);
+      expect(u).not.toMatch(/getsaar\.com|github\.com\/OpenCodeIntel/);
     }
   });
 
@@ -74,8 +74,8 @@ describe('projects', () => {
     }
   });
 
-  it('ties the product sites to the project, not the person', () => {
-    expect(projectNode(projectMeta.opencodeintel).sameAs).toContain('https://opencodeintel.com');
+  it('ties the product pages to the project, not the person', () => {
+    expect(projectNode(projectMeta.opencodeintel).sameAs).toEqual(['https://github.com/OpenCodeIntel/opencodeintel']);
     expect(projectNode(projectMeta.lco).sameAs).toContain('https://getsaar.com');
   });
 

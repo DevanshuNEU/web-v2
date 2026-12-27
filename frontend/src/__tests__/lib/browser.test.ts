@@ -15,7 +15,7 @@ const ORIGIN = 'http://localhost:3477';
 describe('browser logic', () => {
   describe('normalizeUrl', () => {
     it('keeps full urls as-is', () => {
-      expect(normalizeUrl('https://opencodeintel.com', ORIGIN)).toBe('https://opencodeintel.com');
+      expect(normalizeUrl('https://github.com/OpenCodeIntel/opencodeintel', ORIGIN)).toBe('https://github.com/OpenCodeIntel/opencodeintel');
     });
     it('prepends https to bare hosts', () => {
       expect(normalizeUrl('github.com', ORIGIN)).toBe('https://github.com');
@@ -56,7 +56,7 @@ describe('browser logic', () => {
       expect(isEmbeddableUrl(ORIGIN, ORIGIN)).toBe(false);
     });
     it('sends other sites to the new-tab card', () => {
-      expect(isEmbeddableUrl('https://opencodeintel.com', ORIGIN)).toBe(false);
+      expect(isEmbeddableUrl('https://github.com/OpenCodeIntel/opencodeintel', ORIGIN)).toBe(false);
       expect(isEmbeddableUrl('https://getsaar.com', ORIGIN)).toBe(false);
       expect(isEmbeddableUrl('https://github.com', ORIGIN)).toBe(false);
       expect(isEmbeddableUrl('about:home', ORIGIN)).toBe(false);
