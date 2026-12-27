@@ -37,7 +37,7 @@ function sameUrl(a: string, b: string | undefined): boolean {
 }
 
 /** Expired Dec 2026. The GitHub repos' website field still names it. */
-const EXPIRED_HOMEPAGE = /opencodeintel\.com/i;
+const EXPIRED_HOMEPAGE = /^(https?:\/\/)?([\w-]+\.)*opencodeintel\.com([/:?#]|$)/i;
 
 export async function GET() {
   try {
