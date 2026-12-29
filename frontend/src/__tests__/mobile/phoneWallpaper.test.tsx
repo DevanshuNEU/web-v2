@@ -39,16 +39,8 @@ describe('phone wallpaper', () => {
     expect(wallpaperImage(container)?.getAttribute('src')).toBe('/wallpapers/zakim-light-phone.webp');
   });
 
-  it('falls back to the desktop file for a photo with no phone crop', () => {
-    const photo = wallpapers.find((w) => w.id === 'dark-mountain')!;
-    useThemeStore.setState({ wallpaper: photo });
-    const { container } = render(<PhoneWallpaper />);
-    expect(wallpaperImage(container)?.getAttribute('src')).toBe(photo.imageUrl);
-  });
-
-  it('every signature wallpaper has a desktop file, a phone crop and a small thumbnail', () => {
-    const signature = wallpapers.filter((w) => /^(zakim|disc|threads)-/.test(w.id));
-    expect(signature.map((w) => w.id)).toEqual([
+  it('the only wallpapers are the signature ones, each with a desktop file, a phone crop and a thumbnail', () => {
+    expect(wallpapers.map((w) => w.id)).toEqual([
       'zakim-dark',
       'zakim-light',
       'disc-dark',
@@ -56,8 +48,7 @@ describe('phone wallpaper', () => {
       'threads-dark',
       'threads-light',
     ]);
-    for (const w of signature) {
-      expect(w.type).toBe('static');
+    for (const w of wallpapers) {
       expect(w.imageUrl).toMatch(/-desktop\.webp$/);
       expect(w.phoneImageUrl).toMatch(/-phone\.webp$/);
       expect(w.thumbnail).toMatch(/^\/wallpapers\/previews\//);

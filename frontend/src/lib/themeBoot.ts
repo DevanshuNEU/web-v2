@@ -10,9 +10,11 @@
  *   system unless they were light, as migrateTheme does.
  * - Palette: color by default; a mono saved before version 1 is treated as
  *   color because the store migrates it.
- * - Wallpaper: preloads the still image the desktop or phone will paint
- *   first (the largest thing on the first screen), so it downloads before
- *   React mounts. Mirrors the store's wallpaper memory and the v3 migration.
+ * - Wallpaper: preloads the image the desktop or phone will paint first (the
+ *   largest thing on the first screen), so it downloads before React mounts.
+ *   Mirrors the store's wallpaperFor and restoreWallpapers. The file name is
+ *   built from a signature id alone, so a retired or unknown saved wallpaper
+ *   is Zakim from the first frame.
  *   Zakim on the desktop gets the file for Boston's current sky phase, as
  *   zakimPhaseUrl and bostonPhase pick it; if the time zone cannot be read it
  *   keeps the phase-less file, which is also React's fallback.
@@ -37,14 +39,14 @@ try{var pw=window.innerWidth<768||(window.matchMedia('(pointer: coarse)').matche
 var fonts=function(){r.dataset.fonts='1';};
 if(pw&&document.readyState!=='complete')window.addEventListener('load',function(){setTimeout(fonts,100);},{once:true});else fonts();}catch(e){r.dataset.fonts='1';}
 function sys(){try{return window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}catch(e){return 'dark';}}
-function pre(s,mode){var old={'dark-signal-grid':1,'light-mountains':1};var W=s.wallpaper;
-if(!W||W.theme!==mode||old[W.id]){var m=(s.wallpaperByMode||{})[mode];W=m&&!old[m.id]?m:null;}
+function pick(x){return /^(zakim|disc|threads)-(dark|light)$/.exec(x&&x.id)||[null,'zakim'];}
+function pre(s,mode){var W=pick(s.wallpaper),P=(s.wallpaperByMode||{})[mode],key=W[1];
+if(W[2]!==mode&&P){var p=pick(P);key=p[2]===mode?p[1]:'zakim';}
 var w=window.innerWidth,h=window.innerHeight,coarse=false;try{coarse=window.matchMedia('(pointer: coarse)').matches;}catch(e){}
-var phone=w<768||(coarse&&Math.min(w,h)<500),tall=w/h<=0.75,url;
-if(!W)url='/wallpapers/zakim-'+mode+'-'+(phone||tall?'phone':'desktop')+'.webp';
-else if(W.type==='static')url=(phone||tall)&&W.phoneImageUrl?W.phoneImageUrl:W.imageUrl;
+var phone=w<768||(coarse&&Math.min(w,h)<500),tall=w/h<=0.75;
+var url='/wallpapers/'+key+'-'+mode+'-'+(phone||tall?'phone':'desktop')+'.webp';
 if(url==='/wallpapers/zakim-'+mode+'-desktop.webp')try{var H=parseInt(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date()),10)%24;if(H>=0)url=url.slice(0,-5)+'-'+(H>=5&&H<8?'dawn':H>=8&&H<17?'day':H>=17&&H<20?'dusk':'night')+'.webp';}catch(e){}
-if(!url)return;var go=function(){if(phone)r.style.setProperty('--boot-wallpaper','url("'+url+'")');var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);};
+var go=function(){if(phone)r.style.setProperty('--boot-wallpaper','url("'+url+'")');var l=document.createElement('link');l.setAttribute('rel','preload');l.setAttribute('as','image');l.setAttribute('href',url);l.setAttribute('fetchpriority','high');document.head.appendChild(l);};
 if(phone&&document.readyState!=='complete')window.addEventListener('load',function(){setTimeout(go,100);},{once:true});else go();}
 function set(a,f,o){r.style.setProperty('--color-accent',a);r.style.setProperty('--primary',a);r.style.setProperty('--ring',a);r.style.setProperty('--color-accent-fill',f);r.style.setProperty('--color-on-accent',o);}
 try{

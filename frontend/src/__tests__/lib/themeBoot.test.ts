@@ -186,12 +186,9 @@ describe('THEME_BOOT_SCRIPT wallpaper preload', () => {
     expect(root.style.getPropertyValue('--boot-wallpaper')).toBe('');
   });
 
-  it('preloads a picked still wallpaper, and nothing for a live one', () => {
-    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-mountain', type: 'static', theme: 'dark', imageUrl: '/wallpapers/dark-mountainNight.webp' } }, version: 3 });
-    expect(preload()).toBe('/wallpapers/dark-mountainNight.webp');
-    document.head.querySelectorAll('link[rel="preload"]').forEach((l) => l.remove());
-    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'dark-aurora', type: 'animated', theme: 'dark' } }, version: 3 });
-    expect(preload()).toBeUndefined();
+  it('preloads a picked signature wallpaper', () => {
+    boot({ state: { mode: 'dark', followSystem: false, wallpaper: { id: 'disc-dark' } }, version: 4 });
+    expect(preload()).toBe('/wallpapers/disc-dark-desktop.webp');
   });
 });
 

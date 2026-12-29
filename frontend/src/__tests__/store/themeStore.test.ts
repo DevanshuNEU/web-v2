@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useThemeStore, defaultWallpaperFor } from '@/store/themeStore';
-import { wallpapers, getDefaultWallpaper } from '@/data/wallpapers';
+import { wallpapers } from '@/data/wallpapers';
 
 /**
  * Switching theme must not throw away the wallpaper the visitor picked.
@@ -20,45 +20,40 @@ beforeEach(() => {
 describe('themeStore wallpaper memory', () => {
   it('keeps the chosen dark wallpaper across a Light and back to Dark round trip', () => {
     const { setWallpaper, setMode } = useThemeStore.getState();
-    setWallpaper(byId('dark-mountain'));
+    setWallpaper(byId('disc-dark'));
     setMode('light');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('zakim-light');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('disc-light');
     setMode('dark');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('dark-mountain');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('disc-dark');
   });
 
   it('remembers a pick per theme', () => {
     const s = useThemeStore.getState();
-    s.setWallpaper(byId('dark-aurora'));
+    s.setWallpaper(byId('disc-dark'));
     s.setMode('light');
-    s.setWallpaper(byId('light-desert'));
+    s.setWallpaper(byId('threads-light'));
     s.setMode('dark');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('dark-aurora');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('disc-dark');
     s.setMode('light');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('light-desert');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('threads-light');
   });
 
   it('toggleMode goes through the same memory', () => {
     const s = useThemeStore.getState();
-    s.setWallpaper(byId('dark-starfield'));
+    s.setWallpaper(byId('threads-dark'));
     s.toggleMode();
     expect(useThemeStore.getState().mode).toBe('light');
     s.toggleMode();
-    expect(useThemeStore.getState().wallpaper?.id).toBe('dark-starfield');
+    expect(useThemeStore.getState().wallpaper?.id).toBe('threads-dark');
   });
 
   it('keeps a pick saved before wallpaperByMode existed', () => {
     // An older persisted state: a chosen wallpaper, no per-mode map.
-    useThemeStore.setState({ mode: 'dark', wallpaper: byId('dark-abstract'), wallpaperByMode: {} });
+    useThemeStore.setState({ mode: 'dark', wallpaper: byId('disc-dark'), wallpaperByMode: {} });
     const s = useThemeStore.getState();
     s.setMode('light');
     s.setMode('dark');
-    expect(useThemeStore.getState().wallpaper?.id).toBe('dark-abstract');
-  });
-
-  it('defaults agree between the store and data/wallpapers', () => {
-    expect(getDefaultWallpaper('dark').id).toBe(defaultWallpaperFor('dark').id);
-    expect(getDefaultWallpaper('light').id).toBe(defaultWallpaperFor('light').id);
+    expect(useThemeStore.getState().wallpaper?.id).toBe('disc-dark');
   });
 });
 

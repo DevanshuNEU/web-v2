@@ -17,7 +17,7 @@
  *   ├── About            (Profile row at top -> version and stack)
  *   ├── Sounds & haptics (sound effects toggle)
  *   ├── Appearance       (System / Light / Dark, palette, accent picker)
- *   ├── Wallpaper        (three signature wallpapers, then More)
+ *   ├── Wallpaper        (the three signature wallpapers)
  *   └── Privacy          (usage analytics opt-out)
  *
  * Switches are the shared MobileSwitch: the track fills with the accent when
@@ -40,8 +40,7 @@ import { useIsMono } from '@/hooks/usePalette';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import type { Wallpaper } from '@/store/themeStore';
 import {
-  groupWallpapersForTheme,
-  isSignatureWallpaper,
+  getWallpapersForTheme,
   wallpaperSwatch,
 } from '@/data/wallpapers';
 import { hexToRgb, inkOn, triple } from '@/lib/accent';
@@ -274,9 +273,7 @@ function DisplayBrightnessView() {
 function WallpaperView() {
   const { mode, wallpaper, setWallpaper } = useTheme();
   const mono = useIsMono();
-  const { signature, more } = groupWallpapersForTheme(mode);
-  // More starts open when the current wallpaper lives there.
-  const [moreOpen, setMoreOpen] = useState(() => !!wallpaper && !isSignatureWallpaper(wallpaper));
+  const signature = getWallpapersForTheme(mode);
 
   // The tile's check mark and the Current row confirm the pick; no toast.
   const choose = (wp: Wallpaper) => setWallpaper(wp);
@@ -295,37 +292,16 @@ function WallpaperView() {
               {wallpaper?.name ?? 'None'}
             </span>
             <span className="mt-0.5 block text-ui text-text-secondary">
-              {wallpaper?.type === 'animated'
-                ? 'Live on the desktop, a still here'
-                : 'On the home and lock screens'}
+              On the home and lock screens
             </span>
           </span>
         </div>
       </MobileSection>
 
       <MobileSection inset header="Wallpapers">
-        <WallpaperGrid wps={signature} selectedId={wallpaper?.id} onSelect={choose} variant="signature" />
+        <WallpaperGrid wps={signature} selectedId={wallpaper?.id} onSelect={choose} />
       </MobileSection>
 
-      {more.length > 0 && (
-        <MobileSection inset>
-          <MobileListRow
-            title="More wallpapers"
-            onClick={() => setMoreOpen((open) => !open)}
-            accessory={
-              <CaretRight
-                aria-hidden
-                size={16}
-                weight="bold"
-                className={`text-text-secondary/60 transition-transform duration-fast ease-out ${moreOpen ? 'rotate-90' : ''}`}
-              />
-            }
-          />
-          {moreOpen && (
-            <WallpaperGrid wps={more} selectedId={wallpaper?.id} onSelect={choose} variant="more" />
-          )}
-        </MobileSection>
-      )}
     </div>
   );
 }
@@ -334,19 +310,16 @@ function WallpaperGrid({
   wps,
   selectedId,
   onSelect,
-  variant,
 }: {
   wps: Wallpaper[];
   selectedId?: string;
   onSelect: (wp: Wallpaper) => void;
-  /** Discriminator for tests (and screen readers). */
-  variant: 'signature' | 'more';
 }) {
   const mono = useIsMono();
   return (
     <div
       className="grid grid-cols-3 gap-3 px-3 py-3"
-      data-testid={`wallpaper-grid-${variant}`}
+      data-testid="wallpaper-grid-signature"
     >
       {wps.map((wp) => {
         const selected = selectedId === wp.id;
@@ -375,7 +348,6 @@ function WallpaperGrid({
             </span>
             <span className={`truncate text-ui ${selected ? 'font-medium text-text' : 'text-text-secondary'}`}>
               {wp.name}
-              {wp.type === 'animated' && ', live'}
             </span>
           </button>
         );

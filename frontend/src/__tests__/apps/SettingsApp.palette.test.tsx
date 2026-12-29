@@ -62,7 +62,7 @@ describe('Preferences theme and wallpapers', () => {
     expect(useThemeStore.getState().followSystem).toBe(true);
   });
 
-  it('shows the three signature wallpapers first and keeps the rest under More', () => {
+  it('shows the three signature wallpapers and nothing else', () => {
     useThemeStore.setState({ mode: 'dark', wallpaper: ZAKIM_WALLPAPERS.dark });
     render(<SettingsApp />);
     const signature = screen.getByTestId('wallpaper-grid-signature');
@@ -71,9 +71,8 @@ describe('Preferences theme and wallpapers', () => {
       'Use Pressed disc wallpaper',
       'Use 665 queries wallpaper',
     ]);
-    expect(screen.queryByTestId('wallpaper-grid-more')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByTestId('wallpaper-grid-more').querySelectorAll('button').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^use .+ wallpaper$/i })).toHaveLength(3);
   });
 
   it('lists amber first and never says Blurple', () => {

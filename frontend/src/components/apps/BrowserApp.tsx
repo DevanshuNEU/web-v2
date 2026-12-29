@@ -433,7 +433,7 @@ function BlockedCard({ url, mono, reduced }: { url: string; mono: boolean; reduc
       {mono && (
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06]">
           <Dither
-            src="/wallpapers/dark-abstract.webp"
+            src="/wallpapers/previews/zakim-dark.webp"
             alt=""
             size={140}
             matrix={4}
