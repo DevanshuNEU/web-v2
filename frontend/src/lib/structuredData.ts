@@ -3,9 +3,10 @@
  *
  * One Person node with a stable @id carries the identity: name, the legal name
  * as alternateName, roles, schools and the profiles that are unambiguously
- * him (sameAs). Product sites (opencodeintel.com, getsaar.com) are not him, so
- * they hang off project nodes as url/sameAs with the Person as author, which
- * is how search engines connect a person to the things they built.
+ * him (sameAs). Product pages (github.com/OpenCodeIntel/opencodeintel,
+ * getsaar.com) are not him, so they hang off project nodes as url/sameAs with
+ * the Person as author, which is how search engines connect a person to the
+ * things they built.
  *
  * Projects use SoftwareSourceCode, not SoftwareApplication: Google validates
  * SoftwareApplication for rich results (offers, ratings) and would flag every

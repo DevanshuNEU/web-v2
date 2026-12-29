@@ -461,7 +461,7 @@ function NotAnAddressCard({ query, reduced }: { query: string; reduced: boolean 
       <CardShell reduced={reduced}>
         <h2 className="text-lead font-medium text-text [overflow-wrap:anywhere]">&ldquo;{query}&rdquo; isn&rsquo;t a site address.</h2>
         <p className="mt-2 text-ui leading-relaxed text-text-secondary">
-          Try one like opencodeintel.com, or a page here like /writing.
+          Try one like github.com/OpenCodeIntel/opencodeintel, or a page here like /writing.
         </p>
         <a
           href={`https://duckduckgo.com/?q=${encodeURIComponent(query)}`}
